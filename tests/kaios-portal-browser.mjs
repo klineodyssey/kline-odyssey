@@ -1387,6 +1387,32 @@ async function verifyViewportVideo(cached,fixture){
 async function verifyVisitorInfo(){
   const {parseLatestVideo,marketClocks,MARKET_NEWS_LINKS}=await import('../assets/kaios-portal.mjs');
   const source=await fs.readFile('README.md','utf8'),cached=parseLatestVideo(source);assert.ok(cached,'existing updater block is readable');
+  // The existing RSS updater may publish watch or Shorts URLs. Keep the accepted
+  // source URL intact so updater replacement and untrusted-source tests stay real.
+  for(const url of ['https://www.youtube.com/watch?v=XLjSWkB4a-4','https://www.youtube.com/shorts/XLjSWkB4a-4']){
+    assert.deepEqual(parseLatestVideo(source.replace(cached.url,url)),{title:cached.title,url,videoId:'XLjSWkB4a-4'},'strict watch and Shorts sources remain readable');
+  }
+  for(const url of [
+    'https://www.youtube.com/shorts/XLjSWkB4a-4?si=tracking',
+    'https://www.youtube.com/shorts/XLjSWkB4a-4?',
+    'https://www.youtube.com/shorts/XLjSWkB4a-4#fragment',
+    'https://www.youtube.com/shorts/XLjSWkB4a-4#',
+    'https://www.youtube.com/shorts/XLjSWkB4a-4/',
+    'https://www.youtube.com/shorts/XLjSWkB4a-4/extra',
+    'https://www.youtube.com/shorts/XLjSWkB4a-',
+    'https://www.youtube.com/shorts/XLjSWkB4a-44',
+    'https://www.youtube.com/shorts/XLjSWkB4a%2D4',
+    'https://www.youtube.com/shorts/../shorts/XLjSWkB4a-4',
+    'https://www.youtube.com:444/shorts/XLjSWkB4a-4',
+    'https://user@www.youtube.com/shorts/XLjSWkB4a-4',
+    'https://www.youtube.com.evil.invalid/shorts/XLjSWkB4a-4',
+    'https://evil.invalid/shorts/XLjSWkB4a-4',
+    'https://youtu.be/XLjSWkB4a-4',
+    'http://www.youtube.com/shorts/XLjSWkB4a-4',
+    'https://www.youtube.com/watch?v=XLjSWkB4a-4&v=abcdefghijk',
+    'https://www.youtube.com/watch?v=XLjSWkB4a-4&si=tracking',
+    'https://www.youtube.com/watch?v=XLjSWkB4a-4#fragment',
+  ])assert.equal(parseLatestVideo(source.replace(cached.url,url)),null,'reject malformed, ambiguous or untrusted video URL: '+url);
   for(const bad of [source.replace(cached.url,'https://evil.invalid/watch?v='+cached.videoId),source.replace(cached.url,'javascript:alert(1)'),source.replace(cached.url,cached.url+'&v=abcdefghijk'),source.replace('LATEST_VIDEO_END','MISSING'),source+source])assert.equal(parseLatestVideo(bad),null,'reject untrusted or ambiguous latest-video data');
   assert.equal(parseLatestVideo(source.replace(cached.title,'<img src=x onerror=alert(1)>')).title,'<img src=x onerror=alert(1)>','title stays inert text');
   for(const [date,time,offset] of [

@@ -55,8 +55,8 @@ export function parseLatestVideo(readme){
  const block=readme.slice(from+start.length,to),title=block.match(/^▶\s+(.+?)\s*$/m)?.[1]?.trim(),href=block.match(/^👉\s+(https:\/\/\S+)\s*$/m)?.[1];
  if(!title||!href)return null;
  try{
-  const url=new URL(href),id=url.searchParams.get('v');
-  if(url.protocol!=='https:'||url.hostname!=='www.youtube.com'||url.port||url.username||url.password||url.pathname!=='/watch'||url.hash||[...url.searchParams.keys()].join()!=='v'||!/^[A-Za-z0-9_-]{11}$/.test(id))return null;
+  const url=new URL(href),shorts=href.match(/^https:\/\/www\.youtube\.com\/shorts\/([A-Za-z0-9_-]{11})$/),id=shorts?shorts[1]:url.searchParams.get('v');
+  if(url.protocol!=='https:'||url.hostname!=='www.youtube.com'||url.port||url.username||url.password||url.hash||(!shorts&&(url.pathname!=='/watch'||[...url.searchParams.keys()].join()!=='v'))||!/^[A-Za-z0-9_-]{11}$/.test(id))return null;
   return Object.freeze({title,url:url.href,videoId:id});
  }catch{return null}
 }
