@@ -42,6 +42,11 @@ for(const type of ['pointerdown','touchstart','click'])document.addEventListener
 setTimeout(()=>enterWorld(),BOOT_FAIL_OPEN_MS);
 setTimeout(()=>releaseIntro(),BOOT_FAIL_OPEN_MS+900);
 (async()=>{try{
+  // The explicit map-scene route must survive an unavailable optional 3D CDN.
+  // Reuse the existing map organ and bootstrap; do not create a parallel engine.
+  if(new URLSearchParams(location.search).get('scene')==='membrane-r0'){
+    try{const {install11520PlaneMap}=await import('./plane-map-runtime.mjs');install11520PlaneMap()}catch(mapErr){console.warn('[11520 bootstrap] R0 map scene unavailable',mapErr)}
+  }
   try{const {install11520AvatarFacingCorrection}=await import('./avatar-facing-runtime.mjs');install11520AvatarFacingCorrection()}catch(facingErr){console.warn('[11520 bootstrap] avatar-facing correction degraded',facingErr)}
   try{const {install11520WorldItemDropBridge}=await import('./world-item-drop-bootstrap.mjs');install11520WorldItemDropBridge()}catch(dropErr){console.warn('[11520 bootstrap] world-item drop bridge degraded',dropErr)}
   await import('./game-5d-main.mjs');

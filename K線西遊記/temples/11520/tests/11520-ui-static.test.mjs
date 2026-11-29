@@ -1256,7 +1256,9 @@ test('simulation component revisions expose complete provenance and recorded exe
   // Fixed entry floor: prior published main body bf5c2cbaacedeba8015c9447753111437afe9f11e4758e2e20ab418a36db0539.
    // Prior published fixed-entry-floor body: e5ca793767852c87ec296bed46aa789e4b66ab04e8929a5e0cd217a48cca005a.
   // runtime/game-5d-main.mjs at the private-preview baseline a673c89b: fbd9dddecdb1c7f2cf439d727dfa1c7361ee820f9d7616de9316badcd34e8881.
-   'runtime/game-5d-main.mjs':{...referenceMetadata,nonMetadataSha256:'47bc14b7d806141eb339311c62b68972adc0f1081062bfcf3661330c5955cc33'},
+   // Prior main body: 47bc14b7d806141eb339311c62b68972adc0f1081062bfcf3661330c5955cc33.
+  // Human-authorized 2026-11-29 cockpit/material candidate; original header retained, current candidate metadata appended. No release/chain authority claim.
+  'runtime/game-5d-main.mjs':{...referenceMetadata,nonMetadataSha256:'f141be27e04ce249394d546cb761d7a9efcfa608822acdabfbf541b545d6555d'},
   'runtime/public-market-quotes.mjs':{...referenceMetadata,nonMetadataSha256:'f3eee0ef282b388496d9b5c485304899aa7f4d608d14f5b8f854273ee409b1a1'},
   // Prior published order adapter body bdd415207af4eed0aee4b516262accfe5864a689e2a4bfd0752088d5c52af078.
   // runtime/real-trading-order-intent.mjs at the private-preview baseline a673c89b: e39454c964545311404b98efaad8449e74a0d07d7369602eec28bb401c76465d.
@@ -1266,7 +1268,9 @@ test('simulation component revisions expose complete provenance and recorded exe
    'runtime/game-ui-product-fixes-v23.mjs':{"revision":"2026-11-24.PLAYER-LIFE-TOAST-HEADER","sourceCommit":"bab36c546c2643c2462d987d59ee70e0b1552896","ancestorCommit":"bab36c546c2643c2462d987d59ee70e0b1552896","lastUpdated":"2026-11-24","updatedBy":"Codex / 衡曜 / Human-authorized","reviewedBy":"Player Life placement source review complete; exact-head and release acceptance pending","taskId":"K11520-FINAL-SIMULATION-20261123-01","nonMetadataSha256":"183c07a5c40b6d2bc8ba448bf407dcbfb15c924d393fc874cdfe1b8d1762e594"},
    // Prior published game shell body: f4ae42eca3c7c68622747423bfff3981fdd2438dab2a891ca696026b153364cc.
   // game-5d.html at the private-preview baseline a673c89b: f2988732b4ccecf5bd2d6cca07586cb251a61c79bff43d0ee8b05f0d1c42c999.
-   'game-5d.html':{nonMetadataSha256:'e6d7767c878bcb29f376c8577d5fff1073d16d6139dece5c72dd3a5943caaf88'}
+   // Prior shell body: e6d7767c878bcb29f376c8577d5fff1073d16d6139dece5c72dd3a5943caaf88.
+  // Same 2026-11-29 candidate updates only the shared bootstrap query to273.
+  'game-5d.html':{nonMetadataSha256:'ee5cf213f2aa4a98a1f8a99af356bddb304f15e9164f93ba6d60a95a2e748c4c'}
  };
  for(const ancestor of assets){
   const asset={...ancestor,...current[ancestor.path]};

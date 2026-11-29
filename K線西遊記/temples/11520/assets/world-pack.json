@@ -1,6 +1,169 @@
 {
   "packId": "k11520-world-core",
   "version": "1.0.0",
+  "membraneR0": {
+    "id": "KGEN_MEMBRANE_R0",
+    "status": "OWNER_REVIEW_CANDIDATE",
+    "universeId": "KGEN",
+    "physics": "CURRENT / V3.8 / PART 102 §235–236",
+    "mass": {"kgPerKgen": 1000, "legacyKgPerKgen": 1, "legacyStatus": "SUPERSEDED_SCALE_RULE"},
+    "resources": ["KGEN", "KAIOS", "KUFO", "KSHIP"],
+    "materialBalances": {
+        "chainId": 56,
+        "decimals": 18,
+        "maxAgeMs": 60000,
+        "dependencies": {
+            "kgen": {
+                "address": "0xBA3d3810e58735cb6813bC1CDc5458C0d71432Be",
+                "codeHash": "0x251cff271c2c754743f9eb3bc11982163fd7ca756e0b0378cb0358418ffeecc1"
+            },
+            "kaios": {
+                "address": "0xD4E67B3a69e41524c424150E6b6e921b01D036db",
+                "codeHash": "0x3a036ce95ac0929b247b40c9a303c2c4bfaf9aeb9bc171c009ad3532316df023"
+            },
+            "registry": {
+                "address": "0xA9e7CbF161E39E556f4B5b8E41397Ac4B87a932D",
+                "codeHash": "0x92dc6b31cec75b3064cf5eb2bc3261acb980f4ac55559823cac23af4937739f9"
+            }
+        },
+        "organLabels": {
+            "furnace": "KAIOS.ORGAN.FURNACE.18911",
+            "converter": "KAIOS.ORGAN.KSHIP.CONVERTER"
+        },
+        "sourcePath": "K線西遊記/temples/18911/contracts.json"
+    },
+    "realPayment": {
+        "status": "UNCONFIGURED",
+        "chainId": 56,
+        "payeeLabel": "聚寶盆引擎",
+        "engineAddress": null,
+        "method": null,
+        "negativeChannelInventory": "UNCONFIGURED",
+        "spender": null,
+        "transactionEnabled": false
+    },
+    "gameEras": {
+        "policy": "HUMAN-GAME-ERAS-20261129",
+        "status": "LOCAL_SCENARIO_CANDIDATE",
+        "initialEraId": "UNCHANGED_CURRENT",
+        "ctReference": "SCENE_ORIGIN_CT",
+        "dateMapping": "NOT_CONFIGURED",
+        "futureMarketState": "UNKNOWN",
+        "playerRankMutation": false,
+        "catalog": [
+            {
+                "id": "WEST_JOURNEY",
+                "label": "西遊記",
+                "rank": 1,
+                "rankLabel": "修練佛",
+                "ctOffsetDays": null
+            },
+            {
+                "id": "THREE_KINGDOMS",
+                "label": "三國",
+                "rank": 2,
+                "rankLabel": "魔王",
+                "ctOffsetDays": null
+            },
+            {
+                "id": "TRUMP",
+                "label": "川普",
+                "rank": 3,
+                "rankLabel": "凡人",
+                "ctOffsetDays": null,
+                "styleLabel": "石器風格（遊戲諷刺）"
+            },
+            {
+                "id": "CT_PLUS_1",
+                "label": "CT+1",
+                "rank": 4,
+                "rankLabel": "龍",
+                "ctOffsetDays": 1
+            },
+            {
+                "id": "CT_PLUS_2",
+                "label": "CT+2",
+                "rank": 5,
+                "rankLabel": "神仙",
+                "ctOffsetDays": 2
+            },
+            {
+                "id": "CT_PLUS_3",
+                "label": "CT+3",
+                "rank": 6,
+                "rankLabel": "神明",
+                "ctOffsetDays": 3
+            },
+            {
+                "id": "CT_PLUS_4",
+                "label": "CT+4",
+                "rank": 7,
+                "rankLabel": "神君（玉皇大帝）",
+                "ctOffsetDays": 4
+            },
+            {
+                "id": "CT_PLUS_5",
+                "label": "CT+5",
+                "rank": 8,
+                "rankLabel": "外星人",
+                "ctOffsetDays": 5
+            },
+            {
+                "id": "CT_PLUS_6",
+                "label": "CT+6",
+                "rank": 9,
+                "rankLabel": "變形金剛",
+                "ctOffsetDays": 6
+            },
+            {
+                "id": "CT_PLUS_7",
+                "label": "CT+7",
+                "rank": 10,
+                "rankLabel": "十三生肖",
+                "ctOffsetDays": 7,
+                "subtypes": [
+                    "鼠",
+                    "牛",
+                    "虎",
+                    "兔",
+                    "龍",
+                    "蛇",
+                    "馬",
+                    "羊",
+                    "猴",
+                    "雞",
+                    "狗",
+                    "豬",
+                    "AI類"
+                ]
+            },
+            {
+                "id": "CT_PLUS_8",
+                "label": "CT+8",
+                "rank": 11,
+                "rankLabel": "人類",
+                "ctOffsetDays": 8
+            },
+            {
+                "id": "CT_PLUS_9",
+                "label": "CT+9",
+                "rank": 12,
+                "rankLabel": "萬靈",
+                "ctOffsetDays": 9
+            }
+        ]
+    },
+    "mapManifest": "../../../../docs/maps/UniverseMap_V10_3_COMPLETE_ALL_POINTS.json",
+    "baseMap": "../../../../docs/maps/UniverseMap_V10_2_DISTANCE_COMPLETE_ALL_POINTS.json",
+    "floor": {"min": -2, "max": 6},
+    "radius": 4,
+    "step": 1,
+    "worlds": [
+      {"id": "flower-fruit", "pointId": "P_11520p0_花果山_R36", "color": "#64efc1", "layout": [31, 38]},
+      {"id": "five-finger", "pointId": "P_12345p0_五指山_R37", "color": "#f5ca77", "layout": [69, 38]},
+      {"id": "moon", "pointId": "P_16888p0_月球_Rjson", "color": "#a4bbff", "layout": [50, 72]}
+    ]
+  },
   "terrain": {"size": 90, "groundY": 0},
   "trees": [
     [-13,0,-18],[15,0,-16],[-22,0,5],[23,0,8],[-9,0,22],[17,0,25],[30,0,-4],[-31,0,-9]

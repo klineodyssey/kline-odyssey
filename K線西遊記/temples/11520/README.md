@@ -500,3 +500,457 @@ The K12345 → K11520 NVIDIA GPU route, landed-cost model, acquisition evidence 
 - Real-trade readiness always fails closed while independent GPU readiness verifiers are not wired.
 
 Lineage: historical PR #178; current-main successor preserves the fail-closed actor and settlement boundary introduced by PR #328.
+
+
+## 2026-11-20 — KGEN membrane R0 current-source alignment (isolated diff only)
+
+This proposed diff targets main 41e9fa5007d82fc54aa03e4d5d741f6201b09f56; it has not been applied to a checkout,
+committed, published, or accepted as a deployed product. Original #608 Owner is
+retained; Writer/Controller ACK and integration branch remain NOT_VERIFIED.
+
+The current shared-game primary route is
+K線西遊記/temples/11520/game-5d.html?world=12682.
+After applying this candidate, the explicit scene route to verify is
+game-5d.html?world=12682&scene=membrane-r0, with the site's existing base prefix.
+The old 88888 bookmark is a compatibility host whose child also uses world=12682.
+K11520 storage/session identity stays unchanged. Presentation 12682 does not
+relocate the governed 11520 map point or change the R0 scene's three map references.
+
+The existing five functional/test R0 differences apply over this main in a
+temporary index. Earlier on 2026-11-20, the same source construction passed 19
+plane-map/model tests and 17 current XYZ-navigation tests: 36/36, 0 skipped.
+This is logic acceptance only. Fresh 390x844/844x390 browser checks of the 12682
+route, legacy host, optional-CDN failure, warm service-worker reload, floating
+input cancellation and stale navigation-frame rejection remain PENDING.
+Historical screenshots and browser PASS below belong only to the exact old
+c5cc66e5 candidate; they do not establish acceptance of this new main.
+Keep the upstream single-motion-clock and updated browser assertions.
+
+Upstream #523 is closed/replaced by #673 and its original ordinary-engineering
+HOLD was released. That status is neither a #608 ACK nor publication authority.
+This chat retains its isolation/no-external-write boundaries and Mainnet HOLD:
+no real wallet, signature, transaction, payment, chain change, or deployment.
+The same 1000 kg/KGEN scale, preserved superseded 1 kg history, #627 formal-coordinate
+ownership, and original elevator flight/energy ownership remain unchanged.
+R0 entry/elevator/return are local scene-state changes, not authoritative flight.
+
+The delimited text below is the exact historical R0 insertion from the original
+base-to-candidate diff. Its old base, route, 'latest' and QA wording is historical;
+the current-source route and PENDING browser status above take precedence here.
+
+<!-- BEGIN HISTORICAL R0 INSERTION — ORIGINAL BYTES, NONCURRENT SOURCE SCOPE -->
+
+## 大小 K 球膜宇宙 R0 候選（2026-11-02）
+
+本候選於 2026-11-08 對齊 `c5cc66e5d2dc7e193bb21a57b9a4e5b7dc70fde3`（原基準 `f887ac0405d2f3f774d348b1b77395933d806571`），交回原
+[#608 Owner](https://github.com/klineodyssey/kline-odyssey/issues/608#issuecomment-6255543804)
+審閱。Owner 保留衡曜 GM／K11520 Product Owner；本次作者是 Codex chat
+`01a199a1-bf9e-7141-be84-f89d058937f0`。未冒認原 Writer、建立 Claim、
+修改 Registry 或賦予發布權限。本交付為隔離候選差異，非 main／Pages 發布。
+
+沿用 `game-5d.html` → `runtime/game-5d-bootstrap.mjs` →
+`runtime/plane-map-runtime.mjs`。入口為既有小地圖 **K圖 → 大小 K 球膜宇宙 R0**，
+或同一遊戲網址加上 `?scene=membrane-r0`。本機網址：
+`http://127.0.0.1:8080/K線西遊記/temples/11520/game-5d.html?scene=membrane-r0`。
+GitHub Pages 保留 `/kline-odyssey` 前綴；場景資料使用模組相對路徑。
+
+可操作：在外層 KGEN 大球膜選取花果山、五指山、月球 XYZ 小球膜，明確進入後，
+以 X/Y/Z 正負按鍵導航、切換 XZ/XY/YZ 投影、切換 +K/−K、搭乘保留 α 的
+尺度電梯，再返回外層。進入／移動／鏡向／電梯／返回完成五項探索步驟後可重玩。
+這是 Canvas 球膜投影與有界 XYZ 示意場景，並非完整天體引擎、真實地籍或完整 3D 宇宙。
+原遊戲背景模擬仍運行；原玩家位置不接受此場景的 XYZ。
+
+場景 XYZ 正負表示相對小球球心的偏移，與 [#627](https://github.com/klineodyssey/kline-odyssey/pull/627)
+正宇宙的非負球面弧長／地心半徑規格是不同的座標。場景尺度 k 也不等同原隔離電梯的
+領域樓層編號。兩案均保留原 Owner；本候選只呈現本地尺度切換，未接入原電梯的飛行、
+能量或關卡存檔。正式接線待原 Writer ACK 與獨立驗收。
+
+規則與來源：
+
+- `assets/world-pack.json` 的 `membraneR0` 保存本場景設定、示意幾何、尺度樓層範圍與既有點位 ID。
+- `docs/maps/UniverseMap_V10_3_COMPLETE_ALL_POINTS.json` 是現行 manifest，繼承
+  V10.2 完整 123 點，再套用敘事名稱。只讀點位，不依相同數值去重。
+- Physics CURRENT V3.8 PART 102 §235 已正式定義 **1 KGEN＝1000 kg**。
+  PART 1 的 **1 kg** 原文保留，§235 已將其標為 `SUPERSEDED_SCALE_RULE`。
+- §185 的 VB／VU／L／OL 分離、§208 尺度電梯與 §236 XYZ／金融 K 分離繼續適用。
+  V10.2 的歷史 `profit_axis: Z-KZ` 不用於財務計算；§201 已停用舊速度損益式。
+- KGEN、KAIOS、KUFO、KSHIP 都是同一 KGEN 宇宙的資源。
+
+`MAINNET HOLD` 持續。R0 僅使用記憶體，不寫入 PlayerLife、帳本、訂單、資產、獎勵、
+錢包、簽名或鏈上狀態；不修改 Physics CURRENT、地圖、Boot 或合約。
+資料缺失／不一致會顯示關閉與重試介面，不建立假地圖。明確 R0 入口可在 3D CDN
+不可用時載入，但此降級能力不表示原 3D 遊戲已通過 QA。
+
+可重現驗收（從 repo root；已有 Node 與 Playwright）：
+
+```powershell
+python -m http.server 8080 --bind 127.0.0.1
+node --test K線西遊記/temples/11520/tests/11520-plane-map.test.mjs K線西遊記/temples/11520/tests/11520-xyz-map-navigation.test.mjs
+$env:K11520_MEMBRANE_R0_ONLY='1'
+$env:K11520_BASE_URL='http://127.0.0.1:8080'
+node K線西遊記/temples/11520/tests/11520-browser-plane-map.mjs
+```
+
+第一個指令在另一個終端保留。瀏覽器驗收使用原有測試檔的獨立 R0 lane；
+不設定 `K11520_MEMBRANE_R0_ONLY` 則仍為原 XYZ 導航回歸。
+可選 `K11520_PLAYWRIGHT_PACKAGE` 指定已有的 Playwright 套件完整路徑，
+`K11520_R0_OUTPUT` 指定截圖與 JSON 報告目錄，`K11520_CHROMIUM_PATH` 指定瀏覽器。
+R0 lane 涵蓋 390×844／844×390、三世界、三投影、六向位移、觸控電梯、鏡向、返回、
+重玩、重載、舊 PlayerLife／帳本隔離、錢包 provider trap、CDN 失效與地圖失效重試。
+受原 11520 service worker 控制的重載需保留 R0 入口，並驗證 worker 作用域與更新註冊選項。
+截圖必須由審閱者實際查看；功能 PASS 不自動等於視覺 PASS。
+
+最新基準的 Pages 已發布、Responsive Product QA 仍有失敗；全產品驗收與 HUD／PWA 修補仍是另案。
+原 Writer ACK、正式整合審閱與全產品發布驗收不由本候選測試代替。
+
+<!-- END HISTORICAL R0 INSERTION -->
+
+## 2026-11-24 — KGEN membrane R0 repository-lane acceptance (isolated diff)
+
+This cumulative candidate targets main 742b88edafac99b900073f8e4097c7a9e47ba237.
+It is an external review diff built with temporary Git indexes; no checkout,
+real index, commit, PR, deployment or original Owner/Writer assignment changed.
+The earlier source and pending statements above are preserved as dated history.
+The source tested this round is tree f60f37b5a961672d33ae28a79a1dc7ff1df90c8d;
+the final delivery changes only these four documentation appendices after testing.
+
+The existing tests/11520-browser-plane-map.mjs R0-only lane now uses
+game-5d.html?world=12682&scene=membrane-r0. Its ordinary reopen follows the
+current information settings and visible K-map entry, using state readiness
+and native-modal visibility. Its default XYZ lane is byte-for-byte unchanged.
+No additional Runtime, bootstrap, map, game HTML or service worker was created.
+
+This exact source passed 36/36 model/plane-map/current-navigation tests, then
+the original repository R0 browser lane passed at 390x844 and 844x390 in isolated
+Chrome emulation. The lane covers three world selections/entry/return, six local
+directions/three projections, mirror/forward, scale elevator, reset/reopen/reload,
+worker controller/scope/revalidation and retained 12682+scene query, CDN failure,
+and world-pack configuration 404 failure surface/retry UI recovery. Finance,
+normalized PlayerLife, physical-position and provider exact-delta guards apply
+after the initial full world-action loop, before reset/close/reopen/reload.
+Finance and normalized save are also rechecked after reload; physical/provider
+guards are not re-proved across every later action or fallback context.
+Current startup makes one existing eth_accounts call per viewport; the fake
+provider records its stack before R0 actions, and the guarded initial action
+loop adds no calls. The retry fixture waits for the entry control to recover;
+its third context does not collect provider or page-error invariants.
+Ten captured screenshots were inspected; landscape uses intentional internal
+vertical scrolling. This is not physical-phone, touch-joystick, complete-offline,
+live-trading, 88888-host retesting or whole-product acceptance.
+
+Reproduce against a local server serving this accepted source at the existing
+Pages prefix: set K11520_MEMBRANE_R0_ONLY=1, K11520_BASE_URL to that prefixed URL,
+K11520_R0_BASE_SHA to the exact main above, and run the existing browser test with
+Node and the installed Playwright/Chrome paths. The external handoff records the
+exact runner, source tree, logs, screenshots and clean-index apply/round-trip.
+
+Current Physics CURRENT V3.8 section235 uses 1 KGEN=1000kg; historical 1kg text
+remains historical. Local signed XYZ center offsets are not #627 formal sphere
+coordinates. This viewer's same-alpha scale k=6 is not the original elevator's
+sixth realm; no flight, energy, resource conversion, receipt or chain operation
+is implemented by this scene. KGEN/KAIOS/KUFO/KSHIP remain one resource hierarchy.
+
+Original #608 Owner is retained. Writer/Controller ACK, integration branch and
+formal binding remain NOT_VERIFIED. Mainnet HOLD and this chat's isolation and
+no-publication restrictions remain in force. A source-pinned review package is
+ready; do not infer integration, publication or real-wallet authorization from
+these browser passes.
+
+## 2026-11-25 — KGEN membrane R0 native-touch handoff (isolated review)
+
+Current target is main a92740bd94f5791f6fa65148dc86374decc92341, with its
+existing V2.9.12 floating touch joystick. The prior 742 source diff applies
+cleanly in a temporary index, producing tested tree
+39e2fee03d3daedabd946f776b1cb33ce3cbf6b5. No checkout or actual index changed.
+All earlier dated R0 notes remain historical with their own exact source scope.
+This final diff only adds these four cumulative document notes after testing;
+the five functional/test blobs equal the tested tree.
+
+One affected 390x844 case passed in owned Chrome native-touch emulation:
+a trusted touch press produced PRESSED with zero vector; drag over10px produced
+DRAGGING and actual player travel1.2609462663901176m. The same pointer4 remained
+held while native keyboard opened the K-map details foreground, which cancelled
+the movement owner/vector/gesture. R0 entry then preserved this cancelled state.
+Raw trace correlates one trusted world touch-down, eight trusted world moves,
+four trusted moves delivered to the R0 modal, then the same touch-up.
+Existing untrusted mirrored input is preserved separately, not called native.
+
+Three12-rAF boundaries after R0 entry/old-touch movement, original-touch release,
+and return to world preserved physical position, zero vector, no floating owner
+and IDLE gesture with pointerCount0. Disc/rail/thumb neutrality is checked at
+the scenario checkpoints, not every frame. The simulation book and complete
+fake-provider trace match before movement, in R0 and after return. One existing
+startup eth_accounts call remains recorded from evm-wallet sync; no real wallet
+is used. pageErrors=[]; one captured 390x844 handoff image was inspected.
+Cancellation is attributed to the existing K-details foreground boundary;
+this does not isolate a standalone R0 hook or directly prove hasPointerCapture.
+
+The navigation stale-frame module is byte-identical at249d,742 and this main;
+its full suite was not repeated. The previous36 logic checks and390x844/844x390
+repository R0 lane passes retain their exact742/f60 source scope. This round
+does not claim full R0 browser/PWA/88888-host/offline reacceptance, native pinch,
+short-tap plane cycling, landscape input, PlayerLife persistence or physical
+phone testing. Those claims need their own evidence.
+
+Reproducer is the existing external r0-pages-route-check.mjs helper with
+--floating-touch-only. Set K11520_R0_SOURCE to the accompanying
+r0-preview-source-2026-11-25.json, K11520_R0_PREVIEW=http://127.0.0.1:4183,
+and installed K11520_PLAYWRIGHT_PACKAGE/K11520_CHROMIUM_PATH as documented in
+the external acceptance JSON. Its server uses r0-prefix-preview.py --git-tree
+with the exact tested tree and the normal /kline-odyssey/ prefix. Source snapshot,
+raw report, correlated touch events, hashes and apply round-trip are retained.
+
+Current Physics V3.8 section235 remains1KGEN=1000kg; historical1kg is preserved
+and superseded. Local signed center offsets remain separate from #627 sphere
+coordinates. Same-alpha scale k=6 remains separate from the original elevator's
+sixth realm; this viewer adds no flight/energy/receipt/chain operation.
+Original #608 Owner remains; Writer/Controller ACK and integration binding are
+NOT_VERIFIED. Mainnet HOLD and explicit chat isolation/no-publication limits
+remain. This is a local review diff, not a commit, deployment or released game.
+
+## 2026-11-29 — Human-confirmed carried mass, complete layer maps and local KSHIP travel
+
+This cumulative appendix supersedes earlier R0 statements that the candidate has
+no fare or receipt at all. Those dated notes retain their historical source scope.
+Target main is26ceffca9d9c82ca7d0d91ccf140708a3360709a; executed candidate tree
+is1dc630a6f11448687c00fac34272bd3fcb5b1ccc. This final delivery adds only the
+four cumulative document appendices; all five functional/test blobs match that
+executed tree. The existing11520 runtime/entry/world-pack and shared map are reused.
+No new repository program, Runtime, bootstrap, folder, Boot or CURRENT was created.
+
+Human policy HUMAN-VOICE-FLOORS-MASS-20261129 is a local game candidate:
+1order lot=1KGEN=1000kg=1metric ton; 1000actual health KAIOS=1KGEN.
+Gross carried KGEN=order lots+carried margin KGEN+actual health KAIOS/1000.
+The fare is1KSHIP per gross metric ton, independent of the token's physical
+carrier-unit definition or market price. There is no additional fixed pill.
+Examples100lots+100/1000/10000margin+100000health KAIOS cost300/1200/10200KSHIP.
+The1200case is not2200. HP percentages are not accepted as KAIOS amounts.
+Decimal strings and BigInt preserve exact amounts; unrepresentable fractions
+beyond18KSHIP decimals require policy, with no silent rounding or zero debit.
+
+Carried margin is both mass and a separate eligibility threshold; it is not
+consumed as the fare. Floors1/2/3 require100/1000/10000KGEN respectively.
+Floor0 is ground [1,10); floor1 [10,100), floor2 [100,1000), floor3 [1000,10000).
+Other travel thresholds are unconfigured and denied, rather than guessed.
+Each viewed layer contains all123canonical point IDs. Source/canonical K and
+projected display K are separate: Earth keeps sourceK280 and alpha2.8, displayed
+as2.8/28/280/2800/28000 on layers0/1/2/3/4. Coincident point IDs stay distinct;
+zero is an explicit origin. This is a complete point-list/map-layer projection,
+not a redefinition of #627 formal sphere coordinates or terrestrial geology.
+
+The scene now offers actual local inputs/buttons for quote, margin eligibility,
+explicitly loading synthetic KSHIP-minus fuel, and moving the paid floor.
+Fuel starts at zero. The visible20000example input grants nothing until its
+labelled load/reset button is pressed. No legacy20/50/100mock energy is converted
+to token balance. The original isolated elevator's20points remain a historical
+mock parameter; they were never an established CT-energy unit or KGEN ticket.
+Original elevator files, flight/arrival authority and Owner remain untouched.
+
+PREPARE validates the exact quote, funds, configured threshold and local context.
+A synchronous local TRAVEL then commits one debit and paid-floor change together.
+Insufficient margin/fuel, unknown policy, invalid input or changed local context
+cannot partly debit. The same receipt ID replays without mutation; a new ID for
+the already-arrived floor is rejected. A different floor is a new paid leg.
+Example20000minus10200leaves9800on floor3;50000to floor3 leaves39800, then a
+separate floor2leg leaves29600. Receipts include source point, alpha, local XYZ,
+return anchor and unchanged-era fields, with chainWrite=false and txHash=null.
+Direction and free scale/map viewing remain presentation states, distinct from
+the paid floor. RETURN to outer and ordinary view reset neither refill fuel nor
+change the paid floor. Explicit example reset alone clears the local demo ledger.
+
+Current limitations remain visible: no paid return-to-floor0 action, no binding
+to the original elevator's authoritative arrival/flight, no real token transfer,
+wallet fuel allocation, burn, persistent receipt ledger or economic settlement.
+Closing/reopening in-page retains only in-memory state; reload starts the demo
+unfunded. No health/age/life-history mutation or destination-era jump is added.
+Era is marked 'not assigned; currently unchanged'. Human's possible cross-universe
+superluminal/era model has no approved numeric speed, clock-rate or era mapping;
+no Lorentz formula is evaluated at or above c and no k-to-year rule is invented.
+
+Current Physics V3.8 section235 uses1KGEN=1000kg. Historical PART1's1kg remains
+preserved as superseded, not rewritten. KSHIP carrier-unit mass and polarity
+allocation are distinct from Human's1KSHIP-per-ton candidate fare. Read-only BSC
+observation at block136323617 confirmed the Registry converter and a KSHIP token
+contract, so old NOT_DEPLOYED prose is not deployment evidence. This observation
+does not prove a player's spendable KSHIP-minus balance or this fare's deployment.
+Mainnet HOLD and this chat's isolation/no-publication limits remain.
+
+Verification at the exact executed tree:40/40 direct plane-map/model tests passed.
+The external existing r0-pages-route-check.mjs --mass-candidate-only lane passed
+in owned Chrome at390x844and844x390 using real UI inputs/buttons with touch
+emulation. It checked the three quotes, empty/precision and unknown-policy UI,
+complete123-point projections on five layers, explicit fuel, atomic debit,
+insufficient funds/margin rollback, replay, same-floor double-tap guard, separate
+paid legs, view/outer/reset preservation and native modal close. Four screenshots
+were actually inspected: readable controls/status and expected vertical scroll;
+no horizontal overflow; visible new inputs/selects/buttons/summaries at least44px.
+Original physical position, displayed HP/KAIOS, simulation book and complete
+fake-provider trace matched at before/after checkpoints. One pre-existing startup
+eth_accounts from evm-wallet sync is recorded; it is not a real wallet call.
+pageErrors=[]in both cases. This is not per-frame invariance, physical-phone,
+native swipe, worker/offline, full navigation/regression or whole-product QA.
+Earlier dated PWA/native-touch results retain their exact older source scopes.
+
+Evidence is external to the repo in the original review-2026-11-08 folder:
+r0-mass-browser-report-2026-11-29T01-02-49-749Z.json,
+r0-travel-tests-20261129T005926944636Z.txt,
+r0-mass-browser-test-source-2026-11-29.txt and r0-mass-acceptance-2026-11-29.json.
+Reproduce with the installed Node/Chrome/Playwright and existing helper using
+K11520_R0_MASS_SOURCE=r0-travel-source-2026-11-29.json,
+K11520_R0_PREVIEW=http://127.0.0.1:4184 and --mass-candidate-only.
+The loopback server uses r0-prefix-preview.py --git-tree with the executed tree;
+normal /kline-odyssey/ prefix is retained. The local playable route is
+/kline-odyssey/K線西遊記/temples/11520/game-5d.html?world=12682&scene=membrane-r0.
+
+Original #608 Owner remains; this is its isolated sphere acceptance candidate,
+not a claim that the broader #608 parent is adopted or complete. Writer/Controller
+ACK and integration branch remain unverified. #627 coordinates and original
+flight/energy stay with their Owners. #523's upstream closure does not expand this
+chat's explicit isolation. No commit, push, PR, merge, publication or chain write.
+Next: collect Human feedback on this exact local candidate, then address one
+concrete defect or obtain the original Writer's reviewed integration source;
+do not invent additional fees, era mappings or repeat unrelated passing suites.
+
+## 2026-11-29 — Shared cockpit elevator, four-material observations and twelve game eras
+
+Human explicitly requested this page to modify/test the shared official cockpit,
+then connect the completed frontend through the normal website release process.
+This direct instruction supersedes the older chat's no-publication restriction
+for this ordinary frontend work. Original Owners and Writers are retained; this
+does not claim #608 adoption, employee identity, a financial signer or an engine
+upgrade. The upstream #523 historical HOLD is not a global ordinary-UI blocker.
+Real funds and contracts still require a concrete, verified execution route.
+
+Source is main26ceffca9d9c82ca7d0d91ccf140708a3360709a. Accepted executable/test/CI
+tree isadc435013168b3065d297704ac9ee4bdfcd36383. This delivery adds only these
+four cumulative document appendices; all other changed blobs match that tree.
+Earlier full upstream text and every dated R0 appendix remain exact prefixes.
+Earlier dated no-fare/no-era/no-cockpit statements describe those earlier trees,
+not this later candidate. Publication is verified from the actual commit, CI
+and existing dashboard/build-info.json; a local acceptance note is not deployment.
+
+The existing11520 game-5d entry?world=12682 and88888 compatibility host still use
+one engine and existing player/storage identity. The original organ dock now
+offers the universe elevator; the existing assets sheet also opens the same
+exported membrane controller. No second cockpit, Universe Runtime, wallet
+session or captured-item ledger is created. Entering its native modal stops
+world navigation/input through the existing controller boundary. Shared game
+version isV2.9.13, HTML bootstrap query273 and the matching20261129worker cache;
+the11520 goods/inquiry product remains4.1.3.
+
+The assets sheet now has explicit read-only KGEN/KAIOS/KUFO/KSHIP observations
+through the original WalletSession. Reads start only on the visible read button.
+KGEN/KAIOS dependency addresses/code hashes reuse the18911 source; KUFO/KSHIP
+come from the existing Registry/Furnace/Converter getters, with code, metadata,
+bindings and balances checked at one block. Amounts remain exact atoms/strings.
+Wrong chain, disconnect, malformed/empty response, invalid zero block hash,
+timeout, account change, stale/concurrent completion and expired presentation
+cannot fabricate zero or revive a prior account's values. Partial observations
+remain labelled; valid zero is distinct from unknown. A final block-hash check
+detects a changed anchor. Provider-reported head is not independently verified
+as network-latest. Existing game KAIOS rewards/claimable and simulation money
+remain separately labelled; ordinary KSHIP token balance is not automatically
+classified as available KSHIP-minus antimatter fuel.
+
+Human confirmed exactly12game scenario destinations, one-to-one with12ranks:
+| Rank | Existing label | Game era |
+|---|---|---|
+| 1 | 修練佛 | 西遊記 |
+| 2 | 魔王 | 三國 |
+| 3 | 凡人 | 川普 |
+| 4 | 龍 | CT+1 |
+| 5 | 神仙 | CT+2 |
+| 6 | 神明 | CT+3 |
+| 7 | 神君（玉皇大帝） | CT+4 |
+| 8 | 外星人 | CT+5 |
+| 9 | 變形金剛 | CT+6 |
+| 10 | 十三生肖 | CT+7 |
+| 11 | 人類 | CT+8 |
+| 12 | 萬靈 | CT+9 |
+
+Tier10contains the twelve zodiac animals plus AI類, not thirteen ranks.
+川普's optional stone-age style is explicitly Human's game satire, not a factual
+species/evolution claim. These destination labels do not mutate a player's
+rank, species, health, age, assets or life history. The formal approved nine-era
+TimelineRuntime and K6888 nine-realm clocks are unchanged. Every viewed floor
+still contains all123canonical map point IDs at fixed alpha, with original and
+display K separate; Earth is2.8/28/280/2800/28000across layers0through4.
+
+Explicit destination selection joins the existing local atomic travel:
+validate margin/fuel/quote/source context, then commit one synthetic KSHIP-minus
+debit, paid floor, game era and receipt together. Same floor+same era is blocked;
+same floor+different era is a new paid leg. Replaying an old journey ID returns
+its receipt without reverting the later era/fuel/floor. Pending context includes
+source era/direction/point/alpha/local XYZ. Receipts record source anchors,
+relative CT offsets, no actual date/future-price knowledge, and no chain tx.
+Omitting toEra through the old API preserves the current era; UI requires an
+explicit one of the12destinations. The initial unspecified source is not a13th
+destination. Free scale viewing, outer RETURN and ordinary view reset do not
+change the paid state or refill fuel. Reload remains an unfunded in-memory demo.
+
+The original Human carried-mass policy remains:1lot=1KGEN=1000kg=1metric ton,
+1000actual health KAIOS=1KGEN; gross KGEN=lots+carried margin+actual KAIOS/1000,
+with1KSHIP per ton. Margin is carried mass and separate floor eligibility, not
+consumed as fare. Floors1/2/3require100/1000/10000KGEN; other travel policies are
+unconfigured. Examples300/1200/10200KSHIP remain exact, with no extra fixed pill.
+Only explicit labelled example allocation grants synthetic fuel; no legacy
+20/50/100mock points or real token balances are silently converted.
+
+The12labels are not an equal-spaced or chronologically sorted time axis.
+This candidate's CT+1..9group retains relative-day presentation; a cross-story
+step may instead span years, and +1does not universally mean one day. Actual
+year anchors and clock-rate binding remain unconfigured. The639/220/2025
+discussion was an explicit illustrative calculation(-419/+1805years), not a
+Runtime update or an Einstein time-dilation calculation. CURRENT's K6888 clocks
+do exist, but are not silently equated with floor k, Earth seconds or this era
+catalog. No faster-than-light Lorentz calculation, physical time travel, ageing
+or complete three-campaign/future-market content is claimed.
+
+Real KSHIP payment is still not configured. Human named 聚寶盆引擎 as recipient
+and described antimatter-to-energy intent; the UI shows that intended name and
+the missing interface. The payment-status button cannot approve/transfer/burn
+or send a transaction. A read-only audit at BSC block136336233 found the official
+Registry exchange-treasury route to Brain0xd0605F4EF10e5C1438F11AF9edc36926769239d6,
+but only KGEN capability was verified. The #621/PR211 mass-energy reactor remains
+a distinct undeployed candidate with zero relevant Registry routes. KSHIP code
+exists but had totalSupply0at that observation; that is not any user's balance.
+No generic ERC20 transfer to an unsupported engine is treated as a trip payment,
+safe custody, fuel annihilation or an arrival receipt. The exact intended live
+engine/address/method, fuel allocation and trip-bound receipt still need source
+alignment. No chain/admin deployment, signature, approval or money movement occurs.
+
+Verification is separated by exact source:
+-210/210direct checks across wallet,48R0models,PWA,UI-static andportal suites
+passed at6a8f129b9f956a5ddb0d7a025b4c277b03666b71 after the nonzero-block-hash fix.
+-Latest48R0models passed atadc. Apart from one Human-facing time-scale sentence,
+production blobs equal6a8f; the repository scoped browser test and CI were then
+added without changing the other runtime code. CI still reruns fresh head checks.
+-The actual existing repository browser script --r0-cockpit-only passed atadc
+in Chrome390x844and844x390: official dock/asset entry, native shared modal,
+four exact mocked amounts, true zero versus unknown, reject/wrong-chain/stale
+account/zero-hash behaviour, no reads on reopen, one original session, no writes,
+synthetic fare/replay and warm worker/version reload. Four captured screenshots
+were directly inspected: readable UI, no horizontal overflow, expected internal
+vertical scrolling. This is touch emulation, not physical-phone acceptance.
+-A separate realBSC public-address observer passed the same material resolver
+as6a8f. The fixture was a public address from the existing payload, not Human
+wallet control, a signer, spendable negative-channel stock or a paid trip.
+-Older full12-era UI loops retain their exact19859328source scope. The new
+cockpit lane checks catalog mapping and its relevant journey; direct models
+cover all12 and older-ID replay. No full-product/PWA-offline/regression claim.
+
+Historical failed harness runs are retained, including the hidden dock-toggle
+assumption, broad status locator, virtual readFile shim and duplicated URL
+prefix. Corrected harnesses use the actual visible utility-menu path. A real
+zero-block-hash P2 was fixed in source/test before acceptance. Original physical
+c5cccheckout/nine files/index, earlier diffs, ZIP and manifest remain untouched.
+
+The reproducible lane lives in the existing11520-browser-plane-map.mjs with
+--r0-cockpit-only, K11520_BASE_URL and K11520_SOURCE_SHA; it supports plain static
+and Pages-prefix bases. Existing11520-game-product-qa.yml invokes it with its own
+4174server and uploads11520-r0-cockpit-*screenshots/report. Prior CI steps remain.
+External exact-source logs, screenshots, observations and review hashes remain
+in the established review-2026-11-08folder and r0-cockpit-acceptance-2026-11-29.json.
+Next: fresh exact-head CI and ordinary website readback; separately resolve the
+actual 聚寶盆/KSHIP payment interface. Do not present the demo as a paid Mainnet
+flight or ask Human to perform routine QA of an unfinished payment integration.
