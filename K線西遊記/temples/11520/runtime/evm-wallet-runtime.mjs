@@ -164,15 +164,135 @@ export async function readNativeBalance({provider,account}){
   const raw=await provider.request({method:'eth_getBalance',params:[account,'latest']});
   return {raw:hexToBigInt(raw),formatted:formatUnits(hexToBigInt(raw),18)};
 }
-export async function readErc20Balance({provider,token,account,decimals=18}){
+export async function readErc20Balance({provider,token,account,decimals=18,blockTag="latest"}){
   if(!/^0x[0-9a-fA-F]{40}$/.test(token||''))return {ok:false,reason:'INVALID_TOKEN_ADDRESS'};
   if(!EVM_ADDRESS.test(account||''))return {ok:false,reason:'INVALID_ACCOUNT'};
+  if(blockTag!=='latest'&&!/^0x(?:0|[1-9a-f][0-9a-f]*)$/i.test(blockTag||''))return {ok:false,reason:'INVALID_BLOCK_TAG'};
   const data=ERC20_BALANCE_OF+padAddress(account);
-  const rawHex=await provider.request({method:'eth_call',params:[{to:token,data},'latest']});
+  const rawHex=await provider.request({method:'eth_call',params:[{to:token,data},blockTag]});
   // balanceOf returns one ABI uint256. An empty response is not a zero balance.
   if(typeof rawHex!=='string'||!/^0x[0-9a-fA-F]{64}$/.test(rawHex))return {ok:false,reason:'INVALID_BALANCE_RESPONSE'};
   const raw=hexToBigInt(rawHex);return {ok:true,raw,formatted:formatUnits(raw,decimals)};
 }
+const MATERIAL_SYMBOLS=Object.freeze(['KGEN','KAIOS','KUFO','KSHIP']);
+function materialObservation(status='NOT_REQUESTED',extra={}){
+  const items=MATERIAL_SYMBOLS.map(symbol=>Object.freeze({symbol,status:'UNKNOWN',address:null,raw:null,formatted:null,decimals:18,
+    source:['KGEN','KAIOS'].includes(symbol)?'PINNED_DEPENDENCY':'REGISTRY_ROUTED_GETTERS_MATCHED',reason:extra.reason||'NOT_REQUESTED'}));
+  return Object.freeze({status,reason:null,account:null,chainId:null,blockNumber:null,observedAt:null,expiresAt:null,
+    negativeChannelStatus:'UNCONFIGURED',headFreshness:'NOT_INDEPENDENTLY_VERIFIED',...extra,items:Object.freeze((extra.items||items).map(item=>Object.freeze({...item})))});
+}
+// Explicit public reads only. Registry-linked getters do not prove compiler/source
+// binding, spendable inventory, a negative KSHIP channel or payment authority.
+export async function readK11520MaterialBalances({provider,account,config,ethers,now=()=>Date.now()}={}){
+  const unknown=reason=>materialObservation('UNKNOWN',{reason,account:EVM_ADDRESS.test(account||'')?account:null,chainId:56});
+  const fail=reason=>{const error=new Error(reason);error.materialReason=reason;throw error};
+  const reason=error=>error?.materialReason||(['WALLET_SESSION_CHANGED','WALLET_TIMEOUT'].includes(error?.message)?error.message:'RPC_READ_UNAVAILABLE');
+  const u=ethers?.utils||ethers,word=/^0x[0-9a-f]{64}$/i,codePattern=/^0x(?:[0-9a-f]{2})+$/i;
+  const nonzeroAddress=value=>EVM_ADDRESS.test(value||'')&&!/^0x0{40}$/i.test(value);
+  const same=(a,b)=>typeof a==='string'&&typeof b==='string'&&a.toLowerCase()===b.toLowerCase();
+  let finished=false,timer,start;
+  try{
+    if(!provider||typeof provider.request!=='function'||!nonzeroAddress(account))fail('INVALID_MATERIAL_CONTEXT');
+    if(!u?.Interface||typeof u.keccak256!=='function'||typeof u.id!=='function')fail('MATERIAL_LIBRARY_UNAVAILABLE');
+    if(config?.chainId!==56||config.decimals!==18||config.organLabels?.furnace!=='KAIOS.ORGAN.FURNACE.18911'||config.organLabels?.converter!=='KAIOS.ORGAN.KSHIP.CONVERTER')fail('INVALID_MATERIAL_CONFIG');
+    const maxAgeMs=config.maxAgeMs??60000;
+    const organLabels={...config.organLabels};
+    if(!Number.isSafeInteger(maxAgeMs)||maxAgeMs<1||maxAgeMs>60000)fail('INVALID_MATERIAL_CONFIG');
+    const deps=Object.fromEntries(['kgen','kaios','registry'].map(key=>{
+      const value=config.dependencies?.[key];
+      if(!nonzeroAddress(value?.address)||!word.test(value?.codeHash||'')||/^0x0{64}$/i.test(value.codeHash))fail('INVALID_MATERIAL_CONFIG');
+      return [key,{address:value.address,codeHash:value.codeHash}];
+    }));
+    if(!same(deps.kgen.address,KGEN_TOKEN_ADDRESS)||new Set(Object.values(deps).map(d=>d.address.toLowerCase())).size!==3)fail('INVALID_MATERIAL_CONFIG');
+    const iface=new u.Interface(['function organ(bytes32) view returns(address)','function canonicalKufo() view returns(address)',
+      'function kship() view returns(address)','function kaios() view returns(address)','function kgen() view returns(address)',
+      'function organRegistry() view returns(address)','function kufo() view returns(address)',
+      'function symbol() view returns(string)','function decimals() view returns(uint8)']);
+    const allowed=new Set(['eth_accounts','eth_chainId','eth_getBlockByNumber','eth_getCode','eth_call']);
+    start=now();if(!Number.isSafeInteger(start)||start<0)fail('INVALID_MATERIAL_CLOCK');
+    const check=()=>{const clock=now();if(finished||!Number.isSafeInteger(clock)||clock<start||clock-start>=20000)fail('MATERIAL_READ_TIMEOUT')};
+    const request=async(method,params=[])=>{
+      check();if(!allowed.has(method))fail('MATERIAL_METHOD_NOT_ALLOWED');
+      const value=await provider.request({method,params});check();return value;
+    };
+    const identity=async()=>{
+      const [accounts,chain]=await Promise.all([request('eth_accounts'),request('eth_chainId')]);
+      if(parseChainId(chain)!==56)fail('WRONG_CHAIN');
+      if(!Array.isArray(accounts)||!EVM_ADDRESS.test(accounts[0]||'')||!same(accounts[0],account))fail('ACCOUNT_MISMATCH');
+    };
+    const read=async()=>{
+      await identity();
+      const block=await request('eth_getBlockByNumber',['latest',false]);
+      if(!/^0x(?:0|[1-9a-f][0-9a-f]*)$/i.test(block?.number||'')||!word.test(block?.hash||'')||/^0x0{64}$/i.test(block.hash))fail('INVALID_MATERIAL_BLOCK');
+      const tag=block.number;
+      const codeAt=async(to,pin)=>{
+        const value=await request('eth_getCode',[to,tag]);
+        if(typeof value!=='string'||!codePattern.test(value)||/^0x(?:00)+$/i.test(value))fail('MATERIAL_CODE_MISSING');
+        if(pin&&!same(u.keccak256(value),pin))fail('DEPENDENCY_CODE_MISMATCH');
+      };
+      const call=async(to,method,args=[])=>request('eth_call',[{to,data:iface.encodeFunctionData(method,args)},tag]);
+      const addressAt=async(to,method,args=[])=>{
+        const value=await call(to,method,args);
+        if(typeof value!=='string'||!/^0x0{24}[0-9a-f]{40}$/i.test(value))fail('INVALID_MATERIAL_ADDRESS_RESPONSE');
+        const address='0x'+value.slice(26);if(!nonzeroAddress(address))fail('MATERIAL_ROUTE_UNAVAILABLE');return address;
+      };
+      const linked=async(to,method,expected)=>{if(!same(await addressAt(to,method),expected))fail('MATERIAL_BINDING_MISMATCH')};
+      const metadata=async(symbol,address)=>{
+        const [symbolWord,decimalsWord]=await Promise.all([call(address,'symbol'),call(address,'decimals')]);
+        if(typeof symbolWord!=='string'||symbolWord.length>514)fail('MATERIAL_METADATA_MISMATCH');
+        let label;try{label=iface.decodeFunctionResult('symbol',symbolWord)[0]}catch{fail('MATERIAL_METADATA_MISMATCH')}
+        if(label!==symbol||!same(iface.encodeFunctionResult('symbol',[label]),symbolWord)||!word.test(decimalsWord||'')||BigInt(decimalsWord)!==18n)fail('MATERIAL_METADATA_MISMATCH');
+      };
+      const token=async(symbol,address,metadataChecked=false)=>{
+        if(!metadataChecked)await metadata(symbol,address);
+        const result=await readErc20Balance({provider:{request:args=>request(args.method,args.params)},token:address,account,decimals:18,blockTag:tag});
+        if(!result.ok)fail('INVALID_BALANCE_RESPONSE');
+        return {symbol,status:'VERIFIED_READ_ONLY',address,raw:result.raw.toString(),formatted:result.formatted,decimals:18,
+          source:['KGEN','KAIOS'].includes(symbol)?'PINNED_DEPENDENCY':'REGISTRY_ROUTED_GETTERS_MATCHED',reason:null};
+      };
+      const failed=(symbol,error,address=null)=>({symbol,status:'UNKNOWN',address,raw:null,formatted:null,decimals:18,
+        source:['KGEN','KAIOS'].includes(symbol)?'PINNED_DEPENDENCY':'REGISTRY_ROUTED_GETTERS_MATCHED',reason:reason(error)});
+      const checks=await Promise.allSettled(Object.values(deps).map(d=>codeAt(d.address,d.codeHash)));
+      const pinned=async(symbol,key,index)=>{
+        try{if(checks[index].status!=='fulfilled')throw checks[index].reason;return await token(symbol,deps[key].address)}catch(error){return failed(symbol,error,deps[key].address)}
+      };
+      const dynamic=async()=>{
+        let kufo=null;
+        try{
+          for(const value of checks)if(value.status!=='fulfilled')throw value.reason;
+          const furnace=await addressAt(deps.registry.address,'organ',[u.id(organLabels.furnace)]);
+          await codeAt(furnace);
+          await Promise.all([linked(furnace,'kgen',deps.kgen.address),linked(furnace,'kaios',deps.kaios.address),linked(furnace,'organRegistry',deps.registry.address)]);
+          kufo=await addressAt(furnace,'canonicalKufo');await codeAt(kufo);
+          await Promise.all([linked(kufo,'kaios',deps.kaios.address),linked(kufo,'organRegistry',deps.registry.address)]);
+          await metadata('KUFO',kufo);
+        }catch(error){return [failed('KUFO',error),failed('KSHIP',error)]}
+        const kufoItem=token('KUFO',kufo,true).catch(error=>failed('KUFO',error,kufo));
+        const shipItem=(async()=>{
+          let kship=null;
+          try{
+            const converter=await addressAt(deps.registry.address,'organ',[u.id(organLabels.converter)]);
+            await codeAt(converter);await linked(converter,'kufo',kufo);
+            kship=await addressAt(converter,'kship');await codeAt(kship);
+            await Promise.all([linked(kship,'kufo',kufo),linked(kship,'organRegistry',deps.registry.address)]);
+            return await token('KSHIP',kship);
+          }catch(error){return failed('KSHIP',error,kship)}
+        })();
+        return Promise.all([kufoItem,shipItem]);
+      };
+      const [kgen,kaios,other]=await Promise.all([pinned('KGEN','kgen',0),pinned('KAIOS','kaios',1),dynamic()]);
+      await identity();
+      const finalBlock=await request('eth_getBlockByNumber',[tag,false]);
+      if(finalBlock?.number!==tag||!same(finalBlock?.hash,block.hash))fail('MATERIAL_BLOCK_CHANGED');
+      check();const items=[kgen,kaios,...other],count=items.filter(item=>item.status==='VERIFIED_READ_ONLY').length,observedAt=now();
+      return materialObservation(count===4?'VERIFIED_READ_ONLY':count?'PARTIAL':'UNKNOWN',{
+        reason:count===4?null:'MATERIAL_READ_INCOMPLETE',account,chainId:56,blockNumber:tag,blockHash:block.hash,
+        observedAt,expiresAt:observedAt+maxAgeMs,headFreshness:'PROVIDER_REPORTED_NOT_INDEPENDENTLY_VERIFIED',items});
+    };
+    return await Promise.race([read(),new Promise(resolve=>{timer=setTimeout(()=>resolve(unknown('MATERIAL_READ_TIMEOUT')),20000)})]);
+  }catch(error){return unknown(reason(error))}finally{finished=true;clearTimeout(timer)}
+}
+
 export function watchWallet({provider,onAccountsChanged,onChainChanged,onDisconnect}){
   if(!provider?.on)return ()=>{};
   const a=accounts=>onAccountsChanged?.(accounts||[]),c=chain=>{let parsed=null;try{parsed=parseChainId(chain)}catch{}onChainChanged?.(parsed)},d=()=>onDisconnect?.();
@@ -647,30 +767,30 @@ export async function readK11520TradingReceipt({provider, manifest, account, txH
 }
 
 export function createWalletSession({ethereum,storage,timeoutMs=12000}={}){
-  let provider=null,stopWatch=()=>{},generation=0,disposed=false,active=false;
+  let provider=null,stopWatch=()=>{},generation=0,materialGeneration=0,disposed=false,active=false;
   const listeners=new Set();
-  let state={account:null,chainId:null,status:'DISCONNECTED',error:null,kgen:null,bnb:null,network:null,balanceReadOnly:true,executionMode:'SIMULATION'};
+  let state={account:null,chainId:null,status:'DISCONNECTED',error:null,kgen:null,bnb:null,network:null,balanceReadOnly:true,executionMode:'SIMULATION',materials:materialObservation()};
   const snapshot=()=>Object.freeze({...state});
   const publish=patch=>{state={...state,...patch};const value=snapshot();for(const listener of listeners){try{listener(value)}catch{}}return value};
-  const clear={kgen:null,bnb:null};
+  const clear=()=>({kgen:null,bnb:null,materials:materialObservation()});
   const current=ticket=>!disposed&&active&&ticket===generation;
   const duration=Number.isFinite(timeoutMs)&&timeoutMs>0?Math.min(timeoutMs,60000):12000;
-  const request=args=>new Promise((resolve,reject)=>{
-    const timer=setTimeout(()=>reject(new Error('WALLET_TIMEOUT')),duration);
-    Promise.resolve().then(()=>provider.request(args)).then(resolve,reject).finally(()=>clearTimeout(timer));
+  const request=(args,isCurrent=()=>true)=>new Promise((resolve,reject)=>{
+    const selectedProvider=provider,timer=setTimeout(()=>reject(new Error('WALLET_TIMEOUT')),duration);
+    Promise.resolve().then(()=>{if(!isCurrent())throw new Error('WALLET_SESSION_CHANGED');return selectedProvider.request(args)}).then(resolve,reject).finally(()=>clearTimeout(timer));
   });
   const boundedProvider={request};
   const classify=error=>Number(error?.code)===4001?'USER_REJECTED':Number(error?.code)===4900?'DISCONNECTED':Number(error?.code)===4901?'WRONG_CHAIN':['WALLET_TIMEOUT','INVALID_CHAIN_ID','INVALID_ACCOUNT','INVALID_BALANCE_RESPONSE'].includes(error?.message)?error.message:'WALLET_READ_FAILED';
   const retain=()=>{try{savePublicWalletIdentity({address:state.account,chainId:state.chainId,sourceWorld:'K11520'},storage??globalThis.localStorage)}catch{}};
   async function sync({prompt=false,accounts:providedAccounts,chainId:providedChain}={}){
     if(disposed)return snapshot();
-    const ticket=++generation;
-    publish({...clear,account:null,chainId:null,network:null,status:prompt?'CONNECTING':'READING',error:null});
+    const ticket=++generation;++materialGeneration;
+    publish({...clear(),account:null,chainId:null,network:null,status:prompt?'CONNECTING':'READING',error:null});
     try{
       const accounts=providedAccounts===undefined?await request({method:prompt?'eth_requestAccounts':'eth_accounts'}):providedAccounts;
       if(!current(ticket))return snapshot();
       if(!Array.isArray(accounts))throw new Error('INVALID_ACCOUNT');
-      if(!accounts.length)return publish({...clear,account:null,chainId:null,network:null,status:'DISCONNECTED',error:'DISCONNECTED'});
+      if(!accounts.length)return publish({...clear(),account:null,chainId:null,network:null,status:'DISCONNECTED',error:'DISCONNECTED'});
       if(!EVM_ADDRESS.test(accounts[0]||''))throw new Error('INVALID_ACCOUNT');
       const account=accounts[0];
       const chainId=providedChain===undefined?await readChainId(boundedProvider):providedChain;
@@ -686,14 +806,14 @@ export function createWalletSession({ethereum,storage,timeoutMs=12000}={}){
     }catch(error){
       if(!current(ticket))return snapshot();
       const reason=classify(error),identityLost=['USER_REJECTED','DISCONNECTED','INVALID_ACCOUNT','INVALID_CHAIN_ID'].includes(reason);
-      return publish({...clear,...(identityLost?{account:null,chainId:null,network:null}:{}),status:reason==='DISCONNECTED'?'DISCONNECTED':reason==='WRONG_CHAIN'?'WRONG_CHAIN':'ERROR',error:reason});
+      return publish({...clear(),...(identityLost?{account:null,chainId:null,network:null}:{}),status:reason==='DISCONNECTED'?'DISCONNECTED':reason==='WRONG_CHAIN'?'WRONG_CHAIN':'ERROR',error:reason});
     }
   }
   function attach(){
     if(disposed)return false;
     if(active&&provider)return true;
     provider=detectInjectedWallet(ethereum);
-    if(!provider){publish({...clear,account:null,chainId:null,network:null,status:'NO_WALLET',error:'NO_INJECTED_WALLET'});return false}
+    if(!provider){publish({...clear(),account:null,chainId:null,network:null,status:'NO_WALLET',error:'NO_INJECTED_WALLET'});return false}
     active=true;
     stopWatch=watchWallet({provider,
       onAccountsChanged:accounts=>{if(active)void sync({accounts})},
@@ -702,7 +822,7 @@ export function createWalletSession({ethereum,storage,timeoutMs=12000}={}){
     });
     return true;
   }
-  function detach(error=null){++generation;active=false;stopWatch();stopWatch=()=>{};return publish({...clear,account:null,chainId:null,network:null,status:'DISCONNECTED',error})}
+  function detach(error=null){++generation;++materialGeneration;active=false;stopWatch();stopWatch=()=>{};return publish({...clear(),account:null,chainId:null,network:null,status:'DISCONNECTED',error})}
   async function receiptForSession(reader, {manifest, txHash, amountWei, cursor} = {}) {
     const ticket = generation, account = state.account, selected = provider;
     const unavailable = reason => ({ok: false, status: 'UNKNOWN', reason, txHash});
@@ -715,7 +835,27 @@ export function createWalletSession({ethereum,storage,timeoutMs=12000}={}){
     const result = await reader({manifest, account, txHash, amountWei, cursor, provider: scoped});
     return current(ticket) && selected === provider ? result : unavailable('WALLET_SESSION_CHANGED');
   }
+  async function materialsForSession({config,ethers}={}){
+    const ticket=generation,sequence=++materialGeneration,account=state.account,selected=provider;
+    const valid=()=>current(ticket)&&sequence===materialGeneration&&selected===provider;
+    const unavailable=reason=>materialObservation('UNKNOWN',{reason,account,chainId:state.chainId});
+    if(!valid()||!account||state.status!=='CONNECTED'||state.chainId!==KGEN_CHAIN_ID){
+      const result=unavailable(state.chainId&&state.chainId!==KGEN_CHAIN_ID?'WRONG_CHAIN':'WALLET_NOT_CONNECTED');
+      if(!disposed)publish({materials:result});return result;
+    }
+    publish({materials:materialObservation('READING',{account,chainId:KGEN_CHAIN_ID})});
+    if(!valid())return unavailable('WALLET_SESSION_CHANGED');
+    const scoped={request:async args=>{
+      if(!valid())throw new Error('WALLET_SESSION_CHANGED');
+      const result=await request(args,valid);
+      if(!valid())throw new Error('WALLET_SESSION_CHANGED');return result;
+    }};
+    const result=await readK11520MaterialBalances({provider:scoped,account,config,ethers});
+    if(!valid())return unavailable('WALLET_SESSION_CHANGED');
+    publish({materials:result});return result;
+  }
   return Object.freeze({
+    readMaterials:materialsForSession,
     connect:()=>attach()?sync({prompt:true}):Promise.resolve(snapshot()),
     refresh:()=>attach()?sync():Promise.resolve(snapshot()),
     disconnect:()=>detach(),snapshot,

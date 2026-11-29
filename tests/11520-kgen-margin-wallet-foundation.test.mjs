@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createKgenLedger,requiredMargin,reserveOrder,cancelReservedOrder,activateMargin,closeMargin,snapshot,pnlForMove,maxAdversePoints,positionRisk,MAX_C_LEVERAGE,normalizeSignedC,signedCFromLegacyMagnitude,C_PNL_MODEL,LEGACY_SIMULATION_PNL_MODEL} from '../K線西遊記/temples/11520/runtime/kgen-margin-runtime.mjs';
-import {formatUnits,readNativeBalance,readErc20Balance,assertExecutableOrder,createWalletSession,PUBLIC_WALLET_IDENTITY_KEY,bindTempleReturnWalletContinuity} from '../K線西遊記/temples/11520/runtime/evm-wallet-runtime.mjs';
+import {formatUnits,readNativeBalance,readErc20Balance,readK11520MaterialBalances,assertExecutableOrder,createWalletSession,PUBLIC_WALLET_IDENTITY_KEY,bindTempleReturnWalletContinuity} from '../K線西遊記/temples/11520/runtime/evm-wallet-runtime.mjs';
 import {placeSimulationOrder,cancelSimulationOrder,observeSimulationPrice,closeSimulationPosition,simulationSnapshot,touchedOrCrossed} from '../K線西遊記/temples/11520/runtime/kgen-margin-runtime.mjs';
 import {C_DETENTS} from '../K線西遊記/temples/11520/controls/nonlinear-controls.mjs';
 import {createPreviewSimulationExecutionAdapter} from '../K線西遊記/temples/11520/runtime/real-trading-order-intent.mjs';
@@ -1086,4 +1086,142 @@ test('BSC56 reopens the original order by account and validates each receipt pag
   reopened.button.dispatchEvent(new Event('click'));await new Promise(resolve=>setImmediate(resolve));
   assert.match(reopened.status.textContent,/本筆撥入合約本金 0.5 KGEN.*平倉時仍待清償 1.5 KGEN/);
   reopened.dispose();
+});
+
+// Explicit four-material reads share the existing session; every provider below
+// is deterministic and local. No RPC endpoint, signer or real asset is used.
+const {createRequire:materialCreateRequire}=await import('node:module');
+const materialEthers=materialCreateRequire(import.meta.url)('../K線西遊記/temples/12345/assets/ethers-5.7.2.umd.min.js').utils;
+const materialAddresses={kgen:'0xBA3d3810e58735cb6813bC1CDc5458C0d71432Be',kaios:'0xD4E67B3a69e41524c424150E6b6e921b01D036db',registry:'0xA9e7CbF161E39E556f4B5b8E41397Ac4B87a932D',furnace:'0x'+'11'.repeat(20),kufo:'0x'+'22'.repeat(20),converter:'0x'+'33'.repeat(20),kship:'0x'+'44'.repeat(20)};
+const materialIface=new materialEthers.Interface(['function balanceOf(address) view returns(uint256)','function organ(bytes32) view returns(address)',
+  'function canonicalKufo() view returns(address)','function kship() view returns(address)','function kaios() view returns(address)',
+  'function kgen() view returns(address)','function organRegistry() view returns(address)','function kufo() view returns(address)',
+  'function symbol() view returns(string)','function decimals() view returns(uint8)']);
+const materialConfig={chainId:56,decimals:18,maxAgeMs:60000,sourcePath:'K線西遊記/temples/18911/contracts.json',
+  dependencies:Object.fromEntries(['kgen','kaios','registry'].map(key=>[key,{address:materialAddresses[key],codeHash:materialEthers.keccak256('0x6001')}])),
+  organLabels:{furnace:'KAIOS.ORGAN.FURNACE.18911',converter:'KAIOS.ORGAN.KSHIP.CONVERTER'}};
+function materialProvider(){
+  const events=new Map();
+  const p={calls:[],accounts:[accountA],chain:'0x38',handler:null,values:{KGEN:0n,KAIOS:1234500000000000001n,KUFO:2n**256n-1n,KSHIP:7n},
+    on(name,fn){events.set(name,fn)},removeListener(name,fn){if(events.get(name)===fn)events.delete(name)},emit(name,value){events.get(name)?.(value)},
+    async request(args){
+      p.calls.push(structuredClone(args));if(p.handler){const value=p.handler(args);if(value!==undefined)return value;}
+      const {method,params=[]}=args;
+      if(method==='eth_requestAccounts'||method==='eth_accounts')return [...p.accounts];
+      if(method==='eth_chainId')return p.chain;
+      if(method==='eth_getBalance')return '0x0';
+      if(method==='eth_getBlockByNumber')return {number:'0x123',hash:'0x'+'ab'.repeat(32)};
+      if(method==='eth_getCode')return '0x6001';
+      assert.equal(method,'eth_call','mock rejects every write or unexpected RPC');
+      const to=params[0].to.toLowerCase(),parsed=materialIface.parseTransaction({data:params[0].data}),name=parsed.name;
+      const key=Object.keys(materialAddresses).find(k=>materialAddresses[k].toLowerCase()===to);
+      if(name==='organ')return materialIface.encodeFunctionResult(name,[parsed.args[0]===materialEthers.id(materialConfig.organLabels.furnace)?materialAddresses.furnace:materialAddresses.converter]);
+      if(name==='canonicalKufo'||name==='kufo')return materialIface.encodeFunctionResult(name,[materialAddresses.kufo]);
+      if(name==='kship'||name==='kaios'||name==='kgen')return materialIface.encodeFunctionResult(name,[materialAddresses[name]]);
+      if(name==='organRegistry')return materialIface.encodeFunctionResult(name,[materialAddresses.registry]);
+      if(name==='symbol')return materialIface.encodeFunctionResult(name,[key.toUpperCase()]);
+      if(name==='decimals')return materialIface.encodeFunctionResult(name,[18]);
+      if(name==='balanceOf')return materialIface.encodeFunctionResult(name,[p.values[key.toUpperCase()]]);
+      assert.fail('unexpected getter '+name);
+    }};return p;
+}
+const materialRead=(provider,extra={})=>readK11520MaterialBalances({provider,account:accountA,config:materialConfig,ethers:materialEthers,now:()=>1000,...extra});
+const materialRow=(result,symbol)=>result.items.find(item=>item.symbol===symbol);
+const materialIsCall=(args,key,name)=>args.method==='eth_call'&&args.params[0].to.toLowerCase()===materialAddresses[key].toLowerCase()&&args.params[0].data.startsWith(materialIface.getSighash(name));
+const materialTurn=()=>new Promise(resolve=>setImmediate(resolve));
+async function materialWait(check){for(let n=0;n<30&&!check();n++)await materialTurn();assert.ok(check(),'deferred read reached expected stage')}
+
+test('material inventory reads four exact balances at one canonical block and preserves verified zero',async()=>{
+  const p=materialProvider(),result=await materialRead(p);
+  assert.equal(result.status,'VERIFIED_READ_ONLY');assert.equal(result.account,accountA);assert.equal(result.chainId,56);
+  assert.equal(result.blockNumber,'0x123');assert.equal(result.observedAt,1000);assert.equal(result.expiresAt,61000);
+  assert.equal(materialRow(result,'KGEN').raw,'0');assert.equal(materialRow(result,'KGEN').formatted,'0');
+  assert.equal(materialRow(result,'KAIOS').formatted,'1.234500000000000001');
+  assert.equal(materialRow(result,'KUFO').raw,(2n**256n-1n).toString());assert.equal(materialRow(result,'KUFO').formatted,formatUnits(2n**256n-1n));
+  assert.equal(result.negativeChannelStatus,'UNCONFIGURED');assert.ok(Object.isFrozen(result.items[0]));
+  assert.equal(result.headFreshness,'PROVIDER_REPORTED_NOT_INDEPENDENTLY_VERIFIED');
+  assert.throws(()=>{result.items[0].raw='999'},TypeError);assert.doesNotThrow(()=>JSON.stringify(result));
+  assert.ok(p.calls.every(call=>['eth_accounts','eth_chainId','eth_getBlockByNumber','eth_getCode','eth_call'].includes(call.method)));
+  for(const call of p.calls.filter(call=>['eth_getCode','eth_call'].includes(call.method)))assert.equal(call.params.at(-1),'0x123');
+  assert.equal(p.calls.filter(call=>call.method==='eth_accounts').length,2);assert.equal(p.calls.filter(call=>call.method==='eth_chainId').length,2);
+});
+test('bad token balances and metadata stay unknown without suppressing independently valid materials',async()=>{
+  for(const bad of ['0x','0x0','0x'+'00'.repeat(31),'0x'+'00'.repeat(33),null]){
+    const p=materialProvider();p.handler=args=>materialIsCall(args,'kship','balanceOf')?bad:undefined;
+    const result=await materialRead(p);assert.equal(result.status,'PARTIAL');assert.equal(materialRow(result,'KSHIP').status,'UNKNOWN');
+    assert.equal(materialRow(result,'KSHIP').raw,null);assert.equal(materialRow(result,'KSHIP').formatted,null);assert.equal(materialRow(result,'KGEN').formatted,'0');
+  }
+  for(const name of ['symbol','decimals']){
+    const p=materialProvider();p.handler=args=>materialIsCall(args,'kaios',name)?materialIface.encodeFunctionResult(name,[name==='symbol'?'OTHER':6]):undefined;
+    const result=await materialRead(p);assert.equal(materialRow(result,'KAIOS').status,'UNKNOWN');assert.equal(materialRow(result,'KSHIP').status,'VERIFIED_READ_ONLY');
+  }
+});
+test('dependency pins, strict organ words, nonempty code and route crosslinks govern dynamic inventory',async()=>{
+  const cases=[
+    args=>args.method==='eth_getCode'&&args.params[0].toLowerCase()===materialAddresses.registry.toLowerCase()?'0x6002':undefined,
+    args=>materialIsCall(args,'registry','organ')?'0x01'+'00'.repeat(11)+materialAddresses.furnace.slice(2):undefined,
+    args=>args.method==='eth_getCode'&&args.params[0].toLowerCase()===materialAddresses.furnace?'0x':undefined,
+    args=>materialIsCall(args,'furnace','canonicalKufo')?'0x'+'00'.repeat(32):undefined,
+    args=>materialIsCall(args,'converter','kufo')?materialIface.encodeFunctionResult('kufo',[materialAddresses.kship]):undefined
+  ];
+  for(const handler of cases){const p=materialProvider();p.handler=handler;const result=await materialRead(p);
+    assert.equal(materialRow(result,'KSHIP').raw,null);assert.equal(materialRow(result,'KGEN').status,'VERIFIED_READ_ONLY');assert.equal(materialRow(result,'KAIOS').status,'VERIFIED_READ_ONLY');}
+});
+test('final account, chain or block-hash changes invalidate the whole material observation',async()=>{
+  for(const which of ['account','chain','block','zeroHash']){
+    const p=materialProvider();let identity=0;
+    p.handler=args=>{if(args.method==='eth_getBlockByNumber'&&which==='zeroHash')return {number:'0x123',hash:'0x'+'0'.repeat(64)};
+      if(args.method==='eth_accounts'&&++identity===2&&which==='account')return [accountB];
+      if(args.method==='eth_chainId'&&identity===2&&which==='chain')return '0x61';
+      if(args.method==='eth_getBlockByNumber'&&args.params[0]==='0x123'&&which==='block')return {number:'0x123',hash:'0x'+'cd'.repeat(32)};};
+    const result=await materialRead(p);assert.equal(result.status,'UNKNOWN');assert.ok(result.items.every(item=>item.raw===null&&item.formatted===null));
+  }
+  const p=materialProvider();assert.equal((await materialRead(p,{config:{...materialConfig,decimals:6}})).status,'UNKNOWN');assert.equal(p.calls.length,0);
+});
+test('material total deadline terminates an unresponsive provider and ignores its late completion',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']});let release;
+  const p=materialProvider();p.handler=args=>args.method==='eth_getBlockByNumber'?new Promise(resolve=>{release=resolve}):undefined;
+  const pending=materialRead(p);await materialWait(()=>!!release);t.mock.timers.tick(20000);
+  const result=await pending;assert.equal(result.status,'UNKNOWN');assert.equal(result.reason,'MATERIAL_READ_TIMEOUT');
+  release({number:'0x123',hash:'0x'+'ab'.repeat(32)});await materialTurn();assert.equal(p.calls.filter(call=>call.method==='eth_getCode').length,0);
+  t.mock.timers.reset();
+});
+test('existing wallet construction, subscription and refresh do not start material discovery',async()=>{
+  const p=materialProvider(),session=createWalletSession({ethereum:p}),unsub=session.subscribe(()=>{});
+  assert.equal(p.calls.length,0);assert.equal(session.snapshot().materials.status,'NOT_REQUESTED');await session.connect();
+  assert.equal(p.calls.filter(args=>materialIsCall(args,'registry','organ')).length,0);
+  const result=await session.readMaterials({config:materialConfig,ethers:materialEthers});assert.equal(result.status,'VERIFIED_READ_ONLY');
+  assert.equal(session.snapshot().materials,result);assert.ok(Object.isFrozen(session.snapshot().materials.items));
+  p.accounts=[accountB];p.emit('accountsChanged',p.accounts);assert.equal(session.snapshot().materials.status,'NOT_REQUESTED');
+  await materialTurn();assert.equal(session.snapshot().materials.items[0].raw,null);unsub();session.dispose();
+});
+test('material requests cannot outlive account/chain ABA changes, disconnect or disposal',async()=>{
+  for(const change of ['account','chain','disconnect','dispose']){
+    const p=materialProvider(),session=createWalletSession({ethereum:p});await session.connect();let release;
+    p.handler=args=>materialIsCall(args,'kship','balanceOf')?new Promise(resolve=>{release=resolve}):undefined;
+    const pending=session.readMaterials({config:materialConfig,ethers:materialEthers});await materialWait(()=>!!release);
+    if(change==='account'){p.accounts=[accountB];p.emit('accountsChanged',p.accounts);await materialTurn();p.accounts=[accountA];p.emit('accountsChanged',p.accounts);}
+    else if(change==='chain'){p.chain='0x61';p.emit('chainChanged',p.chain);await materialTurn();p.chain='0x38';p.emit('chainChanged',p.chain);}
+    else session[change]();
+    await materialTurn();release(materialIface.encodeFunctionResult('balanceOf',[999n]));await pending;
+    assert.equal(session.snapshot().materials.status,'NOT_REQUESTED');assert.ok(session.snapshot().materials.items.every(item=>item.raw===null));session.dispose();
+  }
+});
+test('latest material read wins and an expired provider reply cannot replace its successor',async()=>{
+  const p=materialProvider(),session=createWalletSession({ethereum:p,timeoutMs:5});await session.connect();let release,once=false;
+  p.handler=args=>materialIsCall(args,'kship','balanceOf')&&!once?(once=true,new Promise(resolve=>{release=resolve})):undefined;
+  const first=session.readMaterials({config:materialConfig,ethers:materialEthers});await materialWait(()=>!!release);
+  const second=await session.readMaterials({config:materialConfig,ethers:materialEthers});assert.equal(second.status,'VERIFIED_READ_ONLY');
+  release(materialIface.encodeFunctionResult('balanceOf',[999n]));await first;assert.equal(materialRow(session.snapshot().materials,'KSHIP').raw,'7');
+  once=false;const timed=session.readMaterials({config:materialConfig,ethers:materialEthers});await materialWait(()=>!!release);
+  const timeout=await timed;assert.equal(materialRow(timeout,'KSHIP').status,'UNKNOWN');release(materialIface.encodeFunctionResult('balanceOf',[888n]));await materialTurn();
+  assert.equal(materialRow(session.snapshot().materials,'KSHIP').raw,null);session.dispose();
+});
+test('disconnect during synchronous READING publication prevents every material RPC',async()=>{
+  const p=materialProvider(),session=createWalletSession({ethereum:p});await session.connect();p.calls.length=0;
+  session.subscribe(value=>{if(value.materials.status==='READING')session.disconnect()});
+  await session.readMaterials({config:materialConfig,ethers:materialEthers});assert.equal(p.calls.length,0);assert.equal(session.snapshot().materials.status,'NOT_REQUESTED');session.dispose();
+  const queuedProvider=materialProvider(),queuedSession=createWalletSession({ethereum:queuedProvider});await queuedSession.connect();queuedProvider.calls.length=0;
+  const queued=queuedSession.readMaterials({config:materialConfig,ethers:materialEthers});queuedSession.disconnect();await queued;
+  assert.equal(queuedProvider.calls.length,0,'disconnect before the provider microtask prevents queued reads');queuedSession.dispose();
 });

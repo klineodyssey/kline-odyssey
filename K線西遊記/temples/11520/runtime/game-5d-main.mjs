@@ -12,6 +12,13 @@ CHANGE_REASON: Add isolated read-only registered-pool WBNB reference without USD
 ANCESTOR: K線西遊記/temples/11520/runtime/game-5d-main.mjs @ cf2ffb47c3e71e444935ef6151adc7f9d6208ca4
 SOURCE_OF_TRUTH: LOCAL_CANDIDATE_NOT_CANONICAL
 PURPOSE: 11520 5D game main runtime using unbounded XYZ control intent, collision-constrained physical body, plane-aware maps, canonical XYZ world/entity navigation and 3D Life visuals. Signed-C rendering is delegated to its canonical runtime; game state exposes one direct canonical trade-side setter.
+CANDIDATE_REVISION: 2026-11-29.COCKPIT-MATERIALS-ERA-NAVIGATION
+CANDIDATE_AUTHOR: Codex / thread 01a199a1-bf9e-7141-be84-f89d058937f0 / source_review_1125
+CANDIDATE_HUMAN_AUTHORITY: Human explicitly requested this page implement and test the shared official cockpit, four-material read-only stock and existing elevator entry.
+CANDIDATE_SOURCE_BASE: 1985932894c7939ca6d8ea717fce97645d445755
+CANDIDATE_PRODUCT_VERSION: V2.9.13
+CANDIDATE_OWNER: Original #608 and shared-organ Owners retained; no identity or Writer takeover.
+CANDIDATE_SCOPE: Read-only material observation and local scenario candidate; real KSHIP payment interface remains UNCONFIGURED.
 */
 import * as THREE from 'three';
 import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/loaders/GLTFLoader.js';
@@ -45,7 +52,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const AXIS_MARKETS=Object.freeze({KX:'BTCUSDT',KY:'ETHUSDT',KZ:'BNBUSDT'});
 const MARKETS=Object.freeze(Object.values(AXIS_MARKETS));
 const PLANE_TRADE_AXIS=Object.freeze({XZ:'KY',XY:'KZ',YZ:'KX'});
-const ORGANS=[['world','🌍','主城世界'],['trade','⚔','K場交易'],['positions','📌','持倉'],['orders','🧾','委託'],['history','🕘','歷史'],['assets','💰','資產'],['records','📊','統計'],['market','📈','市場'],['character','🧍','角色'],['worldmap','🗺','導航／自駕地圖'],['atm','🛸','ATM'],['bag','🎒','背包'],['settings','⚙','設定'],['help','✨','客服/說明']];
+const ORGANS=[['world','🌍','主城世界'],['trade','⚔','K場交易'],['positions','📌','持倉'],['orders','🧾','委託'],['history','🕘','歷史'],['assets','💰','資產'],['elevator','電梯','宇宙電梯'],['records','📊','統計'],['market','📈','市場'],['character','🧍','角色'],['worldmap','🗺','導航／自駕地圖'],['atm','🛸','ATM'],['bag','🎒','背包'],['settings','⚙','設定'],['help','✨','客服/說明']];
 const RAIL_ORGANS=ORGANS.filter(([id])=>id!=='bag');
 const S={axis:'KX',axes:{KX:{market:'BTCUSDT',side:'多',lots:1,c:0,pos:null},KY:{market:'ETHUSDT',side:'多',lots:1,c:0,pos:null},KZ:{market:'BNBUSDT',side:'多',lots:1,c:0,pos:null}},quotes:{},kaios:1000,hp:100,xyz:{x:0,y:0,z:0},intentXYZ:{x:0,y:0,z:0},heading:0,camYaw:0,joy:{sx:0,sy:0,x:0,z:0},history:[],walletKgen:null,mapZoom:1.3,navTarget:null,navActive:false};
 let selectedTradingAxis=null,navigationAutopilot=null,localMotionClock=null,lastLocalMotion=null;
@@ -601,10 +608,10 @@ function refreshSimulationSheet(){
   const id=$('#sheetBody')?.dataset.simOrgan;
   if(id&&$('#sheet').classList.contains('open')&&$('#sheetTitle').textContent===ORGANS.find(x=>x[0]===id)?.[2]){
     const body=$('#sheetBody'),html=simulationOrganHTML(id),scroll=$('#sheet').scrollTop;
-    const references=[body.querySelector('[data-kgen-pool-reference]'),body.querySelector('[data-axis-reference-controls]')].filter(Boolean);
+    const references=[body.querySelector('[data-kgen-pool-reference]'),body.querySelector('[data-axis-reference-controls]'),body.querySelector('[data-k11520-materials]')].filter(Boolean);
     const focused=body.ownerDocument.activeElement,restoreFocus=references.some(node=>node.contains(focused));
     for(const node of references)node.remove();
-    const restore=()=>{for(const node of references)body.appendChild(node);if(restoreFocus)try{focused.focus({preventScroll:true})}catch{}$('#sheet').scrollTop=scroll};
+    const restore=()=>{for(const node of references){if(node.matches('[data-k11520-materials]'))body.prepend(node);else body.appendChild(node)}if(restoreFocus)try{focused.focus({preventScroll:true})}catch{}$('#sheet').scrollTop=scroll};
     if(body.innerHTML===html){restore();return;}
     const open=[...body.querySelectorAll('[data-receipt][open]')].map(el=>el.dataset.receipt);
     body.innerHTML=html;for(const el of body.querySelectorAll('[data-receipt]'))el.open=open.includes(el.dataset.receipt);
@@ -831,10 +838,66 @@ $('#confirmOrder').onclick=async()=>{
 };
 async function closePos(){if(execution.readOnly){toast('M1_READ_ONLY · 部位 NOT_REQUESTED；退出請返回原錢包檢視');return}if(execution.mode==='BSC_TESTNET'&&isPrincipalExitOnlyView()){toast('舊部位資料尚未恢復，暫不提供平倉；可用本金可至錢包提款。');return}const p=axis().pos;if(!p){toast(`${S.axis} 空倉`);return}const r=await executionAction(()=>execution.close(p.positionId));if(!r.ok){toast(r.reason);return}if(r.receipt)recordSimulationEvents([r.receipt]);syncSimulationPositions();renderAxes();hud()}
 
-const dock=$('#dock');$('#dockToggle').onclick=()=>dock.classList.toggle('open');$('#rail').innerHTML=RAIL_ORGANS.map(([id,ic,n])=>`<button data-organ="${id}" title="${n}">${ic}</button>`).join('');$$('[data-organ]').forEach(b=>b.onclick=()=>openOrgan(b.dataset.organ));$('#sheetClose').onclick=()=>{kgenPoolReference.pause();$('#sheet').classList.remove('open');fullMapCanvas=null};
-function openOrgan(id){if(id!=='assets'&&id!=='market')kgenPoolReference.pause();if(id==='character'){playerLifeUI.open();return}$('#sheetTitle').textContent=ORGANS.find(x=>x[0]===id)?.[2]||id;const s=snapshot(ledger);let h='';const simulationHTML=simulationOrganHTML(id);$('#sheetBody').dataset.simOrgan=simulationHTML===null?'':id;if(simulationHTML!==null)h=simulationHTML;else if(id==='trade')h=`<div class="card"><h3>${S.axis} ${axis().market}</h3><button id="sideBtn" class="btn">方向：${axis().side}</button><p>口數 ${axis().lots}｜C ${axis().c}</p><p>本金 = 口數 × 1 KGEN</p></div>`;else if(id==='positions')h=['KX','KY','KZ'].map(a=>`<div class="card">${a}：${S.axes[a].pos?`${S.axes[a].pos.side} ${S.axes[a].pos.lots}口 ${S.axes[a].pos.c}C`:'空倉'}</div>`).join('');else if(id==='assets')h=`<div class="card">KGEN Local Free ${fmt(s.free,3)}<br>Locked ${fmt(s.lockedMargin,3)}<br>Verified Wallet ${S.walletKgen==null?'未連線':fmt(S.walletKgen,6)}</div>`;else if(id==='history')h=S.history.map(x=>`<div class="card">${x.time} · ${x.axis} · ${x.event}</div>`).join('')||'尚無歷史';else if(id==='character')h=`<div class="card">HP ${S.hp}/100<br>3D：${$('#charState').textContent}<br>控制座標：X ${formatGameDistanceK(S.intentXYZ.x)} / Y ${formatGameDistanceK(S.intentXYZ.y)} / Z ${formatGameDistanceK(S.intentXYZ.z)}<br>實體座標：X ${formatGameDistanceK(S.xyz.x)} / Y ${formatGameDistanceK(S.xyz.y)} / Z ${formatGameDistanceK(S.xyz.z)}</div>`;else if(id==='worldmap')h=navigationConsoleHTML();else if(id==='help')h='<div class="card"><h3>3D 控制說明</h3>按住遊戲空白處叫出移動盤，拖曳移動，放開即收起。輕點空白處依 XZ → XY → YZ 切換平面。點生命或物件查看，雙指縮放。由資訊設定選「顯示操作」可用固定圓盤和縱桿，並啟用空白處點選導航與單指拖曳鏡頭。圓盤控制所選兩軸；縱搖桿控制剩餘一軸：XZ+Y、XY+Z、YZ+X。XYZ 控制座標不設數值上限；地面或物件可擋住角色實體，但不會把控制座標重設。</div>';else h=`<div class="card">${ORGANS.find(x=>x[0]===id)?.[2]||id} 器官已啟用。</div>`;$('#sheetBody').innerHTML=h;bindSimulationSheet();$('#sheet').classList.add('open');dock.classList.remove('open');$('#sideBtn')?.addEventListener('click',()=>{setTradeSide(S.axis,axis().side==='多'?'空':'多');openOrgan('trade')});if(id==='worldmap'){fullMapCanvas=$('#fullMap');bindMap(fullMapCanvas);drawMap(fullMapCanvas);bindNavigationConsole()}mountKgenReference(id)}
+const dock=$('#dock');$('#dockToggle').onclick=()=>dock.classList.toggle('open');$('#rail').innerHTML=RAIL_ORGANS.map(([id,ic,n])=>`<button data-organ="${id}" title="${n}"${id==='elevator'?' style="min-height:44px;min-width:44px;margin-inline:-4px" aria-label="宇宙電梯"':''}>${ic}</button>`).join('');$$('[data-organ]').forEach(b=>b.onclick=()=>openOrgan(b.dataset.organ));$('#sheetClose').onclick=()=>{kgenPoolReference.pause();$('#sheet').classList.remove('open');fullMapCanvas=null};
+function openOrgan(id){if(id==='elevator'){$('#sheet').classList.remove('open');dock.classList.remove('open');kgenPoolReference.pause();void import('./plane-map-runtime.mjs').then(module=>module.openMembraneScene()).catch(error=>toast('宇宙電梯暫時無法開啟：'+String(error.message||error)));return}if(id!=='assets'&&id!=='market')kgenPoolReference.pause();if(id==='character'){playerLifeUI.open();return}$('#sheetTitle').textContent=ORGANS.find(x=>x[0]===id)?.[2]||id;const s=snapshot(ledger);let h='';const simulationHTML=simulationOrganHTML(id);$('#sheetBody').dataset.simOrgan=simulationHTML===null?'':id;if(simulationHTML!==null)h=simulationHTML;else if(id==='trade')h=`<div class="card"><h3>${S.axis} ${axis().market}</h3><button id="sideBtn" class="btn">方向：${axis().side}</button><p>口數 ${axis().lots}｜C ${axis().c}</p><p>本金 = 口數 × 1 KGEN</p></div>`;else if(id==='positions')h=['KX','KY','KZ'].map(a=>`<div class="card">${a}：${S.axes[a].pos?`${S.axes[a].pos.side} ${S.axes[a].pos.lots}口 ${S.axes[a].pos.c}C`:'空倉'}</div>`).join('');else if(id==='assets')h=`<div class="card">KGEN Local Free ${fmt(s.free,3)}<br>Locked ${fmt(s.lockedMargin,3)}<br>Verified Wallet ${S.walletKgen==null?'未連線':fmt(S.walletKgen,6)}</div>`;else if(id==='history')h=S.history.map(x=>`<div class="card">${x.time} · ${x.axis} · ${x.event}</div>`).join('')||'尚無歷史';else if(id==='character')h=`<div class="card">HP ${S.hp}/100<br>3D：${$('#charState').textContent}<br>控制座標：X ${formatGameDistanceK(S.intentXYZ.x)} / Y ${formatGameDistanceK(S.intentXYZ.y)} / Z ${formatGameDistanceK(S.intentXYZ.z)}<br>實體座標：X ${formatGameDistanceK(S.xyz.x)} / Y ${formatGameDistanceK(S.xyz.y)} / Z ${formatGameDistanceK(S.xyz.z)}</div>`;else if(id==='worldmap')h=navigationConsoleHTML();else if(id==='help')h='<div class="card"><h3>3D 控制說明</h3>按住遊戲空白處叫出移動盤，拖曳移動，放開即收起。輕點空白處依 XZ → XY → YZ 切換平面。點生命或物件查看，雙指縮放。由資訊設定選「顯示操作」可用固定圓盤和縱桿，並啟用空白處點選導航與單指拖曳鏡頭。圓盤控制所選兩軸；縱搖桿控制剩餘一軸：XZ+Y、XY+Z、YZ+X。XYZ 控制座標不設數值上限；地面或物件可擋住角色實體，但不會把控制座標重設。</div>';else h=`<div class="card">${ORGANS.find(x=>x[0]===id)?.[2]||id} 器官已啟用。</div>`;$('#sheetBody').innerHTML=h;bindSimulationSheet();$('#sheet').classList.add('open');dock.classList.remove('open');$('#sideBtn')?.addEventListener('click',()=>{setTradeSide(S.axis,axis().side==='多'?'空':'多');openOrgan('trade')});if(id==='worldmap'){fullMapCanvas=$('#fullMap');bindMap(fullMapCanvas);drawMap(fullMapCanvas);bindNavigationConsole()}mountKgenReference(id);mountMaterialPanel(id)}
 
 const walletSession=getWalletSession11520();
+
+// The existing wallet session owns account/provider lifetime. This card never
+// creates a provider, wallet session, holding ledger or background RPC reader.
+let materialConfigPromise=null,materialUiError='';
+async function loadMaterialConfig(){
+  if(!materialConfigPromise)materialConfigPromise=(async()=>{
+    const response=await fetch(new URL('../assets/world-pack.json',import.meta.url),{cache:'no-store'});
+    if(!response.ok)throw new Error('MATERIAL_CONFIG_UNAVAILABLE');
+    const config=(await response.json()).membraneR0?.materialBalances;
+    if(config?.chainId!==56||config.sourcePath!=='K線西遊記/temples/18911/contracts.json')throw new Error('MATERIAL_CONFIG_UNAVAILABLE');
+    return config;
+  })().catch(error=>{materialConfigPromise=null;throw error});
+  return materialConfigPromise;
+}
+function renderMaterialPanel(){
+  const panel=$('[data-k11520-materials]');if(!panel)return;
+  const wallet=walletSession.snapshot(),view=wallet.materials,now=Date.now();
+  const identity=!!wallet.account&&view?.account?.toLowerCase()===wallet.account.toLowerCase()&&view.chainId===56&&wallet.chainId===56;
+  const fresh=identity&&Number.isSafeInteger(view?.expiresAt)&&now<=view.expiresAt;
+  panel.dataset.materialStatus=!identity?'UNKNOWN':!fresh&&view?.status!=='READING'?'UNKNOWN':view?.status||'NOT_REQUESTED';
+  panel.querySelector('[data-material-account]').textContent=wallet.account||'尚未使用原錢包連線';
+  panel.querySelector('[data-material-chain]').textContent=wallet.chainId===56?'BNB Smart Chain · 56':wallet.chainId?`目前 Chain ${wallet.chainId}；需切回 BNB Smart Chain 56`:'網路尚未確認';
+  const status=panel.querySelector('[data-material-status]');
+  status.textContent=materialUiError||(!wallet.account?'請先使用原錢包連線，再按「讀取四物質存量」。':wallet.chainId!==56?'目前網路不符，四物質存量未知；此處不自動切鏈。':view?.status==='READING'?'正在唯讀核對同一區塊的路由與存量…':!view?'尚未讀取真鏈存量。':!fresh?'存量未知或已過期，請重新按讀取。':view.status==='VERIFIED_READ_ONLY'?'四物質存量唯讀完成。':view.status==='PARTIAL'?'部分存量尚未確認；未知項目不視為零。':'未能確認存量；請稍後重新讀取。');
+  for(const symbol of ['KGEN','KAIOS','KUFO','KSHIP']){
+    const row=panel.querySelector(`[data-material-symbol="${symbol}"]`),item=view?.items?.find(item=>item.symbol===symbol),known=fresh&&item?.status==='VERIFIED_READ_ONLY'&&typeof item.formatted==='string';
+    row.dataset.materialValueStatus=known?'VERIFIED_READ_ONLY':'UNKNOWN';row.querySelector('output').textContent=known?item.formatted:'未知';
+    row.querySelector('[data-material-source]').textContent=item?.address?`合約 ${item.address} · ${item.source==='PINNED_DEPENDENCY'?'既有登錄合約':item.source==='REGISTRY_ROUTED_GETTERS_MATCHED'?'現行登錄路由與關聯已核對':'來源待核對'}`:'合約來源尚未核對';
+    row.querySelector('[data-material-reason]').textContent=known?'':item?.reason||view?.reason||'';
+  }
+  panel.querySelector('[data-material-block]').textContent=fresh&&view?.blockNumber?`區塊 ${view.blockNumber} · ${new Date(view.observedAt).toLocaleString('zh-TW')} · 唯讀結果`:'尚無有效同區塊快照';
+}
+function mountMaterialPanel(id){
+  if(id!=='assets')return;const body=$('#sheetBody');if(!body)return;
+  if(!body.querySelector('[data-k11520-materials]')){
+    const panel=document.createElement('section');panel.className='card';panel.dataset.k11520Materials='';panel.style.cssText='max-width:100%;min-width:0;overflow-wrap:anywhere';
+    panel.innerHTML='<h3>四物質 · 真鏈唯讀存量</h3><p data-material-account></p><p data-material-chain></p><button type="button" class="btn" id="readMaterialBalances" style="min-height:44px;width:100%">讀取四物質存量（唯讀）</button><p data-material-status role="status" aria-live="polite"></p>'+['KGEN','KAIOS','KUFO','KSHIP'].map(symbol=>'<div data-material-symbol="'+symbol+'" style="margin:10px 0;border-top:1px solid #35556d;padding-top:7px"><b>'+symbol+'</b>：<output>未知</output><small data-material-source style="display:block;overflow-wrap:anywhere"></small><small data-material-reason style="display:block"></small></div>').join('')+'<p data-material-block class="muted"></p><p class="muted">上方只讀取目前錢包的 ERC20 存量；依該錢包網路回報的區塊，未經其他節點交叉核對。下方本機 KAIOS 掉寶、待發放與模擬帳本另計，不是真鏈餘額。普通 KSHIP 存量尚未分類為 KSHIP− 燃料。</p><button type="button" class="btn" id="cockpitElevator" style="min-height:44px;width:100%">宇宙電梯 · 開啟年代導航</button><p class="muted">真 KSHIP 費收費對象：聚寶盆引擎（接線核對中）。收費方法與負通道存量尚未設定，現在不會送出付款。</p>';
+    body.prepend(panel);
+    panel.querySelector('#cockpitElevator').onclick=()=>openOrgan('elevator');
+    panel.querySelector('#readMaterialBalances').onclick=async()=>{
+      const button=panel.querySelector('#readMaterialBalances');button.disabled=true;materialUiError='';
+      try{
+        const wallet=walletSession.snapshot();
+        if(!wallet.account){$('#walletPanel')?.classList.remove('collapsed');renderMaterialPanel();return}
+        if(wallet.chainId!==56){renderMaterialPanel();return}
+        const config=await loadMaterialConfig();
+        await walletSession.readMaterials({config,ethers:await testnetLibrary()});
+      }catch(error){materialUiError='唯讀存量無法完成：'+String(error.message||error);}
+      finally{button.disabled=false;renderMaterialPanel()}
+    };
+  }
+  renderMaterialPanel();
+}
+// Expiry updates presentation only; it never reads a provider in the background.
+setInterval(()=>{if($('#sheet')?.classList.contains('open'))renderMaterialPanel()},1000);
+
 if(serverPreviewType){
   for(const id of ['walletPanel','walletToggle']){
     const control=$('#'+id);
@@ -872,7 +935,7 @@ async function testnetLibrary(){
   // Reuse the repository's pinned ethers library; no remote executable dependency.
   if(!globalThis.ethers){await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=new URL('../../../assets/ethers-5.7.2.umd.min.js',import.meta.url).href;script.onload=resolve;script.onerror=()=>reject(new Error('EVM_LIBRARY_UNAVAILABLE'));document.head.append(script)})}
   const e=globalThis.ethers,u=e.utils||e;
-  return {Interface:u.Interface,keccak256:u.keccak256,parseUnits:(...args)=>BigInt(u.parseUnits(...args).toString()),formatUnits:u.formatUnits};
+  return {Interface:u.Interface,keccak256:u.keccak256,id:u.id,toUtf8Bytes:u.toUtf8Bytes,parseUnits:(...args)=>BigInt(u.parseUnits(...args).toString()),formatUnits:u.formatUnits};
 }
 async function selectExecutionMode(){
   if(executionBusy||previewExecution)return;
@@ -980,7 +1043,7 @@ if(!serverPreviewType)walletSession.subscribe(value=>{
       syncSimulationPositions();renderAxes();refreshSimulationSheet();if(!isTestnet())void quotes();
     }
   }
-  renderWallet(value);if(isTestnet()){syncSimulationPositions();refreshSimulationSheet();void refreshTestnet()}
+  renderWallet(value);renderMaterialPanel();if(isTestnet()){syncSimulationPositions();refreshSimulationSheet();void refreshTestnet()}
 });
 if(!serverPreviewType){
   bindTradingReceiptLookup({session:walletSession,kind:$('#k11520ReceiptKind'),hashLabel:$('#k11520ReceiptHashLabel'),input:$('#k11520WithdrawalHash'),button:$('#k11520ReadWithdrawal'),status:$('#k11520WithdrawalStatus')});
