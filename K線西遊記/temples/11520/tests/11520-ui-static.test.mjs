@@ -1260,7 +1260,9 @@ test('simulation component revisions expose complete provenance and recorded exe
   // Human-authorized 2026-11-29 cockpit/material candidate; original header retained, current candidate metadata appended. No release/chain authority claim.
   // Prior cockpit candidate body: f141be27e04ce249394d546cb761d7a9efcfa608822acdabfbf541b545d6555d.
   // Keep the existing narrow rail; only the new elevator gets a centered 44px touch target.
-  'runtime/game-5d-main.mjs':{...referenceMetadata,nonMetadataSha256:'e94b79a3446c28af2ab9371cfe2d87bba1756a013069d374bc662157b4d32921'},
+  // Prior 44px-touch-target body: e94b79a3446c28af2ab9371cfe2d87bba1756a013069d374bc662157b4d32921.
+  // The same elevator now has a readable text label independent of emoji font support.
+  'runtime/game-5d-main.mjs':{...referenceMetadata,nonMetadataSha256:'6912225cd947291fa4f3bad6c0cbecfa79b22012845f2c149c2f1976d2f7f8b1'},
   'runtime/public-market-quotes.mjs':{...referenceMetadata,nonMetadataSha256:'f3eee0ef282b388496d9b5c485304899aa7f4d608d14f5b8f854273ee409b1a1'},
   // Prior published order adapter body bdd415207af4eed0aee4b516262accfe5864a689e2a4bfd0752088d5c52af078.
   // runtime/real-trading-order-intent.mjs at the private-preview baseline a673c89b: e39454c964545311404b98efaad8449e74a0d07d7369602eec28bb401c76465d.
