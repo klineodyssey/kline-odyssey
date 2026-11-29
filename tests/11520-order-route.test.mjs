@@ -542,9 +542,9 @@ test('M1 wallet-session READING clears cached financial surfaces before adapter 
  const start=source.indexOf('walletSession.subscribe(value=>{'),end=source.indexOf('\n});',start);
  assert.ok(start>=0&&end>start);const fn=source.slice(start,end+4);
  const calls=[];let callback;
- const context=vm.createContext({navAutoWalletKey:null,walletSession:{subscribe:fn=>{callback=fn}},execution:{readOnly:true},readOnlyViewRequested:()=>true,playerStore:{activate:()=>false},renderWallet:()=>calls.push('wallet'),isTestnet:()=>true,syncSimulationPositions:()=>calls.push('positions'),refreshSimulationSheet:()=>calls.push('sheet'),refreshTestnet:()=>calls.push('recover')});
+ const context=vm.createContext({navAutoWalletKey:null,walletSession:{subscribe:fn=>{callback=fn}},execution:{readOnly:true},readOnlyViewRequested:()=>true,playerStore:{activate:()=>false},renderWallet:()=>calls.push('wallet'),renderMaterialPanel:()=>calls.push('materials'),isTestnet:()=>true,syncSimulationPositions:()=>calls.push('positions'),refreshSimulationSheet:()=>calls.push('sheet'),refreshTestnet:()=>{assert.deepEqual(calls,['wallet','materials','positions','sheet'],'READING must repaint every cached surface before adapter recovery');calls.push('recover')}});
  vm.runInContext(fn,context);callback({account:null,status:'READING'});
- assert.deepEqual(calls,['wallet','positions','sheet','recover']);
+ assert.deepEqual(calls,['wallet','materials','positions','sheet','recover']);
 });
 
 test('limited legacy principal view never turns unknown positions or PnL into empty or zero reports',async()=>{
