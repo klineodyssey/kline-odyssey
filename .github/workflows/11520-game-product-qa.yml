@@ -100,6 +100,22 @@ jobs:
         run: |
           npm install --no-save --package-lock=false playwright@1.51.1 three@0.180.0 ethers@6.15.0
           npx playwright install --with-deps chromium
+      - name: Run cockpit materials and twelve-era elevator in real Chromium
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m http.server 4174 --bind 127.0.0.1 > /tmp/k11520-r0-cockpit-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" || true' EXIT
+          sleep 2
+          K11520_BASE_URL=http://127.0.0.1:4174 timeout --signal=TERM --kill-after=10s 180s node "K線西遊記/temples/11520/tests/11520-browser-plane-map.mjs" --r0-cockpit-only 2>&1 | tee /tmp/k11520-r0-cockpit.log
+      - name: Upload cockpit materials and twelve-era runtime evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 11520-r0-cockpit-${{ github.event.pull_request.head.sha || github.sha }}
+          path: artifacts/11520-visual-qa/11520-r0-cockpit-*
+          if-no-files-found: error
       - name: Run mobile XYZ functional and visual smoke tests
         shell: bash
         run: |
