@@ -4394,27 +4394,31 @@ const firstLampQuotes = [
   {seat:'數位螞蟻', id:'AIANT-5048-CT1-BID-20261130-01', price:1680, issuedAt:Date.parse('2026-11-30T07:28:54Z'), source:'#584/7271780687'},
   {seat:'衡曜', id:'HENGYAO-5048-CT1-ASK-20261130-01', price:1750, issuedAt:Date.parse('2026-11-30T07:30:23Z'), source:'#584/7271808232'}
 ];
+function lampSeatQuote(quotes, seat, at) {
+  const q = quotes.filter(entry=>entry.seat === seat && entry.issuedAt <= at)
+    .sort((a,b)=>b.issuedAt-a.issuedAt)[0];
+  return q && at < q.expiresAt && Number.isSafeInteger(q.price) && q.price > 0 ? q : null;
+}
 function lampOpening(quotes, at) {
   const sides = {buy:[], sell:[]};
   for (const seat of lampSeats) {
-    const latest = quotes.filter(q=>q.seat === seat.name && q.issuedAt <= at)
-      .sort((a,b)=>b.issuedAt-a.issuedAt)[0];
-    if (latest && at < latest.expiresAt && Number.isSafeInteger(latest.price) && latest.price > 0)
-      sides[seat.side].push(latest);
+    const latest = lampSeatQuote(quotes,seat.name,at);
+    if (latest) sides[seat.side].push(latest);
   }
   if (!sides.buy.length || !sides.sell.length) return null;
   const bid = Math.max(...sides.buy.map(q=>q.price)), ask = Math.min(...sides.sell.map(q=>q.price));
-  return {bid, ask, reference: bid / 2 + ask / 2};
+  return {bid, ask, reference: bid / 2 + ask / 2,
+    bestBids:sides.buy.filter(q=>q.price===bid), bestAsks:sides.sell.filter(q=>q.price===ask)};
 }
 function lampPricesMeet(bid, ask) { return bid === ask; }
 function namedLampRound() {
   const openedAt = Math.max(...firstLampQuotes.map(q=>q.issuedAt)), expiresAt = openedAt + lampWindow;
   const quotes = firstLampQuotes.map(q=>({...q,expiresAt}));
-  const opening = lampOpening(quotes,openedAt);
-  // There is one public bid and one public ask in this first round.
-  const fills = opening && lampPricesMeet(opening.bid,opening.ask) ? [{
+  const best = lampOpening(quotes,openedAt);
+  const opening = best && {bid:best.bid, ask:best.ask, reference:best.reference};
+  const fills = best && best.bestBids.length === 1 && best.bestAsks.length === 1 && lampPricesMeet(best.bid,best.ask) ? [{
     eventId:lampNamedKey+'/match', price:opening.bid, quantity:1, matchedAt:openedAt,
-    bidId:quotes[0].id, askId:quotes[1].id, currency:lampSpec.currency
+    bidId:best.bestBids[0].id, askId:best.bestAsks[0].id, currency:lampSpec.currency
   }] : [];
   return {id:lampNamedKey, ...lampSpec, quotes, openedAt, expiresAt, opening, fills};
 }
@@ -4424,7 +4428,7 @@ function paintNamedRound(book) {
   rows.replaceChildren(...lampSeats.map(seat => {
     const tr = document.createElement('tr'), label = document.createElement('td'), price = document.createElement('td');
     label.textContent = (seat.side === 'buy' ? '買 · ' : '賣 · ') + seat.name;
-    const quote = book.quotes.find(q=>q.seat === seat.name);
+    const quote = lampSeatQuote(book.quotes,seat.name,book.openedAt);
     price.textContent = quote ? quote.price.toLocaleString('en-US') : '';
     if (!quote) price.setAttribute('aria-label','尚未報價');
     tr.append(label,price); return tr;
