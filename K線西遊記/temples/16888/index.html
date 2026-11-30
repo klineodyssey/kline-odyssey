@@ -4291,6 +4291,12 @@ setTimeout(()=>{const hub=document.getElementById('walletHub'); if(hub){hub.addE
     </form>
     <output id="lamp-market-status" aria-live="polite"></output>
     <button type="button" id="lamp-delivery-action" hidden>取得交付版本</button>
+    <div id="lamp-review-actions" role="group" aria-label="本機合成買方驗收" hidden>
+      <p>試玩後，請以本機合成買方身分選擇。每筆交付只記一次決定。</p>
+      <button type="button" value="PASS">試玩通過</button>
+      <button type="button" value="RETURN">退回修正</button>
+    </div>
+    <details id="lamp-review-proof" hidden><summary>查看模擬驗收收據</summary><pre></pre></details>
     <details id="lamp-delivery-proof" hidden><summary>查看交付收據</summary><pre></pre></details>
     <details id="lamp-proof" hidden><summary>查看成交收據</summary><pre></pre></details>
   </details>
@@ -4303,6 +4309,7 @@ const lampBidForm = document.getElementById('lamp-bid-form');
 const lampStart = document.getElementById('lamp-start');
 const lampStatus = document.getElementById('lamp-market-status');
 const lampPrice = 1750;
+const lampTrialCapital = 2000;
 const lampWindow = 15 * 60 * 1000;
 const lampSpec = {product: '5048-CT+1', version: 'V1', barStep: '下一根日 K', quantity: 1, currency: 'TEST_KAIOS',
   sourcePackageSHA256: 'b6ccdd9932594da1d0cb8f0de635cdd31acc999e50a3216c37d890137a5ff23f'};
@@ -4311,7 +4318,7 @@ function startLampRound(now, id) {
   const expiresAt = now + lampWindow;
   const ask = {...lampSpec, id: id + '/ask', actor: '衡曜', source: '#584/7266116937',
     price: lampPrice, issuedAt: now, expiresAt};
-  return {id, openedAt: now, expiresAt, ask, bids: [], available: 2000, reserved: 0, receipt: null};
+  return {id, openedAt: now, expiresAt, ask, bids: [], available: lampTrialCapital, reserved: 0, receipt: null};
 }
 
 function placeLampTrialBid(round, price, now) {
@@ -4346,6 +4353,8 @@ const lampPackageCommit = 'bf2057f1648da3ebcdc68244d8c6a7921d2ef284';
 const lampEntryPath = 'K線西遊記/temples/16888/index.html';
 const lampDeliveryButton = document.getElementById('lamp-delivery-action');
 const lampDeliveryProof = document.getElementById('lamp-delivery-proof');
+const lampReviewActions = document.getElementById('lamp-review-actions');
+const lampReviewProof = document.getElementById('lamp-review-proof');
 
 async function verifiedLampFrame() {
   const template = document.getElementById('lamp-frame-template');
@@ -4408,6 +4417,46 @@ function recordLampDelivery(round, request, now) {
   return true;
 }
 
+function lampReviewFields(round, orderId, hash) {
+  const delivery = lampDeliveryFields(round, orderId, hash);
+  checkRecordedDelivery(round, delivery);
+  if (round.available !== round.receipt.availableAfter || !Number.isSafeInteger(round.available) || round.available < 0 ||
+      round.reserved !== delivery.price || round.available + round.reserved !== lampTrialCapital)
+    throw Error('試盤餘額與原成交預留不符。');
+  return {orderId, eventId: orderId + '/review', from: delivery.stage, deliveryEventId: delivery.eventId,
+    deliveredAt: round.delivery.deliveredAt, matchEventId: delivery.matchEventId, buyer: delivery.buyer,
+    reviewer: delivery.buyer, reviewerSource: '本機合成買方', seller: delivery.seller,
+    price: delivery.price, ...lampSpec, sourceCommit: delivery.sourceCommit};
+}
+
+function lampReviewStage(decision) {
+  if (decision === 'PASS') return 'TEST_BUYER_ACCEPTED';
+  if (decision === 'RETURN') return 'TEST_BUYER_REQUESTED_REWORK';
+  throw Error('驗收決定不明。');
+}
+
+function checkRecordedReview(review, fields) {
+  if (!Object.entries(fields).every(([key,value]) => review?.[key] === value) ||
+      review.stage !== lampReviewStage(review.decision) ||
+      !Number.isSafeInteger(review.reviewedAt) || review.reviewedAt < fields.deliveredAt)
+    throw Error('既有驗收收據與本次交付不符。');
+}
+
+function recordLampReview(round, request, now) {
+  const fields = lampReviewFields(round, request.orderId, request.hash);
+  const stage = lampReviewStage(request.decision);
+  if (request.deliveryEventId !== fields.deliveryEventId || request.deliveredAt !== fields.deliveredAt ||
+      request.reviewer !== fields.buyer)
+    throw Error('驗收請求與買方或原交付不符。');
+  if (Object.hasOwn(round, 'review')) {
+    checkRecordedReview(round.review, fields);
+    return false;
+  }
+  if (!Number.isSafeInteger(now) || now < fields.deliveredAt) throw Error('驗收時間早於交付或無效。');
+  round.review = {...fields, decision: request.decision, stage, reviewedAt: now};
+  return true;
+}
+
 async function lampRoundTransaction(action, input) {
   const db = await new Promise((resolve, reject) => {
     const open = indexedDB.open('k5048-lamp-test-market', 1);
@@ -4431,6 +4480,8 @@ async function lampRoundTransaction(action, input) {
           } else if (action === 'bid') {
             if (!round) throw Error('請先開始本機試盤。');
             if (placeLampTrialBid(round, input, now)) store.put(round, 'first-CT1');
+          } else if (action === 'review' && recordLampReview(round, input, now)) {
+            store.put(round, 'first-CT1');
           } else if (action === 'deliver' && recordLampDelivery(round, input, now)) {
             store.put(round, 'first-CT1');
           }
@@ -4451,6 +4502,7 @@ async function showLampRound(action, input) {
     clearTimeout(lampExpiry);
     const focusAfterStart = action === 'start' && document.activeElement === lampStart;
     const focusAfterMatch = action === 'bid' && lampBidForm.contains(document.activeElement);
+    const focusAfterReview = action === 'review' && lampReviewActions.contains(document.activeElement);
     lampStart.hidden = Boolean(round);
     const now = Date.now(), active = round && now >= round.openedAt && now < round.expiresAt;
     lampBidForm.hidden = !active || Boolean(round.receipt);
@@ -4459,7 +4511,11 @@ async function showLampRound(action, input) {
     proof.querySelector('pre').textContent = round?.receipt ? JSON.stringify(round.receipt, null, 2) : '';
     lampDeliveryButton.hidden = true;
     lampDeliveryProof.hidden = true;
-    if (round?.delivery) checkRecordedDelivery(round, lampDeliveryFields(round, round.id, lampSpec.sourcePackageSHA256));
+    lampReviewActions.hidden = true;
+    lampReviewProof.hidden = true;
+    if (round && Object.hasOwn(round, 'review')) {
+      checkRecordedReview(round.review, lampReviewFields(round, round.id, lampSpec.sourcePackageSHA256));
+    } else if (round?.delivery) checkRecordedDelivery(round, lampDeliveryFields(round, round.id, lampSpec.sourcePackageSHA256));
     lampDeliveryButton.hidden = !round?.receipt;
     lampDeliveryButton.dataset.order = round?.receipt?.orderId || '';
     lampDeliveryButton.dataset.delivered = String(Boolean(round?.delivery));
@@ -4467,16 +4523,35 @@ async function showLampRound(action, input) {
     lampDeliveryProof.hidden = !round?.delivery;
     lampDeliveryProof.querySelector('pre').textContent = round?.delivery ? JSON.stringify(round.delivery, null, 2) : '';
     if (!round) { lampStatus.textContent = '尚未開盤。'; return; }
+    if (round.delivery) {
+      const data = lampReviewActions.dataset;
+      data.order = round.id;
+      data.delivery = round.delivery.eventId;
+      data.deliveredAt = String(round.delivery.deliveredAt);
+      data.buyer = round.delivery.buyer;
+      lampReviewActions.hidden = Boolean(round.review);
+      lampReviewProof.hidden = !round.review;
+      if (round.review) lampReviewProof.querySelector('summary').textContent = round.review.decision === 'PASS'
+        ? '模擬驗收收據 · 試玩通過' : '模擬驗收收據 · 退回修正';
+      lampReviewProof.querySelector('pre').textContent = round.review ? JSON.stringify(round.review, null, 2) : '';
+    }
     if (document.hasFocus()) {
       if (focusAfterStart && active && !round.receipt) document.getElementById('lamp-bid').focus();
       if (focusAfterMatch && round.receipt) proof.querySelector('summary').focus();
+      if (focusAfterReview && round.review) lampReviewProof.querySelector('summary').focus();
     }
     const bid = round.bids.at(-1), receipt = round.receipt;
     const when = ts => new Date(ts).toISOString();
     const lines = ['本機合成買方可用 ' + round.available + ' TEST KAIOS。', '衡曜賣價 ' + round.ask.price + ' TEST KAIOS／盞，至 ' + when(round.expiresAt),
       '沙悟淨、數位螞蟻與賣方玩家：待本人報價。公司試算 1,900，效期未定。'];
     if (receipt) {
-      lines.push('已成交並預留 ' + receipt.reserved + ' TEST KAIOS，可用 ' + round.available + (round.delivery ? '。已交付，待買方驗收。' : '。待交付。'),
+      let progress = round.delivery ? '已交付，待買方驗收。' : '待交付。';
+      if (round.review) {
+        progress = round.review.decision === 'PASS' ? '合成買方已通過試玩。' : '合成買方已退回修正。';
+        if (action === 'review' && input.decision !== round.review.decision)
+          progress += '另一項決定已先登記，本次選擇未寫入。';
+      }
+      lines.push('已成交並預留 ' + receipt.reserved + ' TEST KAIOS，可用 ' + round.available + '。' + progress,
         '訂單 ' + receipt.orderId, '報價 ' + receipt.bid.id + ' ／ ' + receipt.ask.id, '成交時間 ' + when(receipt.matchedAt));
     } else if (!active) {
       lines.push('本輪報價已失效，尚無成交。');
@@ -4508,6 +4583,18 @@ lampDeliveryButton.addEventListener('click', async () => {
     frame.focus();
     frame.scrollIntoView({block:'nearest'});
   } catch (error) { lampStatus.textContent = '無法開啟交付：' + error.message; }
+});
+lampReviewActions.addEventListener('click', async event => {
+  const button = event.target.closest('button');
+  if (!button || lampReviewActions.hidden) return;
+  const {order, delivery, deliveredAt, buyer} = lampReviewActions.dataset;
+  const decision = button.value;
+  try {
+    // A buyer can report a broken trial. Passing requires the actual delivered game to match.
+    const hash = decision === 'PASS' ? (await verifiedLampFrame()).hash : lampSpec.sourcePackageSHA256;
+    await showLampRound('review', {orderId: order, deliveryEventId: delivery,
+      deliveredAt: Number(deliveredAt), reviewer: buyer, hash, decision});
+  } catch (error) { lampStatus.textContent = '無法登記驗收：' + error.message; }
 });
 lampTrial.addEventListener('toggle', () => { if (lampTrial.open) showLampRound('read'); });
 lampStart.addEventListener('click', () => showLampRound('start'));

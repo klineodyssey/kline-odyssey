@@ -1423,6 +1423,7 @@ async function verify5048MapEntry(){
         await Promise.all([page,peer].map(tab=>tab.locator('#lamp-bid-form').evaluate(form=>form.requestSubmit())));
       }else await activate(bidForm.locator('button'));
       await status.filter({hasText:'已成交並預留 1750 TEST KAIOS，可用 250'}).waitFor();
+      assert.equal(await trial.locator('#lamp-review-actions').isVisible(),false);
       await capture('ct1-reserved');
       const receiptText=await trial.locator('#lamp-proof pre').textContent();
       const receipt=JSON.parse(receiptText);
@@ -1512,7 +1513,6 @@ async function verify5048MapEntry(){
       if(peer){
         await peer.locator('#lamp-market-status').filter({hasText:'待買方驗收'}).waitFor();
         assert.equal(await peer.locator('#lamp-delivery-proof pre').textContent(),deliveryText);
-        await peer.close();
       }
       await capture('ct1-delivered');
       await page.reload({waitUntil:'domcontentloaded'});
@@ -1543,7 +1543,61 @@ async function verify5048MapEntry(){
         await status.filter({hasText:'既有交付收據與本單不符'}).waitFor();
         assert.equal(await deliver.isVisible(),false);
         await replaceTrial({...savedRound,delivery:delivered});
+        await activate(trial.locator(':scope > summary'));
       }
+      await activate(trial.locator(':scope > summary'));
+      const actions=trial.locator('#lamp-review-actions'), reviewProof=trial.locator('#lamp-review-proof');
+      await actions.waitFor({state:'visible'});
+      const pass=actions.getByRole('button',{name:'試玩通過'});
+      const back=actions.getByRole('button',{name:'退回修正'});
+      if(peer){
+        await actions.evaluate(el=>{el.dataset.buyer='OTHER';});
+        await activate(pass);
+        await status.filter({hasText:'驗收請求與買方或原交付不符'}).waitFor();
+        assert.equal(await reviewProof.isVisible(),false);
+        await actions.evaluate(el=>{el.dataset.buyer='TEST-BUYER';});
+        await Promise.all([
+          pass.evaluate(b=>b.click()),
+          peer.locator('#lamp-review-actions button[value="RETURN"]').evaluate(b=>b.click())
+        ]);
+        await peer.locator('#lamp-review-proof').waitFor({state:'visible'});
+      }else if(width<height){
+        await activate(pass);
+      }else{
+        await activate(back);
+      }
+      await reviewProof.waitFor({state:'visible'});
+      const reviewText=await reviewProof.locator('pre').textContent(), review=JSON.parse(reviewText);
+      const decision=review.decision;
+      if(peer){
+        assert.ok(['PASS','RETURN'].includes(decision));
+        assert.equal(await peer.locator('#lamp-review-proof pre').textContent(),reviewText);
+        const losingTab=decision==='PASS'?peer:page;
+        await losingTab.locator('#lamp-market-status').filter({hasText:'本次選擇未寫入'}).waitFor();
+        await peer.close();
+      }else assert.equal(decision,width<height?'PASS':'RETURN');
+      assert.equal(review.stage,decision==='PASS'?'TEST_BUYER_ACCEPTED':'TEST_BUYER_REQUESTED_REWORK');
+      assert.equal(review.eventId,receipt.orderId+'/review');
+      assert.equal(review.deliveryEventId,delivered.eventId);
+      assert.equal(review.deliveredAt,delivered.deliveredAt);
+      assert.equal(review.matchEventId,receipt.eventId);
+      assert.equal(review.orderId,receipt.orderId);
+      assert.equal(review.reviewer,receipt.bid.actor);
+      assert.equal(review.reviewerSource,'本機合成買方');
+      assert.equal(review.sourceCommit,delivered.sourceCommit);
+      assert.equal(review.sourcePackageSHA256,delivered.sourcePackageSHA256);
+      assert.ok(review.reviewedAt>=delivered.deliveredAt);
+      await page.reload({waitUntil:'domcontentloaded'});
+      await openExistingTrial(page);
+      await reviewProof.waitFor({state:'visible'});
+      assert.equal(await reviewProof.locator('pre').textContent(),reviewText);
+      assert.equal(await actions.isVisible(),false);
+      assert.equal(await trial.locator('#lamp-delivery-proof pre').textContent(),deliveryText);
+      assert.equal(await trial.locator('#lamp-proof pre').textContent(),receiptText);
+      assert.match(await status.textContent(),/預留 1750 TEST KAIOS，可用 250/);
+      await reviewProof.locator('summary').scrollIntoViewIfNeeded();
+      await capture('ct1-reviewed');
+      result.ct1BuyerReview=review;
       result.ct1Delivery=delivered;
       result.ct1Reservation=receipt;
       result.status='PASS';
