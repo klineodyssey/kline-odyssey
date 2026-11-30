@@ -1303,6 +1303,101 @@ async function verifyFundingPanel(){
   report.checks.push('original checkbox recovery helper is visible, reachable and adjacent in fixed/cap/pause; its unconnected link only navigates to the original WalletConnect control, with acknowledgment/send/RPC/network writes unchanged and a visible synthetic notice');
   report.checks.push('same two offline funding contexts: automatic no-provider diagnostics, unsupported speech and explicitly labeled synthetic available local zh-TW recognition; no real audio/microphone, no acknowledgment or financial authority, and stopped-session late commands ignored');
 }
+async function verify5048MapEntry(){
+  const url=new URL('K線西遊記/temples/16888/index.html',BASE+'/');
+  const profiles=[[1280,800],[390,844],[844,390]];
+  const failures=[];
+  report.lamp5048=[];
+  for(const [width,height] of profiles){
+    const touch=width<1000;
+    const context=await browser.newContext({viewport:{width,height},hasTouch:touch,isMobile:touch,serviceWorkers:'block',reducedMotion:'reduce'});
+    const page=await context.newPage();
+    page.setDefaultTimeout(9000);
+    const result={width,height,input:touch?'touch':'keyboard and mouse',screenshots:[],status:'RUNNING'};
+    report.lamp5048.push(result);
+    const capture=async phase=>{
+      const name='5048-'+width+'x'+height+'-'+phase;
+      await shot(page,name);
+      result.screenshots.push(name+'.png');
+    };
+    const activate=async locator=>{
+      await locator.scrollIntoViewIfNeeded();
+      if(touch)await locator.tap();
+      else await locator.click();
+    };
+    try{
+      await context.route('**/*',async route=>{
+        const req=route.request(),target=new URL(req.url());
+        const script=req.resourceType()==='script'&&['cdnjs.cloudflare.com','cdn.jsdelivr.net','unpkg.com'].includes(target.hostname);
+        if(!['GET','HEAD'].includes(req.method())||(target.origin!==url.origin&&!script))return route.abort();
+        return route.continue();
+      });
+      const response=await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:30000});
+      assert.equal(response?.status(),200);
+      const html=await response.body();
+      const source=await fs.readFile(new URL('../K線西遊記/temples/16888/index.html',import.meta.url));
+      assert.deepEqual(html,source);
+      result.sourceSHA256=createHash('sha256').update(source).digest('hex');
+      const map=page.locator('#coord-panel button[onclick="app.openCoordModal()"]');
+      const search=page.locator('#cm-q'),modal=page.locator('#coord-modal');
+      const launch=page.locator('#cm-open-lamp'),dialog=page.locator('#lamp-dialog');
+      const game=page.frameLocator('#lamp-dialog iframe');
+      for(const weapon of ['九齒釘耙','降妖寶杖']){
+        await activate(map);
+        await search.fill(weapon);
+        const row=modal.locator('.cm-item[data-v="5048"]');
+        assert.equal(await row.count(),1);
+        assert.ok((await row.innerText()).includes(weapon));
+        await activate(row);
+        await modal.waitFor({state:'hidden'});
+        assert.equal(await page.evaluate(()=>window.app._ct),5048);
+        assert.equal(await dialog.locator('iframe').count(),0);
+      }
+      await activate(map);
+      await search.fill('5048');
+      assert.equal(await modal.locator('.cm-item[data-v="5048"]').count(),2);
+      assert.equal(await launch.count(),1);
+      await launch.scrollIntoViewIfNeeded();
+      await capture('map');
+      if(touch)await activate(launch);
+      else {await launch.focus();await launch.press('Enter');}
+      await game.getByRole('heading',{name:'九眼琉璃燈修復場'}).waitFor();
+      assert.equal(await game.locator('#actual').textContent(),'真值未揭露。');
+      assert.equal(await game.locator('body').evaluate(el=>el.ownerDocument.documentElement.scrollWidth<=el.ownerDocument.documentElement.clientWidth+1),true);
+      await capture('game');
+      const flip=game.locator('#flip'),support=game.locator('#support');
+      if(await support.isEnabled())await activate(support);
+      await activate(flip);
+      await game.locator('#actual').filter({hasText:'實際開／高／低／收'}).waitFor();
+      const score=await game.locator('#records').textContent();
+      const actual=await game.locator('#actual').textContent();
+      await activate(dialog.getByRole('button',{name:'返回宇宙座標表'}));
+      await dialog.waitFor({state:'hidden'});
+      assert.equal(await search.inputValue(),'5048');
+      assert.ok(await launch.evaluate(el=>el.ownerDocument.activeElement===el));
+      await capture('return');
+      await activate(launch);
+      assert.equal(await dialog.locator('iframe').count(),1);
+      assert.equal(await game.locator('#actual').textContent(),actual);
+      assert.equal(await game.locator('#records').textContent(),score);
+      result.status='PASS';
+    }catch(error){
+      result.status='FAIL';
+      result.error=String(error.stack||error);
+      failures.push(width+'x'+height+' '+String(error.message||error));
+      result.mapButton=await page.locator('#coord-panel button[onclick="app.openCoordModal()"]').evaluate(el=>{
+        const r=el.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+        return {x:r.x,y:r.y,width:r.width,height:r.height,hit:hit?.id||hit?.tagName||null};
+      }).catch(()=>null);
+      await capture('failure').catch(()=>{});
+    }finally{
+      await context.close();
+    }
+  }
+  assert.equal(failures.length,0,failures.join('\n'));
+  report.checks.push('5048 original coordinate map, both weapon rows, game entry, reveal, return focus and retained round on three Chromium viewports');
+}
+
 async function verifyLampScanner(){
   for(const [width,height] of [[1440,1000],[390,844]]){
     const context=await browser.newContext({viewport:{width,height},isMobile:width===390,hasTouch:width===390,serviceWorkers:'block'}),page=await context.newPage(),errors=[];
@@ -1518,6 +1613,7 @@ try{
   if(VISITOR_ONLY){await runCheck('visitor-info',verifyVisitorInfo);}
   else if(FUNDING_ONLY){await runCheck('funding-panel',verifyFundingPanel);await runCheck('funding-auto-preview',verifyFundingAutoPreview);await runCheck('funding-guided-five',verifyFundingGuidedFive);await runCheck('legacy-card-documents',verifyLegacyCards);await runCheck('16888-manual-order',verify16888ManualOrder);}
   else{
+  await runCheck('5048-coordinate-game',verify5048MapEntry);
   await runCheck('visitor-info',verifyVisitorInfo);
   await runCheck('lamp-scanner',verifyLampScanner);
   activeCheck='portal-runtime-navigation';checkpoint(activeCheck,'START');
