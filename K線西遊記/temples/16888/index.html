@@ -414,7 +414,10 @@ K線西遊記｜16888 廣寒宮 OG Engine V3.7.12｜Yuelao Backend Test Patch
 #lamp-nav button[aria-pressed="true"] { border-color:#c5aa66; color:#ffe6a8; background:#283b3c; }
 #lamp-market { flex:1; min-height:0; display:flex; flex-direction:column; }
 .lamp-pane { flex:1; min-height:0; overflow:auto; padding:12px clamp(12px,3vw,26px); overflow-wrap:anywhere; }
-#lamp-eye { display:flex; padding:0; overflow:hidden; }
+#lamp-eye label { display:block; margin:12px 0 4px; }
+#lamp-eye select, #lamp-eye button { font:inherit; min-height:44px; }
+#lamp-source-status { margin-top:14px; line-height:1.65; }
+#lamp-legacy iframe { height:min(65dvh,620px); border:0; }
 #lamp-market h2 { margin:0 0 .5rem; font-size:1.15rem; }
 #lamp-market summary { cursor:pointer; padding:10px 0; }
 #lamp-market output, #lamp-market pre { display:block; white-space:pre-wrap; overflow-wrap:anywhere; }
@@ -4328,7 +4331,16 @@ setTimeout(()=>{const hub=document.getElementById('walletHub'); if(hub){hub.addE
   </nav>
   </div>
   <div id="lamp-market">
-    <section id="lamp-eye" class="lamp-pane" aria-label="第一眼"></section>
+    <section id="lamp-eye" class="lamp-pane" aria-label="第一眼">
+      <h2>第一盞 CT+1</h2>
+      <label for="lamp-eye-source">行情題源</label>
+      <select id="lamp-eye-source">
+        <option value="BTCUSDT">BTC</option><option value="ETHUSDT">ETH</option>
+        <option value="BNBUSDT">BNB</option><option value="LAMP">琉璃燈</option>
+      </select>
+      <button type="button" id="lamp-eye-refresh">更新行情</button>
+      <output id="lamp-source-status" aria-live="polite"></output>
+    </section>
     <section id="lamp-quotes" class="lamp-pane" aria-label="報價" hidden>
       <h2>第一盞 CT+1 報價</h2>
       <p>規格 V1，每席一盞，以測試 KAIOS 報價。</p>
@@ -4363,6 +4375,7 @@ setTimeout(()=>{const hub=document.getElementById('walletHub'); if(hub){hub.addE
     <details id="lamp-inventory-proof" hidden><summary>模擬庫存 · CT+1 琉璃燈 × 1</summary><pre></pre></details>
     <details id="lamp-review-proof" hidden><summary>查看模擬驗收收據</summary><pre></pre></details>
     <details id="lamp-delivery-proof" hidden><summary>查看交付收據</summary><pre></pre></details>
+    <details id="lamp-legacy"><summary>開啟原版試玩（歷史題）</summary></details>
     </section>
     <section id="lamp-support" class="lamp-pane" aria-label="客服" hidden>
       <h2>首燈客服</h2>
@@ -4435,6 +4448,61 @@ function namedLampCandleText(book, now) {
     ' · 收 ' + prices.at(-1) + ' 測試 KAIOS';
 }
 let lampPage = 'eye', quoteTimer;
+const eyeSource = document.getElementById('lamp-eye-source');
+const sourceStatus = document.getElementById('lamp-source-status');
+let eyeRevision = 0, eyeTimer;
+const utcTime = value => new Date(value).toISOString().slice(0,19).replace('T',' ') + ' UTC';
+async function readFirstEye() {
+  const revision = ++eyeRevision, market = eyeSource.value;
+  clearTimeout(eyeTimer);
+  sourceStatus.textContent = '正在核對' + (market === 'LAMP' ? '具名盤收據…' : market + ' 日 K…');
+  let message, expires;
+  try {
+    if (market === 'LAMP') {
+      const book = await lampRoundTransaction('named'), now = Date.now();
+      if (now < book.openedAt) {
+        message = '琉璃燈 · 15 分鐘｜首輪尚未開盤。';
+        expires = book.openedAt;
+      } else if (now < book.expiresAt) {
+        message = '琉璃燈 · 15 分鐘｜首輪尚未收盤。';
+        expires = book.expiresAt;
+      } else {
+        const nextClose = book.expiresAt + lampWindow;
+        const bar = namedLampCandleText(book, now);
+        message = '琉璃燈 · 15 分鐘｜首輪 ' + utcTime(book.openedAt) + ' 開盤，' + bar + '。';
+        if (now < nextClose) {
+          message += '\nCT+1 於 ' + utcTime(nextClose) + ' 收盤。';
+          expires = nextClose;
+        } else {
+          message += '\n缺少後續具名盤紀錄，目前沒有可驗分的目標。';
+        }
+      }
+    } else {
+      const {fetchAtrLampReference, LAMP_DAY_MS} = await import('../11520/runtime/public-market-quotes.mjs');
+      const reference = await fetchAtrLampReference({market});
+      const ct = reference.closedCandles.at(-1);
+      const targetOpen = ct.closeAt + 1;
+      expires = targetOpen + LAMP_DAY_MS;
+      if (reference.market !== market || Date.now() >= expires) throw Error('LAMP_CANDLES_STALE_OR_INCOMPLETE');
+      message = market + ' · UTC 日 K\nCT ' + utcTime(ct.openAt).slice(0,10) +
+        '｜收盤 ' + ct.close + ' USDT\nCT+1 ' + utcTime(targetOpen).slice(0,10) +
+        '｜待 ' + utcTime(expires) + ' 收盤';
+    }
+  } catch (error) {
+    const stale = /STALE|INCOMPLETE/.test(error.message);
+    message = (market === 'LAMP' ? '琉璃燈' : market) +
+      (stale ? '｜行情過時或不完整。' : '｜行情資料無法核實。') + '可按「更新行情」重試。';
+  }
+  if (revision !== eyeRevision) return;
+  sourceStatus.textContent = message;
+  if (expires && expires > Date.now()) {
+    eyeTimer = setTimeout(() => {
+      if (lampPage === 'eye' && lampTrial.closest('dialog').open) readFirstEye();
+    }, Math.max(1, expires - Date.now()));
+  }
+}
+eyeSource.addEventListener('change', readFirstEye);
+document.getElementById('lamp-eye-refresh').addEventListener('click', readFirstEye);
 function paintNamedRound(book) {
   const rows = document.getElementById('lamp-seats');
   rows.replaceChildren(...lampSeats.map(seat => {
@@ -4470,7 +4538,8 @@ function selectLampPage(name) {
   }
   lampPage = name;
   document.getElementById('lamp-mini').open = false;
-  if (name === 'eye' || name === 'support') return;
+  if (name === 'eye') { readFirstEye(); return; }
+  if (name === 'support') return;
   const target = name === 'quotes' ? document.getElementById('lamp-practice') : document.getElementById('lamp-'+name);
   target.append(lampStatus);
   if (name === 'quotes' || name === 'orders') {
@@ -4813,7 +4882,7 @@ lampDeliveryButton.addEventListener('click', async () => {
     if (!round?.delivery) throw Error('本單尚無交付紀錄。');
     checkRecordedDelivery(round, lampDeliveryFields(round, orderId, hash));
     if (!frame.closest('dialog')?.open || lampPage !== 'delivery') return;
-    selectLampPage('eye');
+    document.getElementById('lamp-legacy').open = true;
     frame.focus();
     frame.scrollIntoView({block:'nearest'});
   } catch (error) { lampStatus.textContent = '無法開啟交付：' + error.message; }
@@ -5223,7 +5292,7 @@ function sideFromDeg(deg) {
   function openLamp() {
     if (!lampDialog.querySelector('iframe')) {
       const template = $('lamp-frame-template');
-      $('lamp-eye').append(template.content.cloneNode(true));
+      $('lamp-legacy').append(template.content.cloneNode(true));
     }
     lampDialog.showModal();
     $('lamp-nav-eye').click();

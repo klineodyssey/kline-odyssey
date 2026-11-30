@@ -1332,6 +1332,23 @@ async function verify5048MapEntry(){
         if(!['GET','HEAD'].includes(req.method())||(target.origin!==url.origin&&!script))return route.abort();
         return route.continue();
       });
+      const daily = 86400000, dayOpen = Math.floor(Date.now()/daily)*daily;
+      const isoDate = start => new Date(start).toISOString().slice(0,10);
+      const closes = {BTCUSDT:61000,ETHUSDT:2400,BNBUSDT:650};
+      let blockedBnb = false, staleBnb = false, delayedEth;
+      await context.route('https://data-api.binance.vision/api/v3/**',async route=>{
+        const u = new URL(route.request().url()), market = u.searchParams.get('symbol');
+        if (!Object.hasOwn(closes,market)) return route.abort();
+        if (market === 'BNBUSDT' && blockedBnb) return route.fulfill({status:503,body:'unavailable'});
+        const rows = Array.from({length:21},(_,i)=>{
+          const t = dayOpen + (i-20)*daily, p = closes[market] + i-19;
+          return [t,String(p),String(p+2),String(p-2),String(p),'1',t+daily-1];
+        });
+        const isBars = u.pathname.endsWith('/klines');
+        if (market === 'ETHUSDT' && isBars && delayedEth) await delayedEth;
+        const payload = isBars ? rows : [{a:7,p:String(closes[market]),T:Date.now()-(market==='BNBUSDT' && staleBnb ? 60000:0)}];
+        return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(payload)});
+      });
       const response=await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:30000});
       assert.equal(response?.status(),200);
       const html=await response.body();
@@ -1365,6 +1382,46 @@ async function verify5048MapEntry(){
       await capture('map');
       if(touch)await activate(launch);
       else {await launch.focus();await launch.press('Enter');}
+      const marketChoice = dialog.locator('#lamp-eye-source'), view = dialog.locator('#lamp-source-status');
+      assert.deepEqual(await marketChoice.locator('option').allTextContents(),['BTC','ETH','BNB','琉璃燈']);
+      const expectDaily = async (market) => {
+        await view.filter({hasText:market+' · UTC 日 K'}).waitFor();
+        const text = await view.textContent();
+        assert.ok(text.includes('CT '+isoDate(dayOpen-daily)+'｜收盤 '+closes[market]+' USDT'));
+        assert.ok(text.includes('CT+1 '+isoDate(dayOpen)+'｜待 '+isoDate(dayOpen+daily)+' 00:00:00 UTC 收盤'));
+      };
+      await expectDaily('BTCUSDT');
+      await marketChoice.selectOption('ETHUSDT');
+      await expectDaily('ETHUSDT');
+      await marketChoice.selectOption('BNBUSDT');
+      await expectDaily('BNBUSDT');
+      await capture('first-eye-bnb');
+      staleBnb = true; await activate(dialog.locator('#lamp-eye-refresh'));
+      await view.filter({hasText:'BNBUSDT｜行情過時'}).waitFor();
+      blockedBnb = true; await activate(dialog.locator('#lamp-eye-refresh'));
+      await view.filter({hasText:'BNBUSDT｜行情資料無法核實'}).waitFor();
+      let releaseEth;
+      delayedEth = new Promise(resolve=>{releaseEth=resolve;});
+      const late = page.waitForRequest(req=>req.url().includes('/klines?symbol=ETHUSDT'));
+      await marketChoice.selectOption('ETHUSDT');
+      await late;
+      await marketChoice.selectOption('BTCUSDT');
+      await expectDaily('BTCUSDT');
+      const deliveredLate = page.waitForEvent('requestfinished',req=>req.url().includes('/klines?symbol=ETHUSDT'));
+      releaseEth(); delayedEth = null;
+      await deliveredLate;
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      await expectDaily('BTCUSDT');
+      await marketChoice.selectOption('LAMP');
+      await view.filter({hasText:'無成交'}).waitFor();
+      assert.ok(!(await view.textContent()).includes('USDT'));
+      await capture('first-eye-lamp');
+      staleBnb = blockedBnb = false;
+      await marketChoice.selectOption('BNBUSDT');
+      await expectDaily('BNBUSDT');
+      result.firstEye = {markets:4,ct:isoDate(dayOpen-daily),target:isoDate(dayOpen),staleAndRecovery:'PASS',source:'isolated fixtures'};
+      await activate(dialog.locator('#lamp-nav-delivery'));
+      await activate(dialog.locator('#lamp-legacy summary'));
       await game.getByRole('heading',{name:'九眼琉璃燈修復場'}).waitFor();
       assert.equal(await game.locator('#actual').textContent(),'真值未揭露。');
       assert.equal(await game.locator('body').evaluate(el=>el.ownerDocument.documentElement.scrollWidth<=el.ownerDocument.documentElement.clientWidth+1),true);
@@ -1568,7 +1625,7 @@ async function verify5048MapEntry(){
       await activate(deliver);
       await game.locator('#program').filter({hasText:'程式已鎖定'}).waitFor();
       assert.match(await game.locator('#anchor').textContent(),/CT\+1/);
-      await dialog.locator('#lamp-eye').waitFor({state:'visible'});
+      await dialog.locator('#lamp-legacy[open] iframe').waitFor({state:'visible'});
       assert.equal(await dialog.locator('iframe').count(),1);
       assert.ok(await dialog.locator('iframe').evaluate(el=>el.ownerDocument.activeElement===el));
       if(await support.isEnabled())await activate(support);
@@ -1577,7 +1634,7 @@ async function verify5048MapEntry(){
       await selectPage(page,'delivery');
       await status.filter({hasText:'待買方驗收'}).waitFor();
       await activate(deliver);
-      await dialog.locator('#lamp-eye').waitFor({state:'visible'});
+      await dialog.locator('#lamp-legacy[open] iframe').waitFor({state:'visible'});
       assert.equal(await game.locator('#actual').textContent(),revealed);
       assert.equal(await game.locator('#records').textContent(),scoreAfterReveal);
       if(!touch){
