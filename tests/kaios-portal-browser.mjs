@@ -1799,6 +1799,33 @@ async function verify5048MapEntry(){
       await view.filter({hasText:expectedScore}).waitFor();
       assert.equal(await view.textContent(),scored);
       result.firstEye.lock = {original:originalBtcLock,reconnected:scored};
+      // Open the same source directly, then follow the actual top-bar link from the last panel.
+      const directUrl = new URL(url.href);
+      directUrl.searchParams.set('lamp','5048');
+      await page.goto(directUrl.href,{waitUntil:'domcontentloaded'});
+      await dialog.waitFor({state:'visible'});
+      assert.equal(await trial.locator('#lamp-eye').isVisible(),true);
+      assert.equal(await dialog.getByRole('button',{name:'返回宇宙座標表'}).count(),0);
+      const home = dialog.getByRole('link',{name:'返回官網',exact:true});
+      const officialHome = 'https://klineodyssey.github.io/kline-odyssey/';
+      for (const name of pages) {
+        await selectPage(page,name);
+        const box = await home.boundingBox();
+        assert.ok(box && box.width>=44 && box.height>=44 && box.y>=0 && box.y+box.height<=height);
+        assert.equal(await home.getAttribute('href'),officialHome);
+        assert.equal(await dialog.locator('#lamp-nav button').count(),5);
+      }
+      await capture('standalone-home');
+      let received = false;
+      await page.route(officialHome,async route=>{
+        const headers = await route.request().allHeaders();
+        assert.ok(!headers.referer);
+        received = true;
+        await route.fulfill({contentType:'text/html',body:'<!doctype html><title>Official route fixture</title>'});
+      });
+      await Promise.all([page.waitForURL(officialHome,{waitUntil:'commit'}),activate(home)]);
+      assert.equal(received,true);
+      result.standaloneReturn = {panels:pages.length,destination:page.url(),referrerSent:false};
       result.firstLampCandle = emptyRoundText;
       result.ct1BuyerReview=review;
       result.ct1Delivery=delivered;

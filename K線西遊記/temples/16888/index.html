@@ -390,12 +390,13 @@ K線西遊記｜16888 廣寒宮 OG Engine V3.7.12｜Yuelao Backend Test Patch
 #coord-modal .cm-item .cm-v{font-weight:900; color:#8af3ff;}
 #coord-modal .cm-item .cm-n{font-weight:900; color:#ffd27a;}
 #coord-modal .cm-item .cm-d{opacity:.86; font-size:12px; margin-top:2px;}
-#cm-open-lamp, #lamp-dialog button {
+#cm-open-lamp, #lamp-dialog button, #lamp-home {
   min-height: 44px; padding: 8px 14px; border: 1px solid #c5aa66;
   border-radius: 10px; background: #23313a; color: #ffe6a8; font: inherit; cursor: pointer;
 }
 #cm-open-lamp { margin: 0 0 12px; }
-#cm-open-lamp:focus-visible, #lamp-dialog button:focus-visible { outline: 3px solid #a8efe7; }
+#lamp-home { box-sizing:border-box; display:inline-flex; align-items:center; text-decoration:none; }
+#cm-open-lamp:focus-visible, #lamp-dialog button:focus-visible, #lamp-home:focus-visible { outline: 3px solid #a8efe7; }
 #lamp-dialog {
   box-sizing: border-box; width: min(820px, 100%); height: min(900px, 100%);
   height: min(900px, 100dvh); max-width: 100%; max-height: 100%;
@@ -4313,6 +4314,7 @@ setTimeout(()=>{const hub=document.getElementById('walletHub'); if(hub){hub.addE
   <div class="lamp-tools">
   <div class="lamp-head">
     <form method="dialog"><button type="submit" autofocus>返回宇宙座標表</button></form>
+    <a id="lamp-home" href="https://klineodyssey.github.io/kline-odyssey/" referrerpolicy="no-referrer" target="_top">返回官網</a>
     <details id="lamp-mini"><summary id="lamp-map-open"><canvas id="lamp-map-thumb" width="52" height="20" aria-hidden="true"></canvas>小地圖</summary>
       <div class="lamp-map-card"><canvas id="lamp-map-canvas" width="600" height="128" aria-label="同一座標表的 CT 點位分布"></canvas>
         <span id="lamp-map-range" aria-live="polite"></span>
@@ -5384,7 +5386,8 @@ function sideFromDeg(deg) {
   $('lamp-map-all').addEventListener('click',()=>{mapSpan=fullSpan;drawLampMap();});
   drawLampMap();
   const lampDialog = $('lamp-dialog');
-  function openLamp() {
+  function openLamp({standalone = false} = {}) {
+    lampDialog.querySelector('form[method=dialog]').hidden = standalone;
     if (!lampDialog.querySelector('iframe')) {
       const template = $('lamp-frame-template');
       $('lamp-legacy').append(template.content.cloneNode(true));
@@ -5393,6 +5396,9 @@ function sideFromDeg(deg) {
     $('lamp-nav-eye').click();
   }
   lampDialog.addEventListener('close', () => $('cm-open-lamp')?.focus());
+  if (new URLSearchParams(location.search).get('lamp') === '5048') {
+    openLamp({standalone:true});
+  }
 
   app.renderCoordList = (q) => {
     const list = $('cm-list');
