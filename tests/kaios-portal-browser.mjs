@@ -1411,6 +1411,10 @@ async function verify5048MapEntry(){
       assert.ok(await dialog.locator('#lamp-support details').first().evaluate(el=>el.open));
       await selectPage(page,'orders');
       await dialog.locator('#lamp-named-order').filter({hasText:'成交 0 盞'}).waitFor();
+      const candle = dialog.locator('#lamp-named-candle');
+      const emptyRoundText = '首輪 15 分鐘成交 K 線：無成交';
+      await candle.filter({hasText:emptyRoundText}).waitFor();
+      await capture('first-round-candle');
       await selectPage(page,'quotes');
       await dialog.locator('#lamp-opening-price').filter({hasText:'1,715'}).waitFor();
       assert.deepEqual(await dialog.locator('#lamp-seats td:nth-child(2)').allTextContents(),['1,680','','','1,750','','']);
@@ -1704,6 +1708,10 @@ async function verify5048MapEntry(){
         await capture('ct1-inventory');
         result.ct1Inventory=item;
       }
+      // Local practice fills and reloads must not change the named round's candle.
+      await selectPage(page,'orders');
+      assert.equal(await candle.textContent(),emptyRoundText);
+      result.firstLampCandle = emptyRoundText;
       result.ct1BuyerReview=review;
       result.ct1Delivery=delivered;
       result.ct1Reservation=receipt;

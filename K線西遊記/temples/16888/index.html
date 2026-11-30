@@ -4347,6 +4347,7 @@ setTimeout(()=>{const hub=document.getElementById('walletHub'); if(hub){hub.addE
     <section id="lamp-orders" class="lamp-pane" aria-label="訂單" hidden>
       <h2>第一盞訂單</h2>
       <p id="lamp-named-order"></p>
+      <p id="lamp-named-candle"></p>
       <details id="lamp-proof" hidden><summary>查看本機練習成交收據</summary><pre></pre></details>
     </section>
     <section id="lamp-delivery" class="lamp-pane" aria-label="交付驗收" hidden>
@@ -4422,6 +4423,17 @@ function namedLampRound() {
   }] : [];
   return {id:lampNamedKey, ...lampSpec, quotes, openedAt, expiresAt, opening, fills};
 }
+function namedLampCandleText(book, now) {
+  if (now < book.openedAt) return '尚未開盤';
+  if (now < book.expiresAt) return '尚未收盤';
+  const fills = book.fills.filter(fill =>
+    fill.currency === book.currency && fill.matchedAt >= book.openedAt && fill.matchedAt < book.expiresAt
+  ).sort((a, b) => a.matchedAt - b.matchedAt);
+  if (!fills.length) return '無成交';
+  const prices = fills.map(fill => fill.price);
+  return '開 ' + prices[0] + ' · 高 ' + Math.max(...prices) + ' · 低 ' + Math.min(...prices) +
+    ' · 收 ' + prices.at(-1) + ' 測試 KAIOS';
+}
 let lampPage = 'eye', quoteTimer;
 function paintNamedRound(book) {
   const rows = document.getElementById('lamp-seats');
@@ -4433,7 +4445,9 @@ function paintNamedRound(book) {
     if (!quote) price.setAttribute('aria-label','尚未報價');
     tr.append(label,price); return tr;
   }));
-  const closed = Date.now() >= book.expiresAt, price = book.opening;
+  const now = Date.now(), closed = now >= book.expiresAt, price = book.opening;
+  document.getElementById('lamp-named-candle').textContent =
+    '首輪 15 分鐘成交 K 線：' + namedLampCandleText(book, now);
   const taipei = ts => new Date(ts).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false});
   if (!price) {
     document.getElementById('lamp-opening-price').textContent = '等待供需雙方有效報價。';
