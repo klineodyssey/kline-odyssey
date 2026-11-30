@@ -4452,6 +4452,85 @@ const eyeSource = document.getElementById('lamp-eye-source');
 const sourceStatus = document.getElementById('lamp-source-status');
 let eyeRevision = 0, eyeTimer;
 const utcTime = value => new Date(value).toISOString().slice(0,19).replace('T',' ') + ' UTC';
+// Live records use the same 15-bar estimator as the pinned 5048 replay below.
+// The replay's byte-for-byte package is referenced by existing delivery receipts.
+function firstEyePrediction(candles) {
+  const bars = candles.slice(-15);
+  const ranges = [], changes = [];
+  for (let i = 1; i < bars.length; i++) {
+    const b = bars[i], previous = bars[i-1].close;
+    ranges.push(Math.max(b.high-b.low, Math.abs(b.high-previous), Math.abs(b.low-previous)));
+    changes.push(b.close-previous);
+  }
+  function median(values) {
+    values.sort((a,b) => a-b);
+    const mid = Math.floor(values.length/2);
+    return values.length % 2 ? values[mid] : (values[mid-1]+values[mid])/2;
+  }
+  const open = bars.at(-1).close, vol = Math.max(1,median(ranges));
+  const close = Math.max(1,Math.round(open+Math.min(vol/2,Math.max(-vol/2,median(changes)))));
+  return [open, Math.ceil(Math.max(open,close)+0.35*vol),
+    Math.max(1,Math.floor(Math.min(open,close)-0.35*vol)), close];
+}
+
+function scoreFirstEye(lock, candle, now) {
+  if (!candle || candle.openAt !== lock.targetOpen || candle.closeAt+1 !== lock.targetEnd ||
+      now < lock.targetEnd || lock.lockedAt >= lock.targetEnd) return null;
+  const actual = [candle.open,candle.high,candle.low,candle.close];
+  const [o,h,l,c] = actual.map(price => price-lock.ctClose);
+  const direction = Math.sign(lock.predicted[3]-lock.predicted[0]);
+  const points = direction * (2*o+2*h+2*l+3*c)/9;
+  const scale = Math.max(Math.abs(o),Math.abs(h),Math.abs(l),Math.abs(c));
+  return {actual, points, normalized:scale ? points/scale : 0, verifiedAt:now};
+}
+
+async function lockFirstEye(reference, day, maxQuoteAge, stillCurrent) {
+  const {market, interval, source, closedCandles} = reference;
+  const ct = closedCandles.at(-1), targetOpen = ct.closeAt+1, targetEnd = targetOpen+day;
+  const prefix = ['first-eye',market,interval], key = [...prefix,targetOpen];
+  const db = await openLampMarket();
+  try {
+    return await new Promise((resolve,reject) => {
+      const tx = db.transaction('trial','readwrite'), store = tx.objectStore('trial');
+      const current = store.get(key);
+      const prior = store.openCursor(IDBKeyRange.bound([...prefix,0],key,false,true),'prev');
+      let lock, previous, failure;
+      function guarded(handler) {
+        return () => {
+          try {
+            const now = Date.now();
+            if (!stillCurrent() || now < targetOpen || now >= targetEnd) throw Error('LAMP_CANDLES_STALE_OR_INCOMPLETE');
+            handler(now);
+          } catch (error) { failure = error; tx.abort(); }
+        };
+      }
+      current.onsuccess = guarded(now => {
+        lock = current.result;
+        if (lock) return;
+        const age = now-reference.observedAt;
+        if (!Number.isFinite(age) || age < 0 || age > maxQuoteAge) throw Error('LAMP_CURRENT_PRICE_STALE');
+        lock = {market, interval, source, ctOpen:ct.openAt, ctClose:ct.close, targetOpen, targetEnd,
+          lockedAt:now, predicted:firstEyePrediction(closedCandles), history:closedCandles.slice(-15),
+          referencePrice:reference.currentPrice, observedAt:reference.observedAt, atr14:reference.atr14};
+        store.add(lock,key);
+      });
+      prior.onsuccess = guarded(now => {
+        const cursor = prior.result;
+        if (!cursor) return;
+        previous = cursor.value;
+        if (previous.score || previous.market !== market || previous.interval !== interval || previous.source !== source) return;
+        const candle = closedCandles.find(bar => bar.openAt === previous.targetOpen);
+        const score = scoreFirstEye(previous,candle,now);
+        if (score) {
+          previous = {...previous,score};
+          cursor.update(previous);
+        }
+      });
+      tx.oncomplete = () => resolve({lock,previous});
+      tx.onabort = () => reject(failure || tx.error || Error('預測存檔失敗'));
+    });
+  } finally { db.close(); }
+}
 async function readFirstEye() {
   const revision = ++eyeRevision, market = eyeSource.value;
   clearTimeout(eyeTimer);
@@ -4478,20 +4557,31 @@ async function readFirstEye() {
         }
       }
     } else {
-      const {fetchAtrLampReference, LAMP_DAY_MS} = await import('../11520/runtime/public-market-quotes.mjs');
+      const {fetchAtrLampReference, LAMP_DAY_MS, FREE_ORACLE_MAX_AGE_MS} = await import('../11520/runtime/public-market-quotes.mjs');
       const reference = await fetchAtrLampReference({market});
       const ct = reference.closedCandles.at(-1);
       const targetOpen = ct.closeAt + 1;
       expires = targetOpen + LAMP_DAY_MS;
       if (reference.market !== market || Date.now() >= expires) throw Error('LAMP_CANDLES_STALE_OR_INCOMPLETE');
+      const {lock,previous} = await lockFirstEye(reference,LAMP_DAY_MS,FREE_ORACLE_MAX_AGE_MS,() => revision === eyeRevision);
       message = market + ' · UTC 日 K\nCT ' + utcTime(ct.openAt).slice(0,10) +
-        '｜收盤 ' + ct.close + ' USDT\nCT+1 ' + utcTime(targetOpen).slice(0,10) +
+        '｜收盤 ' + lock.ctClose + ' USDT\nCT+1 ' + utcTime(targetOpen).slice(0,10) +
         '｜待 ' + utcTime(expires) + ' 收盤';
+      const dir = Math.sign(lock.predicted[3]-lock.predicted[0]);
+      message += '\n預測已鎖定：' + (dir > 0 ? '多' : dir < 0 ? '空' : '觀望') + ' · ' + utcTime(lock.lockedAt);
+      message += '\n預測開／高／低／收：' + lock.predicted.join('／') + ' USDT';
+      if (previous) {
+        const score = previous.score;
+        message += '\n上筆 ' + utcTime(previous.targetOpen).slice(0,10) + (score
+          ? '｜已驗分 ' + Number(score.points.toFixed(5)) + ' 點 · 標準化 ' + Number(score.normalized.toFixed(5))
+          : '｜缺原目標收盤資料，保留待驗。');
+      }
     }
   } catch (error) {
     const stale = /STALE|INCOMPLETE/.test(error.message);
+    const storage = ['QuotaExceededError','InvalidStateError','UnknownError','AbortError','SecurityError'].includes(error.name);
     message = (market === 'LAMP' ? '琉璃燈' : market) +
-      (stale ? '｜行情過時或不完整。' : '｜行情資料無法核實。') + '可按「更新行情」重試。';
+      (stale ? '｜行情過時或不完整。' : storage ? '｜無法讀寫本機預測紀錄。' : '｜行情資料無法核實。') + '可按「更新行情」重試。';
   }
   if (revision !== eyeRevision) return;
   sourceStatus.textContent = message;
@@ -4733,13 +4823,17 @@ function stockLamp(round, request, now) {
   return true;
 }
 
-async function lampRoundTransaction(action, input) {
-  const db = await new Promise((resolve, reject) => {
+function openLampMarket() {
+  return new Promise((resolve, reject) => {
     const open = indexedDB.open('k5048-lamp-test-market', 1);
     open.onupgradeneeded = () => open.result.createObjectStore('trial');
     open.onsuccess = () => resolve(open.result);
     open.onerror = () => reject(open.error);
   });
+}
+
+async function lampRoundTransaction(action, input) {
+  const db = await openLampMarket();
   try {
     return await new Promise((resolve, reject) => {
       const tx = db.transaction('trial', action === 'read' ? 'readonly' : 'readwrite');

@@ -1332,21 +1332,24 @@ async function verify5048MapEntry(){
         if(!['GET','HEAD'].includes(req.method())||(target.origin!==url.origin&&!script))return route.abort();
         return route.continue();
       });
-      const daily = 86400000, dayOpen = Math.floor(Date.now()/daily)*daily;
+      const daily = 86400000, dayOpen = Date.UTC(2026,11,2);
       const isoDate = start => new Date(start).toISOString().slice(0,10);
       const closes = {BTCUSDT:61000,ETHUSDT:2400,BNBUSDT:650};
-      let blockedBnb = false, staleBnb = false, delayedEth;
+      let blockedBnb = false, staleBnb = false, delayedEth, btcCorrection = 0;
+      let fixtureTime = dayOpen + daily/2;
+      await context.clock.setFixedTime(new Date(fixtureTime));
       await context.route('https://data-api.binance.vision/api/v3/**',async route=>{
         const u = new URL(route.request().url()), market = u.searchParams.get('symbol');
         if (!Object.hasOwn(closes,market)) return route.abort();
         if (market === 'BNBUSDT' && blockedBnb) return route.fulfill({status:503,body:'unavailable'});
         const rows = Array.from({length:21},(_,i)=>{
-          const t = dayOpen + (i-20)*daily, p = closes[market] + i-19;
+          const today = Math.floor(fixtureTime/daily)*daily;
+          const t = today + (i-20)*daily, p = closes[market] + (t-dayOpen)/daily + 1 + (market === 'BTCUSDT' ? btcCorrection : 0);
           return [t,String(p),String(p+2),String(p-2),String(p),'1',t+daily-1];
         });
         const isBars = u.pathname.endsWith('/klines');
         if (market === 'ETHUSDT' && isBars && delayedEth) await delayedEth;
-        const payload = isBars ? rows : [{a:7,p:String(closes[market]),T:Date.now()-(market==='BNBUSDT' && staleBnb ? 60000:0)}];
+        const payload = isBars ? rows : [{a:7,p:String(closes[market]),T:fixtureTime-(market==='BNBUSDT' && staleBnb ? 60000:0)}];
         return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(payload)});
       });
       const response=await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:30000});
@@ -1391,6 +1394,8 @@ async function verify5048MapEntry(){
         assert.ok(text.includes('CT+1 '+isoDate(dayOpen)+'｜待 '+isoDate(dayOpen+daily)+' 00:00:00 UTC 收盤'));
       };
       await expectDaily('BTCUSDT');
+      const originalBtcLock = await view.textContent();
+      assert.ok(originalBtcLock.includes('預測已鎖定：多'));
       await marketChoice.selectOption('ETHUSDT');
       await expectDaily('ETHUSDT');
       await marketChoice.selectOption('BNBUSDT');
@@ -1769,6 +1774,31 @@ async function verify5048MapEntry(){
       await selectPage(page,'orders');
       await candle.filter({hasText:emptyRoundText}).waitFor();
       assert.equal(await candle.textContent(),emptyRoundText);
+      // Same origin and market/target across reloads: even a corrected feed cannot rewrite the lock.
+      await selectPage(page,'eye');
+      await marketChoice.selectOption('BTCUSDT');
+      await expectDaily('BTCUSDT');
+      assert.equal(await view.textContent(),originalBtcLock);
+      btcCorrection = 24;
+      await activate(dialog.locator('#lamp-eye-refresh'));
+      await view.filter({hasText:'預測已鎖定'}).waitFor();
+      assert.equal(await view.textContent(),originalBtcLock);
+      assert.ok(!originalBtcLock.includes('已驗分'));
+      // Skip a day offline. Grade the stored target, even though it is no longer the latest closed bar.
+      btcCorrection = 0;
+      fixtureTime = dayOpen + 2*daily + 60000;
+      await context.clock.setFixedTime(new Date(fixtureTime));
+      await activate(dialog.locator('#lamp-eye-refresh'));
+      const expectedScore = '上筆 '+isoDate(dayOpen)+'｜已驗分 1 點 · 標準化 0.33333';
+      await view.filter({hasText:expectedScore}).waitFor();
+      const scored = await view.textContent();
+      assert.ok(scored.includes('CT+1 '+isoDate(dayOpen+2*daily)));
+      await capture('first-eye-locked-score');
+      btcCorrection = 55;
+      await activate(dialog.locator('#lamp-eye-refresh'));
+      await view.filter({hasText:expectedScore}).waitFor();
+      assert.equal(await view.textContent(),scored);
+      result.firstEye.lock = {original:originalBtcLock,reconnected:scored};
       result.firstLampCandle = emptyRoundText;
       result.ct1BuyerReview=review;
       result.ct1Delivery=delivered;
