@@ -4359,7 +4359,7 @@ setTimeout(()=>{const hub=document.getElementById('walletHub'); if(hub){hub.addE
     <section id="lamp-orders" class="lamp-pane" aria-label="訂單" hidden>
       <h2>第一盞訂單</h2>
       <p id="lamp-named-order"></p>
-      <p id="lamp-named-candle"></p>
+      <p id="lamp-named-candle" aria-live="polite">正在讀取首輪收據…</p>
       <details id="lamp-proof" hidden><summary>查看本機練習成交收據</summary><pre></pre></details>
     </section>
     <section id="lamp-delivery" class="lamp-pane" aria-label="交付驗收" hidden>
@@ -4546,6 +4546,7 @@ function selectLampPage(name) {
     lampRoundTransaction('named').then(paintNamedRound).catch(e=>{
       document.getElementById('lamp-opening-price').textContent = e.message;
       document.getElementById('lamp-named-order').textContent = e.message;
+      document.getElementById('lamp-named-candle').textContent = '首輪成交 K 線未能核實。';
     });
   }
   showLampRound('read');

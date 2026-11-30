@@ -1767,6 +1767,7 @@ async function verify5048MapEntry(){
       }
       // Local practice fills and reloads must not change the named round's candle.
       await selectPage(page,'orders');
+      await candle.filter({hasText:emptyRoundText}).waitFor();
       assert.equal(await candle.textContent(),emptyRoundText);
       result.firstLampCandle = emptyRoundText;
       result.ct1BuyerReview=review;
