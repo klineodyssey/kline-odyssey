@@ -403,6 +403,10 @@ K線西遊記｜16888 廣寒宮 OG Engine V3.7.12｜Yuelao Backend Test Patch
 }
 #lamp-dialog[open] { display: flex; flex-direction: column; }
 #lamp-dialog::backdrop { background: rgba(0,0,0,.78); }
+#lamp-market { overflow: auto; max-height: 60%; flex: none; padding: 4px 12px; color: #edf3ed; background: #15232b; }
+#lamp-market summary { cursor: pointer; padding: 8px 0; }
+#lamp-market output, #lamp-market pre { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+#lamp-market input { max-width: 100%; font: inherit; }
 #lamp-dialog form { margin: 0; padding: 4px 8px; }
 #lamp-dialog iframe { display: block; width: 100%; flex: 1; min-height: 0; border: 0; }
 
@@ -4277,7 +4281,131 @@ setTimeout(()=>{const hub=document.getElementById('walletHub'); if(hub){hub.addE
 
 <dialog id="lamp-dialog" aria-label="5048 九眼琉璃燈">
   <form method="dialog"><button type="submit" autofocus>返回宇宙座標表</button></form>
+  <details id="lamp-market">
+    <summary>試買 CT+1 琉璃燈</summary>
+    <p>本機試盤 · 規格 V1，一盞。測試買方有 1,750 TEST KAIOS，無現金價值。</p>
+    <button type="button" id="lamp-start">開始 15 分鐘試盤</button>
+    <form id="lamp-bid-form" hidden>
+      <label>測試買方單價（整顆 TEST KAIOS）<input id="lamp-bid" type="number" required min="1" step="1" inputmode="numeric"></label>
+      <button type="submit">提交測試買價</button>
+    </form>
+    <output id="lamp-market-status" aria-live="polite"></output>
+    <details id="lamp-proof" hidden><summary>查看成交收據</summary><pre></pre></details>
+  </details>
 </dialog>
+<script id="ct1-trial-market">
+(() => {
+'use strict';
+const lampTrial = document.getElementById('lamp-market');
+const lampBidForm = document.getElementById('lamp-bid-form');
+const lampStart = document.getElementById('lamp-start');
+const lampStatus = document.getElementById('lamp-market-status');
+const lampPrice = 1750;
+const lampWindow = 15 * 60 * 1000;
+const lampSpec = {product: '5048-CT+1', version: 'V1', barStep: '下一根日 K', quantity: 1, currency: 'TEST_KAIOS',
+  sourcePackageSHA256: 'b6ccdd9932594da1d0cb8f0de635cdd31acc999e50a3216c37d890137a5ff23f'};
+
+function startLampRound(now, id) {
+  const expiresAt = now + lampWindow;
+  const ask = {...lampSpec, id: id + '/ask', actor: '衡曜', source: '#584/7266116937',
+    price: lampPrice, issuedAt: now, expiresAt};
+  return {id, openedAt: now, expiresAt, ask, bids: [], available: lampPrice, reserved: 0, receipt: null};
+}
+
+function placeLampTrialBid(round, price, now) {
+  if (round.receipt) return false;
+  if (now < round.openedAt || now >= round.expiresAt) throw Error('報價已超出本輪有效時間。');
+  if (!Number.isSafeInteger(price) || price <= 0) throw Error('請輸入正整數的測試買價。');
+  if (round.bids.at(-1)?.price === price) return false;
+  const bid = {...lampSpec, id: round.id + '/bid/' + (round.bids.length + 1),
+    actor: 'TEST-BUYER', source: '本機合成買方', price, issuedAt: now, expiresAt: round.expiresAt};
+  round.bids.push(bid);
+  if (price === round.ask.price && round.available >= price) {
+    round.available -= price;
+    round.reserved += price;
+    round.receipt = {...lampSpec, orderId: round.id, eventId: round.id + '/match',
+      from: 'QUOTED', stage: 'MATCHED_RESERVED', rule: '等價／有效窗口內',
+      openedAt: round.openedAt, expiresAt: round.expiresAt, matchedAt: now,
+      bid, ask: round.ask, price, reserved: price, availableAfter: round.available};
+  }
+  return true;
+}
+
+async function lampRoundTransaction(action, price) {
+  const db = await new Promise((resolve, reject) => {
+    const open = indexedDB.open('k5048-lamp-test-market', 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('trial');
+    open.onsuccess = () => resolve(open.result);
+    open.onerror = () => reject(open.error);
+  });
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction('trial', action === 'read' ? 'readonly' : 'readwrite');
+      const store = tx.objectStore('trial');
+      const get = store.get('first-CT1');
+      let round, failure;
+      get.onsuccess = () => {
+        round = get.result;
+        try {
+          const now = Date.now();
+          if (action === 'start' && !round) {
+            round = startLampRound(now, 'CT1-TEST-' + Array.from(crypto.getRandomValues(new Uint32Array(4)), n => n.toString(16).padStart(8, '0')).join(''));
+            store.add(round, 'first-CT1');
+          } else if (action === 'bid') {
+            if (!round) throw Error('請先開始本機試盤。');
+            if (placeLampTrialBid(round, price, now)) store.put(round, 'first-CT1');
+          }
+        } catch (error) { failure = error; tx.abort(); }
+      };
+      tx.oncomplete = () => resolve(round);
+      tx.onabort = () => reject(failure || tx.error || Error('試盤紀錄未寫入。'));
+    });
+  } finally { db.close(); }
+}
+
+let lampPaint = 0, lampExpiry;
+async function showLampRound(action, price) {
+  const revision = ++lampPaint;
+  try {
+    const round = await lampRoundTransaction(action, price);
+    if (revision !== lampPaint) return;
+    clearTimeout(lampExpiry);
+    lampStart.hidden = Boolean(round);
+    const now = Date.now(), active = round && now >= round.openedAt && now < round.expiresAt;
+    lampBidForm.hidden = !active || Boolean(round.receipt);
+    const proof = document.getElementById('lamp-proof');
+    proof.hidden = !round?.receipt;
+    proof.querySelector('pre').textContent = round?.receipt ? JSON.stringify(round.receipt, null, 2) : '';
+    if (!round) { lampStatus.textContent = '尚未開盤。'; return; }
+    const bid = round.bids.at(-1), receipt = round.receipt;
+    const when = ts => new Date(ts).toISOString();
+    const lines = ['衡曜賣價 ' + round.ask.price + ' TEST KAIOS／盞，至 ' + when(round.expiresAt),
+      '沙悟淨、數位螞蟻與賣方玩家：待本人報價。公司試算 1,900，效期未定。'];
+    if (receipt) {
+      lines.push('已成交並預留 ' + receipt.reserved + ' TEST KAIOS，可用 ' + round.available + '。待交付。',
+        '訂單 ' + receipt.orderId, '報價 ' + receipt.bid.id + ' ／ ' + receipt.ask.id, '成交時間 ' + when(receipt.matchedAt));
+    } else if (!active) {
+      lines.push('本輪報價已失效，尚無成交。');
+    } else {
+      if (!bid) lines.push('買方玩家：待報價。尚無參考價或成交。');
+      else lines.push('合成買方 ' + bid.price + '，最優兩邊參考均價 ' + (bid.price / 2 + round.ask.price / 2) +
+        '。尚無成交。' + (bid.price > round.ask.price ? '不同價交叉留待規則確認。' : ''));
+      lampExpiry = setTimeout(() => showLampRound('read'), Math.max(1, round.expiresAt - now));
+    }
+    lampStatus.textContent = lines.join('\n');
+  } catch (error) {
+    if (revision === lampPaint) lampStatus.textContent = '未能完成試盤查核：' + error.message;
+  }
+}
+lampTrial.addEventListener('toggle', () => { if (lampTrial.open) showLampRound('read'); });
+lampStart.addEventListener('click', () => showLampRound('start'));
+lampBidForm.addEventListener('submit', event => {
+  event.preventDefault();
+  showLampRound('bid', document.getElementById('lamp-bid').valueAsNumber);
+});
+window.addEventListener('focus', () => { if (lampTrial.open) showLampRound('read'); });
+})();
+</script>
 <template id="lamp-frame-template">
   <iframe title="5048 九眼琉璃燈修復場" sandbox="allow-scripts" srcdoc="&lt;!DOCTYPE html&gt;&lt;html lang=&quot;zh-Hant&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;&lt;title&gt;5048｜九眼琉璃燈修復場&lt;/title&gt;
 &lt;style&gt;

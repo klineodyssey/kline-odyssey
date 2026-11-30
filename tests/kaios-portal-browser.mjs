@@ -1384,6 +1384,67 @@ async function verify5048MapEntry(){
       assert.equal(await dialog.locator('iframe').count(),1);
       assert.equal(await game.locator('#actual').textContent(),actual);
       assert.equal(await game.locator('#records').textContent(),score);
+      const trial = dialog.locator('#lamp-market'), status = trial.locator('output');
+      const bidForm = trial.locator('#lamp-bid-form'), bid = bidForm.locator('input');
+      await activate(trial.locator(':scope > summary'));
+      await status.filter({hasText:'尚未開盤'}).waitFor();
+      await activate(trial.getByRole('button',{name:'開始 15 分鐘試盤'}));
+      await status.filter({hasText:'尚無參考價或成交'}).waitFor();
+      for(const [price,expected] of [['1700','1725'],['1800','1775']]){
+        await bid.fill(price);
+        await activate(bidForm.locator('button'));
+        await status.filter({hasText:'參考均價 '+expected}).waitFor();
+        assert.match(await status.textContent(),/尚無成交/);
+      }
+      const openExistingTrial=async target=>{
+        const overlay=target.locator('#guide-modal');
+        await overlay.waitFor({state:'visible'});
+        await activate(overlay.getByRole('button',{name:'關閉新手導覽'}));
+        await activate(target.locator('#coord-map-button'));
+        await target.locator('#cm-q').fill('5048');
+        await activate(target.locator('#cm-open-lamp'));
+        await activate(target.locator('#lamp-market > summary'));
+      };
+      let peer;
+      if(!touch){
+        peer=await context.newPage();
+        await peer.goto(url.href,{waitUntil:'domcontentloaded'});
+        await openExistingTrial(peer);
+        await peer.locator('#lamp-market-status').filter({hasText:'1775'}).waitFor();
+        await peer.locator('#lamp-bid').fill('1750');
+      }
+      await bid.fill('1750');
+      if(peer){
+        await Promise.all([page,peer].map(tab=>tab.locator('#lamp-bid-form').evaluate(form=>form.requestSubmit())));
+      }else await activate(bidForm.locator('button'));
+      await status.filter({hasText:'已成交並預留 1750 TEST KAIOS，可用 0'}).waitFor();
+      await capture('ct1-reserved');
+      const receiptText=await trial.locator('#lamp-proof pre').textContent();
+      const receipt=JSON.parse(receiptText);
+      assert.equal(receipt.bid.price,receipt.ask.price);
+      assert.equal(receipt.price,1750);
+      assert.equal(receipt.quantity,1);
+      assert.equal(receipt.currency,'TEST_KAIOS');
+      assert.equal(receipt.bid.actor,'TEST-BUYER');
+      assert.equal(receipt.ask.actor,'衡曜');
+      assert.equal(receipt.stage,'MATCHED_RESERVED');
+      assert.ok(receipt.bid.id.startsWith(receipt.orderId+'/')&&receipt.ask.id.startsWith(receipt.orderId+'/'));
+      assert.ok(receipt.matchedAt>=receipt.openedAt && receipt.matchedAt<receipt.expiresAt);
+      assert.equal(receipt.expiresAt-receipt.openedAt,900000);
+      assert.equal(await game.locator('#records').textContent(),score);
+      const openedCT=await page.evaluate(()=>window.app._ct);
+      assert.equal(openedCT,5048);
+      await page.reload({waitUntil:'domcontentloaded'});
+      await openExistingTrial(page);
+      await status.filter({hasText:receipt.orderId}).waitFor();
+      assert.equal(await trial.locator('#lamp-proof pre').textContent(),receiptText);
+      assert.equal(await bidForm.isVisible(),false);
+      if(peer){
+        await peer.locator('#lamp-market-status').filter({hasText:receipt.orderId}).waitFor();
+        assert.equal(await peer.locator('#lamp-proof pre').textContent(),receiptText);
+        await peer.close();
+      }
+      result.ct1Reservation=receipt;
       result.status='PASS';
     }catch(error){
       result.status='FAIL';
