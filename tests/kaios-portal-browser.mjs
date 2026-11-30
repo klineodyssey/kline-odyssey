@@ -1388,6 +1388,8 @@ async function verify5048MapEntry(){
       const bidForm = trial.locator('#lamp-bid-form'), bid = bidForm.locator('input');
       await activate(trial.locator(':scope > summary'));
       await status.filter({hasText:'尚未開盤'}).waitFor();
+      const deliver=trial.locator('#lamp-delivery-action');
+      assert.equal(await deliver.isVisible(),false);
       await activate(trial.getByRole('button',{name:'開始 15 分鐘試盤'}));
       await status.filter({hasText:'尚無參考價或成交'}).waitFor();
       await bid.fill('2001');
@@ -1448,7 +1450,6 @@ async function verify5048MapEntry(){
       if(peer){
         await peer.locator('#lamp-market-status').filter({hasText:receipt.orderId}).waitFor();
         assert.equal(await peer.locator('#lamp-proof pre').textContent(),receiptText);
-        await peer.close();
       }
       const savedRound=await page.evaluate(()=>new Promise((resolve,reject)=>{
         const request=indexedDB.open('k5048-lamp-test-market',1);
@@ -1464,6 +1465,86 @@ async function verify5048MapEntry(){
       assert.equal(savedRound.available,250);
       assert.deepEqual(savedRound.bids.map(q=>q.price),[1700,1800,1750]);
       assert.deepEqual(savedRound.bids.filter(q=>!q.supersededBy).map(q=>q.id),[receipt.bid.id]);
+      assert.equal(savedRound.delivery,undefined);
+      const storedMatch=JSON.stringify(savedRound.receipt);
+      const replaceTrial=snapshot=>page.evaluate(state=>new Promise((resolve,reject)=>{
+        const open=indexedDB.open('k5048-lamp-test-market',1);
+        open.onerror=()=>reject(open.error);
+        open.onsuccess=()=>{
+          const db=open.result,tx=db.transaction('trial','readwrite');
+          tx.objectStore('trial').put(state,'first-CT1');
+          tx.oncomplete=()=>{db.close();resolve();};
+          tx.onabort=()=>{db.close();reject(tx.error);};
+        };
+      }),snapshot);
+      if(!touch){
+        const wrong=JSON.parse(JSON.stringify(savedRound));
+        wrong.bids.at(-1).id=wrong.receipt.bid.id='OTHER/bid/3';
+        await replaceTrial(wrong);
+        await activate(deliver);
+        await status.filter({hasText:'成交報價、參與者或預留金額不符'}).waitFor();
+        assert.equal(await trial.locator('#lamp-delivery-proof').isVisible(),false);
+        await replaceTrial(savedRound);
+      }
+      const originalSrcdoc=await page.locator('#lamp-frame-template').evaluate(t=>{
+        const f=t.content.querySelector('iframe'),src=f.srcdoc;f.srcdoc=src+'\n';return src;
+      });
+      await activate(deliver);
+      await status.filter({hasText:'試玩入口與原遊戲檔不符'}).waitFor();
+      assert.equal(await trial.locator('#lamp-delivery-proof').isVisible(),false);
+      await page.locator('#lamp-frame-template').evaluate((t,src)=>{t.content.querySelector('iframe').srcdoc=src;},originalSrcdoc);
+      if(peer){
+        await Promise.all([page,peer].map(tab=>tab.locator('#lamp-delivery-action').evaluate(b=>b.click())));
+      }else await activate(deliver);
+      await status.filter({hasText:'已交付，待買方驗收'}).waitFor();
+      const deliveryText=await trial.locator('#lamp-delivery-proof pre').textContent();
+      const delivered=JSON.parse(deliveryText);
+      assert.equal(delivered.orderId,receipt.orderId);
+      assert.equal(delivered.eventId,receipt.orderId+'/delivery');
+      assert.equal(delivered.matchEventId,receipt.eventId);
+      assert.equal(delivered.stage,'DELIVERED_FOR_REVIEW');
+      assert.equal(delivered.buyer,receipt.bid.actor);
+      assert.equal(delivered.seller,receipt.ask.actor);
+      assert.equal(delivered.sourceCommit,'bf2057f1648da3ebcdc68244d8c6a7921d2ef284');
+      assert.equal(delivered.sourcePackageSHA256,createHash('sha256').update(originalSrcdoc).digest('hex'));
+      assert.equal(delivered.entryPath,'K線西遊記/temples/16888/index.html');
+      assert.ok(delivered.deliveredAt>=receipt.matchedAt);
+      if(peer){
+        await peer.locator('#lamp-market-status').filter({hasText:'待買方驗收'}).waitFor();
+        assert.equal(await peer.locator('#lamp-delivery-proof pre').textContent(),deliveryText);
+        await peer.close();
+      }
+      await capture('ct1-delivered');
+      await page.reload({waitUntil:'domcontentloaded'});
+      await openExistingTrial(page);
+      await status.filter({hasText:'已交付，待買方驗收'}).waitFor();
+      assert.equal(await trial.locator('#lamp-delivery-proof pre').textContent(),deliveryText);
+      assert.equal(JSON.stringify(JSON.parse(await trial.locator('#lamp-proof pre').textContent())),storedMatch);
+      assert.match(await status.textContent(),/預留 1750 TEST KAIOS，可用 250/);
+      await activate(deliver);
+      await game.locator('#program').filter({hasText:'程式已鎖定'}).waitFor();
+      assert.match(await game.locator('#anchor').textContent(),/CT\+1/);
+      await page.waitForFunction(()=>!document.querySelector('#lamp-market').open);
+      assert.equal(await dialog.locator('iframe').count(),1);
+      assert.ok(await dialog.locator('iframe').evaluate(el=>el.ownerDocument.activeElement===el));
+      if(await support.isEnabled())await activate(support);
+      await activate(flip);
+      const revealed=await game.locator('#actual').textContent(),scoreAfterReveal=await game.locator('#records').textContent();
+      await activate(trial.locator(':scope > summary'));
+      await status.filter({hasText:'待買方驗收'}).waitFor();
+      await activate(deliver);
+      await page.waitForFunction(()=>!document.querySelector('#lamp-market').open);
+      assert.equal(await game.locator('#actual').textContent(),revealed);
+      assert.equal(await game.locator('#records').textContent(),scoreAfterReveal);
+      if(!touch){
+        const broken={...savedRound,delivery:{...delivered,orderId:'OTHER'}};
+        await replaceTrial(broken);
+        await activate(trial.locator(':scope > summary'));
+        await status.filter({hasText:'既有交付收據與本單不符'}).waitFor();
+        assert.equal(await deliver.isVisible(),false);
+        await replaceTrial({...savedRound,delivery:delivered});
+      }
+      result.ct1Delivery=delivered;
       result.ct1Reservation=receipt;
       result.status='PASS';
     }catch(error){
