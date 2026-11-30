@@ -1384,9 +1384,42 @@ async function verify5048MapEntry(){
       assert.equal(await dialog.locator('iframe').count(),1);
       assert.equal(await game.locator('#actual').textContent(),actual);
       assert.equal(await game.locator('#records').textContent(),score);
-      const trial = dialog.locator('#lamp-market'), status = trial.locator('output');
+      const pages=['eye','quotes','orders','delivery','support'];
+      const selectPage=async (target,name)=>{
+        await activate(target.locator('#lamp-nav-'+name));
+        for(const panel of pages){
+          assert.equal(await target.locator('#lamp-'+panel).isVisible(),panel===name);
+        }
+        assert.equal(await target.locator('#lamp-nav-'+name).getAttribute('aria-pressed'),'true');
+      };
+      const trial = dialog.locator('#lamp-market'), status = trial.locator('#lamp-market-status');
+      await selectPage(page,'eye');
+      const minimap=dialog.locator('#lamp-mini'),range=dialog.locator('#lamp-map-range');
+      await activate(dialog.locator('#lamp-map-open'));
+      const startRange=await range.textContent();
+      await activate(dialog.locator('#lamp-map-in'));
+      assert.notEqual(await range.textContent(),startRange);
+      await activate(dialog.locator('#lamp-map-out'));
+      assert.equal(await range.textContent(),startRange);
+      await activate(dialog.locator('#lamp-map-all'));
+      assert.equal(await minimap.getAttribute('data-full'),'true');
+      assert.match(await range.textContent(),/96 筆點位/);
+      await capture('minimap-full');
+      await selectPage(page,'support');
+      assert.equal(await minimap.getAttribute('open'),null);
+      await activate(dialog.locator('#lamp-support summary').first());
+      assert.ok(await dialog.locator('#lamp-support details').first().evaluate(el=>el.open));
+      await selectPage(page,'orders');
+      await dialog.locator('#lamp-named-order').filter({hasText:'成交 0 盞'}).waitFor();
+      await selectPage(page,'quotes');
+      await dialog.locator('#lamp-opening-price').filter({hasText:'1,715'}).waitFor();
+      assert.deepEqual(await dialog.locator('#lamp-seats td:nth-child(2)').allTextContents(),['1,680','','','1,750','','']);
+      const panesWidth=await dialog.evaluate(el=>({scroll:el.scrollWidth,client:el.clientWidth}));
+      assert.ok(panesWidth.scroll<=panesWidth.client+1);
+      await capture('first-round-quotes');
+      result.firstLampQuotes={bid:1680,ask:1750,reference:1715,fills:0,emptySeats:4,mapFull:await range.textContent()};
       const bidForm = trial.locator('#lamp-bid-form'), bid = bidForm.locator('input');
-      await activate(trial.locator(':scope > summary'));
+      await activate(trial.locator('#lamp-practice > summary'));
       await status.filter({hasText:'尚未開盤'}).waitFor();
       const deliver=trial.locator('#lamp-delivery-action');
       assert.equal(await deliver.isVisible(),false);
@@ -1401,20 +1434,21 @@ async function verify5048MapEntry(){
         await status.filter({hasText:'參考均價 '+expected}).waitFor();
         assert.match(await status.textContent(),/尚無成交/);
       }
-      const openExistingTrial=async target=>{
+      const openExistingTrial=async (target,name='delivery')=>{
         const overlay=target.locator('#guide-modal');
         await overlay.waitFor({state:'visible'});
         await activate(overlay.getByRole('button',{name:'關閉新手導覽'}));
         await activate(target.locator('#coord-map-button'));
         await target.locator('#cm-q').fill('5048');
         await activate(target.locator('#cm-open-lamp'));
-        await activate(target.locator('#lamp-market > summary'));
+        await selectPage(target,name);
+        if(name==='quotes')await activate(target.locator('#lamp-practice > summary'));
       };
       let peer;
       if(!touch){
         peer=await context.newPage();
         await peer.goto(url.href,{waitUntil:'domcontentloaded'});
-        await openExistingTrial(peer);
+        await openExistingTrial(peer,'quotes');
         await peer.locator('#lamp-market-status').filter({hasText:'1775'}).waitFor();
         await peer.locator('#lamp-bid').fill('1750');
       }
@@ -1422,8 +1456,10 @@ async function verify5048MapEntry(){
       if(peer){
         await Promise.all([page,peer].map(tab=>tab.locator('#lamp-bid-form').evaluate(form=>form.requestSubmit())));
       }else await activate(bidForm.locator('button'));
-      await status.filter({hasText:'已成交並預留 1750 TEST KAIOS，可用 250'}).waitFor();
+      await status.filter({hasText:'已成交並預留 1750 測試 KAIOS，可用 250'}).waitFor();
       assert.equal(await trial.locator('#lamp-review-actions').isVisible(),false);
+      await selectPage(page,'orders');
+      await trial.locator('#lamp-proof').waitFor({state:'visible'});
       await capture('ct1-reserved');
       const receiptText=await trial.locator('#lamp-proof pre').textContent();
       const receipt=JSON.parse(receiptText);
@@ -1444,7 +1480,7 @@ async function verify5048MapEntry(){
       const openedCT=await page.evaluate(()=>window.app._ct);
       assert.equal(openedCT,5048);
       await page.reload({waitUntil:'domcontentloaded'});
-      await openExistingTrial(page);
+      await openExistingTrial(page,'orders');
       await status.filter({hasText:receipt.orderId}).waitFor();
       assert.equal(await trial.locator('#lamp-proof pre').textContent(),receiptText);
       assert.equal(await bidForm.isVisible(),false);
@@ -1452,6 +1488,9 @@ async function verify5048MapEntry(){
         await peer.locator('#lamp-market-status').filter({hasText:receipt.orderId}).waitFor();
         assert.equal(await peer.locator('#lamp-proof pre').textContent(),receiptText);
       }
+      await selectPage(page,'delivery');
+      await deliver.waitFor({state:'visible'});
+      if(peer)await selectPage(peer,'delivery');
       const readTrial=()=>page.evaluate(()=>new Promise((resolve,reject)=>{
         const request=indexedDB.open('k5048-lamp-test-market',1);
         request.onerror=()=>reject(request.error);
@@ -1521,32 +1560,32 @@ async function verify5048MapEntry(){
       await status.filter({hasText:'已交付，待買方驗收'}).waitFor();
       assert.equal(await trial.locator('#lamp-delivery-proof pre').textContent(),deliveryText);
       assert.equal(JSON.stringify(JSON.parse(await trial.locator('#lamp-proof pre').textContent())),storedMatch);
-      assert.match(await status.textContent(),/預留 1750 TEST KAIOS，可用 250/);
+      assert.match(await status.textContent(),/預留 1750 測試 KAIOS，可用 250/);
       await activate(deliver);
       await game.locator('#program').filter({hasText:'程式已鎖定'}).waitFor();
       assert.match(await game.locator('#anchor').textContent(),/CT\+1/);
-      await page.waitForFunction(()=>!document.querySelector('#lamp-market').open);
+      await dialog.locator('#lamp-eye').waitFor({state:'visible'});
       assert.equal(await dialog.locator('iframe').count(),1);
       assert.ok(await dialog.locator('iframe').evaluate(el=>el.ownerDocument.activeElement===el));
       if(await support.isEnabled())await activate(support);
       await activate(flip);
       const revealed=await game.locator('#actual').textContent(),scoreAfterReveal=await game.locator('#records').textContent();
-      await activate(trial.locator(':scope > summary'));
+      await selectPage(page,'delivery');
       await status.filter({hasText:'待買方驗收'}).waitFor();
       await activate(deliver);
-      await page.waitForFunction(()=>!document.querySelector('#lamp-market').open);
+      await dialog.locator('#lamp-eye').waitFor({state:'visible'});
       assert.equal(await game.locator('#actual').textContent(),revealed);
       assert.equal(await game.locator('#records').textContent(),scoreAfterReveal);
       if(!touch){
         const broken={...savedRound,delivery:{...delivered,orderId:'OTHER'}};
         await replaceTrial(broken);
-        await activate(trial.locator(':scope > summary'));
+        await selectPage(page,'delivery');
         await status.filter({hasText:'既有交付收據與本單不符'}).waitFor();
         assert.equal(await deliver.isVisible(),false);
         await replaceTrial({...savedRound,delivery:delivered});
-        await activate(trial.locator(':scope > summary'));
+        await selectPage(page,'orders');
       }
-      await activate(trial.locator(':scope > summary'));
+      await selectPage(page,'delivery');
       const actions=trial.locator('#lamp-review-actions'), reviewProof=trial.locator('#lamp-review-proof');
       await actions.waitFor({state:'visible'});
       const pass=actions.getByRole('button',{name:'試玩通過'});
@@ -1595,7 +1634,7 @@ async function verify5048MapEntry(){
       assert.equal(await actions.isVisible(),false);
       assert.equal(await trial.locator('#lamp-delivery-proof pre').textContent(),deliveryText);
       assert.equal(await trial.locator('#lamp-proof pre').textContent(),receiptText);
-      assert.match(await status.textContent(),/預留 1750 TEST KAIOS，可用 250/);
+      assert.match(await status.textContent(),/預留 1750 測試 KAIOS，可用 250/);
       await reviewProof.locator('summary').scrollIntoViewIfNeeded();
       await capture('ct1-reviewed');
       const stock=trial.locator('#lamp-stock'), inventory=trial.locator('#lamp-inventory-proof');

@@ -403,12 +403,39 @@ K線西遊記｜16888 廣寒宮 OG Engine V3.7.12｜Yuelao Backend Test Patch
 }
 #lamp-dialog[open] { display: flex; flex-direction: column; }
 #lamp-dialog::backdrop { background: rgba(0,0,0,.78); }
-#lamp-market { overflow: auto; max-height: 60%; flex: none; padding: 4px 12px; color: #edf3ed; background: #15232b; }
-#lamp-market summary { cursor: pointer; padding: 8px 0; }
-#lamp-market output, #lamp-market pre { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
-#lamp-market input { max-width: 100%; font: inherit; }
-#lamp-dialog form { margin: 0; padding: 4px 8px; }
-#lamp-dialog iframe { display: block; width: 100%; flex: 1; min-height: 0; border: 0; }
+#lamp-dialog { color:#edf3ed; background:#112127; }
+#lamp-dialog[open] { overflow:hidden; display:flex; flex-direction:column; }
+#lamp-dialog [hidden] { display:none !important; }
+.lamp-tools { position:relative; flex:none; z-index:2; }
+.lamp-head { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:3px 8px; border-bottom:1px solid #3c5154; }
+.lamp-head form { margin:0; }
+#lamp-nav { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); padding:4px; gap:3px; background:#0c1c22; }
+#lamp-nav button { padding:5px 1px; border-color:transparent; background:transparent; color:#c8d7d9; }
+#lamp-nav button[aria-pressed="true"] { border-color:#c5aa66; color:#ffe6a8; background:#283b3c; }
+#lamp-market { flex:1; min-height:0; display:flex; flex-direction:column; }
+.lamp-pane { flex:1; min-height:0; overflow:auto; padding:12px clamp(12px,3vw,26px); overflow-wrap:anywhere; }
+#lamp-eye { display:flex; padding:0; overflow:hidden; }
+#lamp-market h2 { margin:0 0 .5rem; font-size:1.15rem; }
+#lamp-market summary { cursor:pointer; padding:10px 0; }
+#lamp-market output, #lamp-market pre { display:block; white-space:pre-wrap; overflow-wrap:anywhere; }
+#lamp-market pre { font-size:.85rem; }
+#lamp-market input { max-width:100%; font:inherit; }
+#lamp-market a { color:#a8efe7; }
+#lamp-market-status { padding:8px 0; }
+#lamp-market table { width:100%; border-collapse:collapse; }
+#lamp-market td, #lamp-market th { padding:6px 4px; border-bottom:1px solid #33474a; text-align:left; }
+#lamp-market td:nth-child(2), #lamp-market th:nth-child(2) { text-align:right; }
+#lamp-mini { margin:0; }
+#lamp-mini > summary { list-style:none; display:flex; align-items:center; cursor:pointer; min-height:44px; padding:0 6px; gap:5px; color:#ffe6a8; }
+#lamp-mini summary::-webkit-details-marker { display:none; }
+#lamp-mini canvas { display:block; background:#0c1c22; max-width:100%; }
+.lamp-map-card { position:absolute; z-index:2; top:100%; right:8px; padding:10px; border:1px solid #b69b62; border-radius:8px; background:#192d33; width:min(300px,calc(100vw - 30px)); box-sizing:border-box; }
+#lamp-mini[data-full="true"] .lamp-map-card { width:min(660px,calc(100vw - 30px)); }
+#lamp-map-canvas { width:100%; height:64px; }
+#lamp-mini[data-full="true"] #lamp-map-canvas { height:96px; }
+#lamp-map-range { display:block; margin:6px 0; font-size:.9rem; }
+#lamp-mini .lamp-map-card button { padding:4px 9px; }
+#lamp-dialog iframe { display:block; width:100%; flex:1; min-height:0; border:0; }
 
 
 /* AUTO 狀態徽章：移入駕駛艙座標面板時改成內嵌樣式 */
@@ -4280,16 +4307,51 @@ setTimeout(()=>{const hub=document.getElementById('walletHub'); if(hub){hub.addE
 </div>
 
 <dialog id="lamp-dialog" aria-label="5048 九眼琉璃燈">
-  <form method="dialog"><button type="submit" autofocus>返回宇宙座標表</button></form>
-  <details id="lamp-market">
-    <summary>試買 CT+1 琉璃燈</summary>
-    <p>本機試盤 · 規格 V1，一盞。TEST KAIOS 無現金價值。同一買方改價會取代前一次報價。</p>
+  <div class="lamp-tools">
+  <div class="lamp-head">
+    <form method="dialog"><button type="submit" autofocus>返回宇宙座標表</button></form>
+    <details id="lamp-mini"><summary id="lamp-map-open"><canvas id="lamp-map-thumb" width="52" height="20" aria-hidden="true"></canvas>小地圖</summary>
+      <div class="lamp-map-card"><canvas id="lamp-map-canvas" width="600" height="128" aria-label="同一座標表的 CT 點位分布"></canvas>
+        <span id="lamp-map-range" aria-live="polite"></span>
+        <button type="button" id="lamp-map-in" aria-label="放大小地圖">＋</button>
+        <button type="button" id="lamp-map-out" aria-label="縮小小地圖">－</button>
+        <button type="button" id="lamp-map-all">全圖</button>
+      </div>
+    </details>
+  </div>
+  <nav id="lamp-nav" aria-label="琉璃燈面板">
+    <button type="button" id="lamp-nav-eye" aria-controls="lamp-eye" aria-pressed="true">第一眼</button>
+    <button type="button" id="lamp-nav-quotes" aria-controls="lamp-quotes" aria-pressed="false">報價</button>
+    <button type="button" id="lamp-nav-orders" aria-controls="lamp-orders" aria-pressed="false">訂單</button>
+    <button type="button" id="lamp-nav-delivery" aria-controls="lamp-delivery" aria-pressed="false">交付驗收</button>
+    <button type="button" id="lamp-nav-support" aria-controls="lamp-support" aria-pressed="false">客服</button>
+  </nav>
+  </div>
+  <div id="lamp-market">
+    <section id="lamp-eye" class="lamp-pane" aria-label="第一眼"></section>
+    <section id="lamp-quotes" class="lamp-pane" aria-label="報價" hidden>
+      <h2>第一盞 CT+1 報價</h2>
+      <p>規格 V1，每席一盞，以測試 KAIOS 報價。</p>
+      <table><thead><tr><th>席位</th><th>每盞限價</th></tr></thead><tbody id="lamp-seats"></tbody></table>
+      <p id="lamp-opening-price" aria-live="polite"></p>
+      <p><a href="https://github.com/klineodyssey/kline-odyssey/issues/584#issuecomment-7271780687">數位螞蟻買價</a> · <a href="https://github.com/klineodyssey/kline-odyssey/issues/584#issuecomment-7271808232">衡曜賣價</a></p>
+      <details id="lamp-practice"><summary>本機練習報價</summary>
+        <p>沿用 1,750 測試 KAIOS 的歷史賣價，讓合成買方練習成交與交付。</p>
     <button type="button" id="lamp-start">開始 15 分鐘試盤</button>
     <form id="lamp-bid-form" hidden>
       <label>測試買方單價（整顆 TEST KAIOS）<input id="lamp-bid" type="number" required min="1" step="1" inputmode="numeric"></label>
       <button type="submit">提交測試買價</button>
     </form>
-    <output id="lamp-market-status" aria-live="polite"></output>
+      </details>
+    </section>
+    <section id="lamp-orders" class="lamp-pane" aria-label="訂單" hidden>
+      <h2>第一盞訂單</h2>
+      <p id="lamp-named-order"></p>
+      <details id="lamp-proof" hidden><summary>查看本機練習成交收據</summary><pre></pre></details>
+    </section>
+    <section id="lamp-delivery" class="lamp-pane" aria-label="交付驗收" hidden>
+      <h2>本機練習交付驗收</h2>
+      <output id="lamp-market-status" aria-live="polite"></output>
     <button type="button" id="lamp-delivery-action" hidden>取得交付版本</button>
     <div id="lamp-review-actions" role="group" aria-label="本機合成買方驗收" hidden>
       <p>試玩後，請以本機合成買方身分選擇。每筆交付只記一次決定。</p>
@@ -4300,8 +4362,14 @@ setTimeout(()=>{const hub=document.getElementById('walletHub'); if(hub){hub.addE
     <details id="lamp-inventory-proof" hidden><summary>模擬庫存 · CT+1 琉璃燈 × 1</summary><pre></pre></details>
     <details id="lamp-review-proof" hidden><summary>查看模擬驗收收據</summary><pre></pre></details>
     <details id="lamp-delivery-proof" hidden><summary>查看交付收據</summary><pre></pre></details>
-    <details id="lamp-proof" hidden><summary>查看成交收據</summary><pre></pre></details>
-  </details>
+    </section>
+    <section id="lamp-support" class="lamp-pane" aria-label="客服" hidden>
+      <h2>首燈客服</h2>
+      <details><summary>什麼時候開盤、什麼時候成交？</summary><p>供需雙方報價齊備才開盤。取有效最高買價與最低賣價的平均作參考，碰價才記模擬成交。各席位在原單留下自己的報價和效期。</p></details>
+      <details><summary>怎麼查看我的交付或退修？</summary><p>本機練習成交後，到「交付驗收」取得試玩版本。通過後可將一盞燈放進模擬庫存；退修可在同頁讀回原收據。</p></details>
+      <p><a href="https://github.com/klineodyssey/kline-odyssey/issues/584">到衡曜原工單詢問</a></p>
+    </section>
+  </div>
 </dialog>
 <script id="ct1-trial-market">
 (() => {
@@ -4315,6 +4383,90 @@ const lampTrialCapital = 2000;
 const lampWindow = 15 * 60 * 1000;
 const lampSpec = {product: '5048-CT+1', version: 'V1', barStep: '下一根日 K', quantity: 1, currency: 'TEST_KAIOS',
   sourcePackageSHA256: 'b6ccdd9932594da1d0cb8f0de635cdd31acc999e50a3216c37d890137a5ff23f'};
+
+// First-round prices and timestamps from the two public #584 quote receipts.
+const lampSeats = [
+  {name:'數位螞蟻', side:'buy'}, {name:'沙僧', side:'buy'}, {name:'買方玩家', side:'buy'},
+  {name:'衡曜', side:'sell'}, {name:'萬獸生命公司', side:'sell'}, {name:'賣方玩家', side:'sell'}
+];
+const lampNamedKey = '5048-CT1-20261130-01';
+const firstLampQuotes = [
+  {seat:'數位螞蟻', id:'AIANT-5048-CT1-BID-20261130-01', price:1680, issuedAt:Date.parse('2026-11-30T07:28:54Z'), source:'#584/7271780687'},
+  {seat:'衡曜', id:'HENGYAO-5048-CT1-ASK-20261130-01', price:1750, issuedAt:Date.parse('2026-11-30T07:30:23Z'), source:'#584/7271808232'}
+];
+function lampOpening(quotes, at) {
+  const sides = {buy:[], sell:[]};
+  for (const seat of lampSeats) {
+    const latest = quotes.filter(q=>q.seat === seat.name && q.issuedAt <= at)
+      .sort((a,b)=>b.issuedAt-a.issuedAt)[0];
+    if (latest && at < latest.expiresAt && Number.isSafeInteger(latest.price) && latest.price > 0)
+      sides[seat.side].push(latest);
+  }
+  if (!sides.buy.length || !sides.sell.length) return null;
+  const bid = Math.max(...sides.buy.map(q=>q.price)), ask = Math.min(...sides.sell.map(q=>q.price));
+  return {bid, ask, reference: bid / 2 + ask / 2};
+}
+function lampPricesMeet(bid, ask) { return bid === ask; }
+function namedLampRound() {
+  const openedAt = Math.max(...firstLampQuotes.map(q=>q.issuedAt)), expiresAt = openedAt + lampWindow;
+  const quotes = firstLampQuotes.map(q=>({...q,expiresAt}));
+  const opening = lampOpening(quotes,openedAt);
+  // There is one public bid and one public ask in this first round.
+  const fills = opening && lampPricesMeet(opening.bid,opening.ask) ? [{
+    eventId:lampNamedKey+'/match', price:opening.bid, quantity:1, matchedAt:openedAt,
+    bidId:quotes[0].id, askId:quotes[1].id, currency:lampSpec.currency
+  }] : [];
+  return {id:lampNamedKey, ...lampSpec, quotes, openedAt, expiresAt, opening, fills};
+}
+let lampPage = 'eye', quoteTimer;
+function paintNamedRound(book) {
+  const rows = document.getElementById('lamp-seats');
+  rows.replaceChildren(...lampSeats.map(seat => {
+    const tr = document.createElement('tr'), label = document.createElement('td'), price = document.createElement('td');
+    label.textContent = (seat.side === 'buy' ? '買 · ' : '賣 · ') + seat.name;
+    const quote = book.quotes.find(q=>q.seat === seat.name);
+    price.textContent = quote ? quote.price.toLocaleString('en-US') : '';
+    if (!quote) price.setAttribute('aria-label','尚未報價');
+    tr.append(label,price); return tr;
+  }));
+  const closed = Date.now() >= book.expiresAt, price = book.opening;
+  const taipei = ts => new Date(ts).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false});
+  if (!price) {
+    document.getElementById('lamp-opening-price').textContent = '等待供需雙方有效報價。';
+    document.getElementById('lamp-named-order').textContent = '尚未開盤，成交 0 盞。';
+    return;
+  }
+  document.getElementById('lamp-opening-price').textContent = (closed ? '首輪已截止' : '首輪開盤') +
+    ' · 開盤參考 ' + price.reference.toLocaleString('en-US') + ' 測試 KAIOS。台灣時間 ' +
+    taipei(book.openedAt) + ' 至 ' + taipei(book.expiresAt) + '。公司 1,900 為歷史試算。';
+  document.getElementById('lamp-named-order').textContent = '首輪具名報價成交 ' + book.fills.length +
+    ' 盞。買價 ' + price.bid.toLocaleString('en-US') + '、賣價 ' + price.ask.toLocaleString('en-US') + ' 測試 KAIOS。';
+  clearTimeout(quoteTimer);
+  if (!closed) quoteTimer = setTimeout(()=>paintNamedRound(book),Math.max(1,book.expiresAt-Date.now()));
+}
+function selectLampPage(name) {
+  for (const b of document.querySelectorAll('#lamp-nav button')) {
+    const panel = document.getElementById(b.getAttribute('aria-controls'));
+    const selected = panel.id === 'lamp-' + name;
+    b.setAttribute('aria-pressed',String(selected)); panel.hidden = !selected;
+  }
+  lampPage = name;
+  document.getElementById('lamp-mini').open = false;
+  if (name === 'eye' || name === 'support') return;
+  const target = name === 'quotes' ? document.getElementById('lamp-practice') : document.getElementById('lamp-'+name);
+  target.append(lampStatus);
+  if (name === 'quotes' || name === 'orders') {
+    lampRoundTransaction('named').then(paintNamedRound).catch(e=>{
+      document.getElementById('lamp-opening-price').textContent = e.message;
+      document.getElementById('lamp-named-order').textContent = e.message;
+    });
+  }
+  showLampRound('read');
+}
+document.getElementById('lamp-nav').addEventListener('click',event=>{
+  const b = event.target.closest('button[aria-controls]');
+  if (b) selectLampPage(b.getAttribute('aria-controls').slice(5));
+});
 
 function startLampRound(now, id) {
   const expiresAt = now + lampWindow;
@@ -4339,7 +4491,7 @@ function placeLampTrialBid(round, price, now) {
     bid.replaces = previous.id;
   }
   round.bids.push(bid);
-  if (price === round.ask.price) {
+  if (lampPricesMeet(price,round.ask.price)) {
     round.available -= price;
     round.reserved += price;
     round.receipt = {...lampSpec, orderId: round.id, eventId: round.id + '/match',
@@ -4504,13 +4656,21 @@ async function lampRoundTransaction(action, input) {
     return await new Promise((resolve, reject) => {
       const tx = db.transaction('trial', action === 'read' ? 'readonly' : 'readwrite');
       const store = tx.objectStore('trial');
-      const get = store.get('first-CT1');
+      const get = store.get(action === 'named' ? lampNamedKey : 'first-CT1');
       let round, failure;
       get.onsuccess = () => {
         round = get.result;
         try {
           const now = Date.now();
-          if (action === 'start' && !round) {
+          if (action === 'named') {
+            const expected = namedLampRound();
+            if (round === undefined) {
+              round = expected;
+              store.add(round, lampNamedKey);
+            } else if (JSON.stringify(round) !== JSON.stringify(expected)) {
+              throw Error('本機首輪報價與原單不符，原紀錄已保留。');
+            }
+          } else if (action === 'start' && !round) {
             round = startLampRound(now, 'CT1-TEST-' + Array.from(crypto.getRandomValues(new Uint32Array(4)), n => n.toString(16).padStart(8, '0')).join(''));
             store.add(round, 'first-CT1');
           } else if (action === 'bid') {
@@ -4565,7 +4725,7 @@ async function showLampRound(action, input) {
     lampDeliveryButton.textContent = round?.delivery ? '開啟交付試玩' : '取得交付版本';
     lampDeliveryProof.hidden = !round?.delivery;
     lampDeliveryProof.querySelector('pre').textContent = round?.delivery ? JSON.stringify(round.delivery, null, 2) : '';
-    if (!round) { lampStatus.textContent = '尚未開盤。'; return; }
+    if (!round) { lampStatus.textContent = '本機練習尚未開盤。'; return; }
     if (round.delivery) {
       const data = lampReviewActions.dataset;
       data.order = round.id;
@@ -4592,13 +4752,13 @@ async function showLampRound(action, input) {
     if (document.hasFocus()) {
       if (focusAfterStock && round.inventory) lampInventoryProof.querySelector('summary').focus();
       if (focusAfterStart && active && !round.receipt) document.getElementById('lamp-bid').focus();
-      if (focusAfterMatch && round.receipt) proof.querySelector('summary').focus();
+      if (focusAfterMatch && round.receipt) document.getElementById('lamp-nav-orders').focus();
       if (focusAfterReview && round.review) lampReviewProof.querySelector('summary').focus();
     }
     const bid = round.bids.at(-1), receipt = round.receipt;
     const when = ts => new Date(ts).toISOString();
-    const lines = ['本機合成買方可用 ' + round.available + ' TEST KAIOS。', '衡曜賣價 ' + round.ask.price + ' TEST KAIOS／盞，至 ' + when(round.expiresAt),
-      '沙悟淨、數位螞蟻與賣方玩家：待本人報價。公司試算 1,900，效期未定。'];
+    const lines = receipt ? [] : ['練習可用 ' + round.available + ' 測試 KAIOS。',
+      '練習賣價 ' + round.ask.price + ' 測試 KAIOS／盞，至 ' + when(round.expiresAt)];
     if (receipt) {
       let progress = round.delivery ? '已交付，待買方驗收。' : '待交付。';
       if (round.review) {
@@ -4607,8 +4767,8 @@ async function showLampRound(action, input) {
         if (action === 'review' && input.decision !== round.review.decision)
           progress += '另一項決定已先登記，本次選擇未寫入。';
       }
-      lines.push('已成交並預留 ' + receipt.reserved + ' TEST KAIOS，可用 ' + round.available + '。' + progress,
-        '訂單 ' + receipt.orderId, '報價 ' + receipt.bid.id + ' ／ ' + receipt.ask.id, '成交時間 ' + when(receipt.matchedAt));
+      lines.push('已成交並預留 ' + receipt.reserved + ' 測試 KAIOS，可用 ' + round.available + '。' + progress,
+        '練習單 ' + receipt.orderId);
     } else if (!active) {
       lines.push('本輪報價已失效，尚無成交。');
     } else {
@@ -4634,8 +4794,8 @@ lampDeliveryButton.addEventListener('click', async () => {
     const round = await lampRoundTransaction('read');
     if (!round?.delivery) throw Error('本單尚無交付紀錄。');
     checkRecordedDelivery(round, lampDeliveryFields(round, orderId, hash));
-    if (!frame.closest('dialog')?.open || !lampTrial.open) return;
-    lampTrial.open = false;
+    if (!frame.closest('dialog')?.open || lampPage !== 'delivery') return;
+    selectLampPage('eye');
     frame.focus();
     frame.scrollIntoView({block:'nearest'});
   } catch (error) { lampStatus.textContent = '無法開啟交付：' + error.message; }
@@ -4656,13 +4816,15 @@ lampReviewActions.addEventListener('click', async event => {
       deliveredAt: Number(deliveredAt), reviewer: buyer, hash, decision});
   } catch (error) { lampStatus.textContent = '無法登記驗收：' + error.message; }
 });
-lampTrial.addEventListener('toggle', () => { if (lampTrial.open) showLampRound('read'); });
+document.getElementById('lamp-practice').addEventListener('toggle', event => {
+  if (event.currentTarget.open && lampPage === 'quotes') showLampRound('read');
+});
 lampStart.addEventListener('click', () => showLampRound('start'));
 lampBidForm.addEventListener('submit', event => {
   event.preventDefault();
   showLampRound('bid', document.getElementById('lamp-bid').valueAsNumber);
 });
-window.addEventListener('focus', () => { if (lampTrial.open) showLampRound('read'); });
+window.addEventListener('focus', () => { if (lampTrial.closest('dialog')?.open && ['quotes','orders','delivery'].includes(lampPage)) showLampRound('read'); });
 })();
 </script>
 <template id="lamp-frame-template">
@@ -5011,13 +5173,42 @@ function sideFromDeg(deg) {
     if (!modal) return;
     modal.style.display = 'none';
   };
+  const lampMini = $('lamp-mini'), anchorCT = 5048;
+  const mapPoints = COORDS.filter(p=>Number.isFinite(p.v)).slice().sort((a,b)=>a.v-b.v);
+  const mapMin = mapPoints[0].v, mapMax = mapPoints.at(-1).v, fullSpan = mapMax-mapMin;
+  let mapSpan = Math.min(10000,fullSpan);
+  function drawLampMap() {
+    const left = Math.max(mapMin,Math.min(mapMax-mapSpan,anchorCT-mapSpan/2)), right = left+mapSpan;
+    const points = mapPoints.filter(p=>p.v>=left && p.v<=right);
+    for (const id of ['lamp-map-thumb','lamp-map-canvas']) {
+      const canvas = $(id), ctx = canvas.getContext('2d'), w = canvas.width, h = canvas.height;
+      const x = ct => 3 + (ct-left) / mapSpan * (w-6);
+      ctx.clearRect(0,0,w,h); ctx.fillStyle = '#548781'; ctx.fillRect(2,h*.6,w-4,1);
+      ctx.fillStyle = '#8dbab7';
+      for (const p of points) ctx.fillRect(x(p.v)-1,h*.38,2,h*.35);
+      ctx.fillStyle = '#ffce67'; ctx.beginPath(); ctx.arc(x(anchorCT),h*.54,w>100?6:3,0,Math.PI*2); ctx.fill();
+      if (w>100) {
+        ctx.font='20px sans-serif';ctx.textAlign='center';
+        ctx.fillText('5048',Math.max(32,Math.min(w-32,x(anchorCT))),h*.31);
+      }
+    }
+    $('lamp-map-range').textContent = 'CT '+fmt(left)+' 至 '+fmt(right)+' · '+points.length+' 筆點位';
+    $('lamp-map-in').disabled = mapSpan <= 1;
+    $('lamp-map-out').disabled = mapSpan >= fullSpan;
+    lampMini.dataset.full = String(mapSpan === fullSpan);
+  }
+  $('lamp-map-in').addEventListener('click',()=>{mapSpan=Math.max(1,mapSpan/2);drawLampMap();});
+  $('lamp-map-out').addEventListener('click',()=>{mapSpan=Math.min(fullSpan,mapSpan*2);drawLampMap();});
+  $('lamp-map-all').addEventListener('click',()=>{mapSpan=fullSpan;drawLampMap();});
+  drawLampMap();
   const lampDialog = $('lamp-dialog');
   function openLamp() {
     if (!lampDialog.querySelector('iframe')) {
       const template = $('lamp-frame-template');
-      lampDialog.append(template.content.cloneNode(true));
+      $('lamp-eye').append(template.content.cloneNode(true));
     }
     lampDialog.showModal();
+    $('lamp-nav-eye').click();
   }
   lampDialog.addEventListener('close', () => $('cm-open-lamp')?.focus());
 
