@@ -1338,7 +1338,11 @@ async function verify5048MapEntry(){
       const source=await fs.readFile(new URL('../K線西遊記/temples/16888/index.html',import.meta.url));
       assert.deepEqual(html,source);
       result.sourceSHA256=createHash('sha256').update(source).digest('hex');
-      const map=page.locator('#coord-panel button[onclick="app.openCoordModal()"]');
+      const guide=page.locator('#guide-modal');
+      await guide.waitFor({state:'visible'});
+      await activate(guide.getByRole('button',{name:'關閉新手導覽'}));
+      await guide.waitFor({state:'hidden'});
+      const map=page.locator('#coord-map-button');
       const search=page.locator('#cm-q'),modal=page.locator('#coord-modal');
       const launch=page.locator('#cm-open-lamp'),dialog=page.locator('#lamp-dialog');
       const game=page.frameLocator('#lamp-dialog iframe');
@@ -1385,7 +1389,7 @@ async function verify5048MapEntry(){
       result.status='FAIL';
       result.error=String(error.stack||error);
       failures.push(width+'x'+height+' '+String(error.message||error));
-      result.mapButton=await page.locator('#coord-panel button[onclick="app.openCoordModal()"]').evaluate(el=>{
+      result.mapButton=await page.locator('#coord-map-button').evaluate(el=>{
         const r=el.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
         return {x:r.x,y:r.y,width:r.width,height:r.height,hit:hit?.id||hit?.tagName||null};
       }).catch(()=>null);

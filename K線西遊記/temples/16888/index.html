@@ -1749,6 +1749,7 @@ const mb=document.getElementById('m-bar'); if(mb) mb.style.width = (Math.random(
         const blocks = this.getGuideBlocks();
         body.innerHTML = blocks[s] || blocks['intro'];
         modal.classList.add('show');
+        modal.setAttribute('aria-hidden','false');
 
         const summary = (s==='wallet') ? '如果你找不到 KGEN，記得用錢包的 Custom 匯入合約地址。' :
                        (s==='rules')  ? '規則重點：一到一千為單筆範圍，八八八八是基底，累積到一六八八八觸發下凡事件。' :
@@ -1759,7 +1760,10 @@ const mb=document.getElementById('m-bar'); if(mb) mb.style.width = (Math.random(
 
     closeGuide(){
         const modal=document.getElementById('guide-modal');
-        if(modal) modal.classList.remove('show');
+        if(modal){
+          modal.classList.remove('show');
+          modal.setAttribute('aria-hidden','true');
+        }
     },
 
     getGuideBlocks(){
@@ -2095,8 +2099,6 @@ this.bbEvent('wish', { text: (document.getElementById('wish-label')?document.get
         // Guide modal
         const bg = document.getElementById('btn-guide');
         if(bg) bg.addEventListener('click', ()=> this.openGuide('intro'));
-        const gc = document.getElementById('btn-guide-close');
-        if(gc) gc.addEventListener('click', ()=> this.closeGuide());
         const gm = document.getElementById('guide-modal');
         if(gm) gm.addEventListener('click', (e)=>{ if(e.target===gm) this.closeGuide(); });
         document.querySelectorAll('.guide-tab').forEach(btn=>{
@@ -3690,6 +3692,7 @@ setTimeout(()=>{const hub=document.getElementById('walletHub'); if(hub){hub.addE
   <a class="nav-btn nav-gold" href="../../../" id="return-to-11520" data-kaios-return="PORTAL" style="position:fixed;right:8px;top:max(8px,env(safe-area-inset-top));z-index:10020;width:min(280px,calc(100vw - 16px));max-width:calc(100vw - 16px);box-sizing:border-box;">🌌 回 KAIOS 總世界</a>
   <span id="return-wallet-continuity" style="position:fixed;right:8px;top:60px;z-index:10020;width:min(280px,calc(100vw - 16px));max-width:calc(100vw - 16px);box-sizing:border-box;padding:3px 8px;border-radius:999px;background:rgba(0,0,0,.72);color:#d7faff;font-size:11px;line-height:1.35;overflow-wrap:anywhere;text-align:center;">錢包延續：檢查中</span>
 
+  <button class="nav-btn nav-help" id="coord-map-button" type="button" aria-haspopup="dialog" aria-controls="coord-modal" onclick="app.openCoordModal()">地圖（可點全點位）</button>
   <button class="nav-btn nav-swap" id="btn-swap-bnb" type="button" data-hint="用 BNB（暗物質燃料）前往 PancakeSwap 交換 KGEN">用 BNB 換 KGEN</button>
   <button class="nav-btn nav-swap" id="btn-swap-usdt" type="button" data-hint="用 USDT 交換 KGEN：將引導至 PancakeSwap（可能需路由/先換 WBNB）">用 USDT 換 KGEN</button>
   <button class="nav-btn nav-audio" onclick="app.enableAudio()">開啟音效/說明</button>
@@ -3876,7 +3879,7 @@ setTimeout(()=>{const hub=document.getElementById('walletHub'); if(hub){hub.addE
   <div class="guide-card">
     <div class="guide-header">
       <div class="guide-title">客服 / 新手導覽</div>
-      <button class="guide-close" id="btn-guide-close" aria-label="close">✕</button>
+      <button class="guide-close" id="btn-guide-close" type="button" aria-label="關閉新手導覽" onclick="app.closeGuide()">✕</button>
     </div>
     <div class="guide-tabs">
       <button class="guide-tab" data-sec="intro">故事與快速開始</button>
@@ -4254,7 +4257,6 @@ setTimeout(()=>{const hub=document.getElementById('walletHub'); if(hub){hub.addE
 </div>
 
 <div class="cp-actions">
-    <button type="button" onclick="app.openCoordModal()">地圖（可點全點位）</button>
     <button type="button" onclick="app.syncFromWheel()">方向盤同步(多/空)</button>
     <button type="button" onclick="app.openTokenScan()">Token</button>
     <button type="button" onclick="app.openPairScan()">LP Pair</button>
