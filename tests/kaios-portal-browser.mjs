@@ -1452,7 +1452,7 @@ async function verify5048MapEntry(){
         await peer.locator('#lamp-market-status').filter({hasText:receipt.orderId}).waitFor();
         assert.equal(await peer.locator('#lamp-proof pre').textContent(),receiptText);
       }
-      const savedRound=await page.evaluate(()=>new Promise((resolve,reject)=>{
+      const readTrial=()=>page.evaluate(()=>new Promise((resolve,reject)=>{
         const request=indexedDB.open('k5048-lamp-test-market',1);
         request.onerror=()=>reject(request.error);
         request.onsuccess=()=>{
@@ -1462,6 +1462,7 @@ async function verify5048MapEntry(){
           tx.onabort=()=>{db.close();reject(tx.error);};
         };
       }));
+      const savedRound=await readTrial();
       assert.equal(savedRound.reserved,1750);
       assert.equal(savedRound.available,250);
       assert.deepEqual(savedRound.bids.map(q=>q.price),[1700,1800,1750]);
@@ -1597,6 +1598,73 @@ async function verify5048MapEntry(){
       assert.match(await status.textContent(),/預留 1750 TEST KAIOS，可用 250/);
       await reviewProof.locator('summary').scrollIntoViewIfNeeded();
       await capture('ct1-reviewed');
+      const stock=trial.locator('#lamp-stock'), inventory=trial.locator('#lamp-inventory-proof');
+      const beforeStock=await readTrial();
+      assert.equal(Object.hasOwn(beforeStock,'inventory'),false);
+      if(decision==='RETURN'){
+        assert.equal(await stock.isVisible(),false);
+        await stock.evaluate((b,r)=>{
+          Object.assign(b.dataset,{order:r.orderId,review:r.eventId,reviewedAt:String(r.reviewedAt),owner:r.buyer});
+          b.click();
+        },review);
+        await status.filter({hasText:'退修的燈不能入庫'}).waitFor();
+        assert.deepEqual(await readTrial(),beforeStock);
+        await page.reload({waitUntil:'domcontentloaded'});
+        await openExistingTrial(page);
+        await reviewProof.waitFor({state:'visible'});
+        assert.equal(await inventory.isVisible(),false);
+        assert.equal(await stock.isVisible(),false);
+        await reviewProof.locator('summary').scrollIntoViewIfNeeded();
+        await capture('ct1-inventory-returned');
+        result.ct1Inventory=null;
+      }else{
+        await stock.waitFor({state:'visible'});
+        await stock.evaluate(b=>{b.dataset.review='OTHER/review';});
+        await activate(stock);
+        await status.filter({hasText:'入庫請求與買方或驗收收據不符'}).waitFor();
+        assert.deepEqual(await readTrial(),beforeStock);
+        await stock.evaluate((b,id)=>{b.dataset.review=id;},review.eventId);
+        let stockPeer;
+        if(width===390){
+          stockPeer=await context.newPage();
+          await stockPeer.goto(url.href,{waitUntil:'domcontentloaded'});
+          await openExistingTrial(stockPeer);
+          await stockPeer.locator('#lamp-stock').waitFor({state:'visible'});
+          await Promise.all([page,stockPeer].map(tab=>tab.locator('#lamp-stock').evaluate(b=>b.click())));
+        }else await activate(stock);
+        await inventory.waitFor({state:'visible'});
+        const inventoryText=await inventory.locator('pre').textContent(), item=JSON.parse(inventoryText);
+        if(stockPeer){
+          await stockPeer.locator('#lamp-inventory-proof').waitFor({state:'visible'});
+          assert.equal(await stockPeer.locator('#lamp-inventory-proof pre').textContent(),inventoryText);
+          await stockPeer.close();
+        }
+        assert.equal(item.itemId,receipt.orderId+'/lamp/1');
+        assert.equal(item.eventId,receipt.orderId+'/inventory');
+        assert.equal(item.owner,review.buyer);
+        assert.equal(item.reviewEventId,review.eventId);
+        assert.equal(item.deliveryEventId,delivered.eventId);
+        assert.equal(item.matchEventId,receipt.eventId);
+        assert.equal(item.sourceCommit,delivered.sourceCommit);
+        assert.equal(item.sourcePackageSHA256,delivered.sourcePackageSHA256);
+        assert.equal(item.quantity,1);
+        assert.ok(item.stockedAt>=review.reviewedAt);
+        const stocked=await readTrial();
+        assert.deepEqual(stocked,{...beforeStock,inventory:item});
+        // Wait for the replay's own rendering rather than the initial stock message.
+        await status.evaluate(el=>{el.textContent='';});
+        await stock.evaluate(b=>b.click());
+        await status.filter({hasText:'已入模擬庫存，共 1 盞'}).waitFor();
+        await page.reload({waitUntil:'domcontentloaded'});
+        await openExistingTrial(page);
+        await inventory.waitFor({state:'visible'});
+        assert.equal(await inventory.locator('pre').textContent(),inventoryText);
+        assert.equal(await stock.isVisible(),false);
+        assert.deepEqual(await readTrial(),stocked);
+        await inventory.locator('summary').scrollIntoViewIfNeeded();
+        await capture('ct1-inventory');
+        result.ct1Inventory=item;
+      }
       result.ct1BuyerReview=review;
       result.ct1Delivery=delivered;
       result.ct1Reservation=receipt;
