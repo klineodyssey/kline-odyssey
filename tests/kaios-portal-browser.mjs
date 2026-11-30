@@ -1390,6 +1390,9 @@ async function verify5048MapEntry(){
       await status.filter({hasText:'尚未開盤'}).waitFor();
       await activate(trial.getByRole('button',{name:'開始 15 分鐘試盤'}));
       await status.filter({hasText:'尚無參考價或成交'}).waitFor();
+      await bid.fill('2001');
+      await activate(bidForm.locator('button'));
+      await status.filter({hasText:'買價超過試盤可用餘額'}).waitFor();
       for(const [price,expected] of [['1700','1725'],['1800','1775']]){
         await bid.fill(price);
         await activate(bidForm.locator('button'));
@@ -1417,13 +1420,16 @@ async function verify5048MapEntry(){
       if(peer){
         await Promise.all([page,peer].map(tab=>tab.locator('#lamp-bid-form').evaluate(form=>form.requestSubmit())));
       }else await activate(bidForm.locator('button'));
-      await status.filter({hasText:'已成交並預留 1750 TEST KAIOS，可用 0'}).waitFor();
+      await status.filter({hasText:'已成交並預留 1750 TEST KAIOS，可用 250'}).waitFor();
       await capture('ct1-reserved');
       const receiptText=await trial.locator('#lamp-proof pre').textContent();
       const receipt=JSON.parse(receiptText);
       assert.equal(receipt.bid.price,receipt.ask.price);
       assert.equal(receipt.price,1750);
       assert.equal(receipt.quantity,1);
+      assert.equal(receipt.availableAfter,250);
+      assert.equal(receipt.bid.id,receipt.orderId+'/bid/3');
+      assert.equal(receipt.bid.replaces,receipt.orderId+'/bid/2');
       assert.equal(receipt.currency,'TEST_KAIOS');
       assert.equal(receipt.bid.actor,'TEST-BUYER');
       assert.equal(receipt.ask.actor,'衡曜');
@@ -1444,6 +1450,20 @@ async function verify5048MapEntry(){
         assert.equal(await peer.locator('#lamp-proof pre').textContent(),receiptText);
         await peer.close();
       }
+      const savedRound=await page.evaluate(()=>new Promise((resolve,reject)=>{
+        const request=indexedDB.open('k5048-lamp-test-market',1);
+        request.onerror=()=>reject(request.error);
+        request.onsuccess=()=>{
+          const db=request.result,tx=db.transaction('trial');
+          const read=tx.objectStore('trial').get('first-CT1');
+          tx.oncomplete=()=>{db.close();resolve(read.result);};
+          tx.onabort=()=>{db.close();reject(tx.error);};
+        };
+      }));
+      assert.equal(savedRound.reserved,1750);
+      assert.equal(savedRound.available,250);
+      assert.deepEqual(savedRound.bids.map(q=>q.price),[1700,1800,1750]);
+      assert.deepEqual(savedRound.bids.filter(q=>!q.supersededBy).map(q=>q.id),[receipt.bid.id]);
       result.ct1Reservation=receipt;
       result.status='PASS';
     }catch(error){

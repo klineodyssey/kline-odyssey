@@ -4283,7 +4283,7 @@ setTimeout(()=>{const hub=document.getElementById('walletHub'); if(hub){hub.addE
   <form method="dialog"><button type="submit" autofocus>返回宇宙座標表</button></form>
   <details id="lamp-market">
     <summary>試買 CT+1 琉璃燈</summary>
-    <p>本機試盤 · 規格 V1，一盞。測試買方有 1,750 TEST KAIOS，無現金價值。</p>
+    <p>本機試盤 · 規格 V1，一盞。TEST KAIOS 無現金價值。同一買方改價會取代前一次報價。</p>
     <button type="button" id="lamp-start">開始 15 分鐘試盤</button>
     <form id="lamp-bid-form" hidden>
       <label>測試買方單價（整顆 TEST KAIOS）<input id="lamp-bid" type="number" required min="1" step="1" inputmode="numeric"></label>
@@ -4309,18 +4309,26 @@ function startLampRound(now, id) {
   const expiresAt = now + lampWindow;
   const ask = {...lampSpec, id: id + '/ask', actor: '衡曜', source: '#584/7266116937',
     price: lampPrice, issuedAt: now, expiresAt};
-  return {id, openedAt: now, expiresAt, ask, bids: [], available: lampPrice, reserved: 0, receipt: null};
+  return {id, openedAt: now, expiresAt, ask, bids: [], available: 2000, reserved: 0, receipt: null};
 }
 
 function placeLampTrialBid(round, price, now) {
   if (round.receipt) return false;
   if (now < round.openedAt || now >= round.expiresAt) throw Error('報價已超出本輪有效時間。');
   if (!Number.isSafeInteger(price) || price <= 0) throw Error('請輸入正整數的測試買價。');
-  if (round.bids.at(-1)?.price === price) return false;
+  if (price > round.available) throw Error('買價超過試盤可用餘額，原報價保留。');
+  const previous = round.bids.at(-1);
+  if (previous && now < previous.issuedAt) throw Error('報價時間早於前一筆。');
+  if (previous?.price === price) return false;
   const bid = {...lampSpec, id: round.id + '/bid/' + (round.bids.length + 1),
     actor: 'TEST-BUYER', source: '本機合成買方', price, issuedAt: now, expiresAt: round.expiresAt};
+  if (previous) {
+    previous.supersededBy = bid.id;
+    previous.supersededAt = now;
+    bid.replaces = previous.id;
+  }
   round.bids.push(bid);
-  if (price === round.ask.price && round.available >= price) {
+  if (price === round.ask.price) {
     round.available -= price;
     round.reserved += price;
     round.receipt = {...lampSpec, orderId: round.id, eventId: round.id + '/match',
@@ -4370,6 +4378,8 @@ async function showLampRound(action, price) {
     const round = await lampRoundTransaction(action, price);
     if (revision !== lampPaint) return;
     clearTimeout(lampExpiry);
+    const focusAfterStart = action === 'start' && document.activeElement === lampStart;
+    const focusAfterMatch = action === 'bid' && lampBidForm.contains(document.activeElement);
     lampStart.hidden = Boolean(round);
     const now = Date.now(), active = round && now >= round.openedAt && now < round.expiresAt;
     lampBidForm.hidden = !active || Boolean(round.receipt);
@@ -4377,9 +4387,13 @@ async function showLampRound(action, price) {
     proof.hidden = !round?.receipt;
     proof.querySelector('pre').textContent = round?.receipt ? JSON.stringify(round.receipt, null, 2) : '';
     if (!round) { lampStatus.textContent = '尚未開盤。'; return; }
+    if (document.hasFocus()) {
+      if (focusAfterStart && active && !round.receipt) document.getElementById('lamp-bid').focus();
+      if (focusAfterMatch && round.receipt) proof.querySelector('summary').focus();
+    }
     const bid = round.bids.at(-1), receipt = round.receipt;
     const when = ts => new Date(ts).toISOString();
-    const lines = ['衡曜賣價 ' + round.ask.price + ' TEST KAIOS／盞，至 ' + when(round.expiresAt),
+    const lines = ['本機合成買方可用 ' + round.available + ' TEST KAIOS。', '衡曜賣價 ' + round.ask.price + ' TEST KAIOS／盞，至 ' + when(round.expiresAt),
       '沙悟淨、數位螞蟻與賣方玩家：待本人報價。公司試算 1,900，效期未定。'];
     if (receipt) {
       lines.push('已成交並預留 ' + receipt.reserved + ' TEST KAIOS，可用 ' + round.available + '。待交付。',
