@@ -1336,6 +1336,7 @@ async function verify5048MapEntry(){
       const isoDate = start => new Date(start).toISOString().slice(0,10);
       const closes = {BTCUSDT:61000,ETHUSDT:2400,BNBUSDT:650};
       let blockedBnb = false, staleBnb = false, delayedEth, btcCorrection = 0;
+      let bnbPrecision;
       let fixtureTime = dayOpen + daily/2;
       await context.clock.setFixedTime(new Date(fixtureTime));
       await context.route('https://data-api.binance.vision/api/v3/**',async route=>{
@@ -1344,7 +1345,16 @@ async function verify5048MapEntry(){
         if (market === 'BNBUSDT' && blockedBnb) return route.fulfill({status:503,body:'unavailable'});
         const rows = Array.from({length:21},(_,i)=>{
           const today = Math.floor(fixtureTime/daily)*daily;
-          const t = today + (i-20)*daily, p = closes[market] + (t-dayOpen)/daily + 1 + (market === 'BTCUSDT' ? btcCorrection : 0);
+          const t = today + (i-20)*daily;
+          if (market === 'BNBUSDT' && bnbPrecision) {
+            const {ctOpen, endCents, stepCents, targetMove} = bnbPrecision;
+            const offset = (t-ctOpen)/daily;
+            const p = offset > 0 ? endCents/100 + targetMove : (endCents + offset*stepCents)/100;
+            // Earlier ranges keep the source ATR valid even when all 15 prediction candles are flat.
+            const wick = offset < -14 ? 0.05 : 0;
+            return [t,String(p),String(p+wick),String(p-wick),String(p),'1',t+daily-1];
+          }
+          const p = closes[market] + (t-dayOpen)/daily + 1 + (market === 'BTCUSDT' ? btcCorrection : 0);
           return [t,String(p),String(p+2),String(p-2),String(p),'1',t+daily-1];
         });
         const isBars = u.pathname.endsWith('/klines');
@@ -1799,6 +1809,33 @@ async function verify5048MapEntry(){
       await view.filter({hasText:expectedScore}).waitFor();
       assert.equal(await view.textContent(),scored);
       result.firstEye.lock = {original:originalBtcLock,reconnected:scored};
+      // Lock each decimal-price prediction, then score it only after that exact target closes.
+      result.firstEye.precision = [];
+      for (const [endCents,stepCents,direction,targetMove,points] of [
+        [61245,0,'觀望',1,0], [61260,0,'觀望',-1,0],
+        [61245,1,'多',1,1], [61260,-1,'空',1,-1],
+      ]) {
+        const target = dayOpen + (4 + result.firstEye.precision.length*2)*daily;
+        bnbPrecision = {ctOpen:target-daily,endCents,stepCents,targetMove};
+        closes.BNBUSDT = endCents/100;
+        fixtureTime = target + 60000;
+        await context.clock.setFixedTime(new Date(fixtureTime));
+        if (await marketChoice.inputValue() !== 'BNBUSDT') await marketChoice.selectOption('BNBUSDT');
+        else await activate(dialog.locator('#lamp-eye-refresh'));
+        await view.filter({hasText:'CT+1 '+isoDate(target)}).waitFor();
+        const locked = await view.textContent();
+        assert.ok(locked.includes('預測已鎖定：'+direction),locked);
+        const ohlc = locked.match(/預測開／高／低／收：([^\n]+) USDT/)[1].split('／').map(Number);
+        assert.equal(ohlc[0],endCents/100);
+        assert.ok(Math.abs(ohlc[3]-(endCents+stepCents)/100)<1e-10);
+        assert.ok(ohlc[1]>=Math.max(ohlc[0],ohlc[3]) && ohlc[2]<=Math.min(ohlc[0],ohlc[3]));
+        fixtureTime += daily;
+        await context.clock.setFixedTime(new Date(fixtureTime));
+        await activate(dialog.locator('#lamp-eye-refresh'));
+        const receipt = '上筆 '+isoDate(target)+'｜已驗分 '+points+' 點 · 標準化 '+points;
+        await view.filter({hasText:receipt}).waitFor();
+        result.firstEye.precision.push({end:endCents/100,step:stepCents/100,direction,receipt});
+      }
       // Open the same source directly, then follow the actual top-bar link from the last panel.
       const directUrl = new URL(url.href);
       directUrl.searchParams.set('lamp','5048');

@@ -4454,8 +4454,7 @@ const eyeSource = document.getElementById('lamp-eye-source');
 const sourceStatus = document.getElementById('lamp-source-status');
 let eyeRevision = 0, eyeTimer;
 const utcTime = value => new Date(value).toISOString().slice(0,19).replace('T',' ') + ' UTC';
-// Live records use the same 15-bar estimator as the pinned 5048 replay below.
-// The replay's byte-for-byte package is referenced by existing delivery receipts.
+// New locks keep the market's fractional prices. The archived replay is pinned by delivery receipts.
 function firstEyePrediction(candles) {
   const bars = candles.slice(-15);
   const ranges = [], changes = [];
@@ -4470,9 +4469,11 @@ function firstEyePrediction(candles) {
     return values.length % 2 ? values[mid] : (values[mid-1]+values[mid])/2;
   }
   const open = bars.at(-1).close, vol = Math.max(1,median(ranges));
-  const close = Math.max(1,Math.round(open+Math.min(vol/2,Math.max(-vol/2,median(changes)))));
-  return [open, Math.ceil(Math.max(open,close)+0.35*vol),
-    Math.max(1,Math.floor(Math.min(open,close)-0.35*vol)), close];
+  const change = Math.min(vol/2, Math.max(-vol/2, median(changes)));
+  const close = Math.max(Number.MIN_VALUE, open + change);
+  const bottom = Math.min(open, close);
+  const low = Math.min(bottom, Math.max(1, Math.floor(bottom-0.35*vol)));
+  return [open, Math.ceil(Math.max(open,close)+0.35*vol), low, close];
 }
 
 function scoreFirstEye(lock, candle, now) {
@@ -4481,7 +4482,7 @@ function scoreFirstEye(lock, candle, now) {
   const actual = [candle.open,candle.high,candle.low,candle.close];
   const [o,h,l,c] = actual.map(price => price-lock.ctClose);
   const direction = Math.sign(lock.predicted[3]-lock.predicted[0]);
-  const points = direction * (2*o+2*h+2*l+3*c)/9;
+  const points = direction === 0 ? 0 : direction * (2*o+2*h+2*l+3*c)/9;
   const scale = Math.max(Math.abs(o),Math.abs(h),Math.abs(l),Math.abs(c));
   return {actual, points, normalized:scale ? points/scale : 0, verifiedAt:now};
 }
