@@ -13,6 +13,7 @@ export { KAIOSWorldRoom };
 const instances = new WeakMap();
 const restaurantReads = new Set([
   "eth_chainId",
+  "eth_call",
   "eth_getBlockByNumber",
   "eth_getTransactionCount",
   "eth_getTransactionByHash",
@@ -30,10 +31,30 @@ function bindRestaurant(env, chainIds, database) {
       return;
     }
   }
-  if (policy?.mode !== "BSC56") return;
+  // Public KUFO token recorded in the 18911 source list. The merchant and
+  // inventory wallet still require their own independent configuration.
+  if (
+    policy?.mode !== "BSC56" ||
+    String(policy.kufoToken).toLowerCase() !==
+      "0x874203c27888bbe4e8ee517e0950730e8940c366"
+  )
+    return;
   async function readChain(method, params) {
     if (!restaurantReads.has(method))
       throw new Problem("RPC_METHOD_DENIED", 403);
+    if (method === "eth_call") {
+      const [call, block] = params;
+      const stock = String(policy.inventoryWallet).toLowerCase();
+      const readBalance =
+        /^0x[0-9a-f]{40}$/.test(stock) &&
+        call?.data === "0x70a08231" + stock.slice(2).padStart(64, "0");
+      if (
+        call?.to?.toLowerCase() !== String(policy.kufoToken).toLowerCase() ||
+        (!readBalance && call?.data !== "0x313ce567") ||
+        !(block === "finalized" || /^0x[0-9a-f]+$/i.test(block))
+      )
+        throw new Problem("RPC_METHOD_DENIED", 403);
+    }
     const id = crypto.randomUUID();
     try {
       const response = await rpc.fetch("https://restaurant-rpc.internal/", {

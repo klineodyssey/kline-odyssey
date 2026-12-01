@@ -45,7 +45,8 @@ function installPreview(SQL, fixtureEndpoint, customerFor, migration) {
       let response, problem;
       transaction.onabort = () =>
         reject(problem || transaction.error || Error("PREVIEW_SAVE_FAILED"));
-      transaction.oncomplete = () => resolve(response);
+      transaction.oncomplete = () =>
+        problem ? reject(problem) : resolve(response);
       get.onsuccess = async () => {
         let db;
         try {
@@ -87,7 +88,13 @@ function installPreview(SQL, fixtureEndpoint, customerFor, migration) {
           const route = fixtureEndpoint(adapter, customerFor("phone"));
           const body = JSON.parse(options.body || "{}");
           const key = new Headers(options.headers).get("idempotency-key");
-          response = await route(path, options.method || "GET", body, key);
+          try {
+            response = await route(path, options.method || "GET", body, key);
+          } catch (error) {
+            // Keep SQL transactions that committed before a domain error such as a finalized replacement.
+            if (!Number.isInteger(error.status)) throw error;
+            problem = error;
+          }
           store.put(db.export(), "game");
         } catch (e) {
           problem = e;

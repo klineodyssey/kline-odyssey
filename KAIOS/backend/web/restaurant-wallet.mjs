@@ -14,12 +14,15 @@ export async function payRestaurantIntent({
     status.preview !== false ||
     Number(status.chainId) !== 56 ||
     status.token?.toLowerCase() !== token ||
-    !intent?.transaction
+    !intent?.itemId ||
+    intent.stockState !== "HELD" ||
+    !/^[1-9]\d{0,77}$/.test(String(intent.kufoAmountAtomic)) ||
+    !intent.transaction
   )
     throw new Error("RESTAURANT_NOT_READY");
   const payer = String(status.viewerWallet).toLowerCase();
-  const recipient = String(status.recipient).toLowerCase();
-  const amount = String(status.mealPriceAtomic);
+  const recipient = String(intent.recipient).toLowerCase();
+  const amount = String(intent.mealPriceAtomic);
   if (
     !address.test(payer) ||
     !address.test(recipient) ||

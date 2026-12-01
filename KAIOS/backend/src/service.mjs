@@ -409,8 +409,12 @@ export function createBackend({
       const actor = { wallet, playerId: p };
       if (path === "/restaurant" && method === "GET") return json(await restaurant.status(actor));
       if (method === "POST" && path === "/restaurant/intents") {
-        fields(body, []);
-        return json(await restaurant.intent(actor, key));
+        fields(body, ["itemId"]);
+        return json(await restaurant.intent(actor, key, body.itemId));
+      }
+      if (method === "POST" && path === "/restaurant/review") {
+        fields(body, ["intentId"]);
+        return json(await restaurant.reviewIntent(actor, body.intentId));
       }
       if (method === "POST" && path === "/restaurant/verify") {
         fields(body, ["hash"]);
@@ -420,6 +424,10 @@ export function createBackend({
         fields(body, ["intentId"]);
         const methodName = path.endsWith("/cancel") ? "cancel" : "resume";
         return json(await restaurant[methodName](actor, body.intentId));
+      }
+      if (method === "POST" && path === "/restaurant/food-receipt") {
+        fields(body, ["orderId", "hash"]);
+        return json(await restaurant.verifyFood(actor, body.orderId, body.hash));
       }
       if (method === "POST" && path === "/restaurant/advance") {
         fields(body, ["orderId", "action"]);

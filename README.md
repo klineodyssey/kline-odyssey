@@ -1566,7 +1566,7 @@ activation still require the lawful Human holder and canonical chain results.
 
 ## K20888 火焰山餐廳候選
 
-`K線西遊記/temples/20888/index.html` retains the Risk Arena and adds one bento shop. The customer reviews the meal price and the merchant before opening their own wallet. A verified payment creates one order. The customer’s delivery confirmation records the courier payable once.
+`K線西遊記/temples/20888/index.html` retains the Risk Arena and adds one bento shop. The K20888 menu lists independently priced dishes. Each new intent freezes the item ID and name, the KAIOS price, the KUFO food quantity and the approved inventory wallet. A single dish is available in the first private trial. The kitchen assigns an inventory-wallet nonce to the paid order. After a matching finalized transfer from that wallet to the original buyer, the backend records one food delivery. The buyer then confirms receipt, which accrues the courier wage once. Historical orders keep their original receipts and do not acquire a new KUFO allocation.
 
 - `KAIOS/backend/deploy/0003_restaurant.sql` — Creates the payment-intent, order and courier-payable tables and their unique keys.
 - `KAIOS/backend/src/restaurant.mjs` — Verifies finalized BSC 56 KAIOS transfers and advances deliveries through customer confirmation.

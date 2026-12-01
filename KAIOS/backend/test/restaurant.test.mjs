@@ -25,14 +25,14 @@ const otherBuyer = customerFor("customer-b");
 const fixedHash = "0x" + "b6".repeat(32);
 const fixtureNow = () => 1735902000000;
 
-async function setup(t, { disk = false } = {}) {
+async function setup(t, { disk = false, initialInventoryAtomic } = {}) {
   const dir = disk ? await mkdtemp(path.join(tmpdir(), "k20888-")) : null;
   const filename = dir ? path.join(dir, "orders.sqlite") : ":memory:";
   let db, chain;
   function open() {
     db = new SQLiteDatabaseAdapter(filename);
     db.migrate(schema);
-    chain = makeFixtureChain(db);
+    chain = makeFixtureChain(db, { initialInventoryAtomic });
   }
   open();
   t.after(async () => {
@@ -220,7 +220,9 @@ test("a different finalized transfer consuming the reserved nonce retires the re
     data:
       "0xa9059cbb" +
       otherBuyer.wallet.slice(2).padStart(64, "0") +
-      BigInt(fixturePolicy.mealPriceAtomic).toString(16).padStart(64, "0"),
+      BigInt(fixturePolicy.menu[0].mealPriceAtomic)
+        .toString(16)
+        .padStart(64, "0"),
   };
   await f.chain.recordPayment(wrong);
   await assert.rejects(restaurant.verify(buyer), {
@@ -299,6 +301,16 @@ test("recovery without a hash finds original payment; roles, delivery order and 
     step({ ...buyer, playerId: otherBuyer.playerId }, "confirm"),
     { message: "ORIGINAL_CUSTOMER_REQUIRED" },
   );
+  await assert.rejects(step(buyer, "confirm"), {
+    message: "FOOD_DELIVERY_REQUIRED",
+  });
+  const preparedOrder = (await restaurant.status(buyer)).orders[0];
+  assert.equal(preparedOrder.state, "DELIVERED");
+  assert.equal(preparedOrder.foodDelivery, null);
+  const foodHash = await f.chain.recordFood(
+    preparedOrder.foodRequest.transaction,
+  );
+  await restaurant.verifyFood(buyer, intent.id, foodHash);
   assert.equal(await count(f.db, "restaurant_wages"), 0);
   // Force the second statement of confirmation to fail after the stage update.
   f.db.migrate(
@@ -314,6 +326,7 @@ test("recovery without a hash finds original payment; roles, delivery order and 
   const [order] = (await step(buyer, "confirm")).orders;
   assert.equal(order.state, "CONFIRMED");
   assert.equal(order.wageAccrued, true);
+  assert.equal(order.foodDelivery.hash, foodHash);
   assert.equal(
     (await restaurant.verify(buyer, hash)).orders[0].paymentHash,
     hash,
@@ -337,7 +350,10 @@ test("missing commercial fields block intent creation and an issued quote retain
   const f = await setup(t);
   for (const key of [
     "recipient",
-    "mealPriceAtomic",
+    "menu",
+    "kufoToken",
+    "inventoryWallet",
+    "inventoryApprovalRef",
     "courierWageAtomic",
     "wagePayer",
     "approvalRef",
@@ -353,7 +369,11 @@ test("missing commercial fields block intent creation and an issued quote retain
   const { intent } = await f.service().intent(buyer, "quote");
   const changed = f.service(f.chain.readChain, {
     ...fixturePolicy,
-    mealPriceAtomic: "88",
+    menu: fixturePolicy.menu.map((item) => ({
+      ...item,
+      mealPriceAtomic: "88",
+      kufoAmountAtomic: "66",
+    })),
     courierWageAtomic: "5",
     recipient: otherBuyer.wallet,
     wagePayer: otherBuyer.wallet,
@@ -366,7 +386,7 @@ test("missing commercial fields block intent creation and an issued quote retain
     "courierWageAtomic",
     "wagePayer",
   ])
-    assert.equal(before[key], fixturePolicy[key], key);
+    assert.equal(before[key], intent[key], key);
   const hash = await f.chain.recordPayment(intent.transaction);
   const paid = await changed.verify(buyer, hash);
   for (const key of [
@@ -375,7 +395,7 @@ test("missing commercial fields block intent creation and an issued quote retain
     "courierWageAtomic",
     "wagePayer",
   ])
-    assert.equal(paid.orders[0][key], fixturePolicy[key], key);
+    assert.equal(paid.orders[0][key], intent[key], key);
 });
 
 test("restaurant API binds the payment intent to the authenticated player's verified BSC56 wallet", async (t) => {
@@ -431,10 +451,16 @@ test("restaurant API binds the payment intent to the authenticated player's veri
     config: { domain: origin, origins: [origin], maxRequestBytes: 8192 },
     now: fixtureNow,
   });
-  const request = (method, wallet, token = session) =>
+  const request = (
+    method,
+    wallet,
+    token = session,
+    endpoint = "/intents",
+    body = {},
+  ) =>
     api.fetch(
       new Request(
-        origin + "/api/v1/restaurant" + (method === "POST" ? "/intents" : ""),
+        origin + "/api/v1/restaurant" + (method === "POST" ? endpoint : ""),
         {
           method,
           headers: {
@@ -448,7 +474,7 @@ test("restaurant API binds the payment intent to the authenticated player's veri
                 }
               : {}),
           },
-          ...(method === "POST" ? { body: "{}" } : {}),
+          ...(method === "POST" ? { body: JSON.stringify(body) } : {}),
         },
       ),
     );
@@ -470,7 +496,466 @@ test("restaurant API binds the payment intent to the authenticated player's veri
   const status = await response.json();
   assert.equal(status.viewerWallet, buyer.wallet);
   assert.equal(status.intent.payer, buyer.wallet);
+  const review = await request("POST", buyer.wallet, session, "/review", {
+    intentId: status.intent.id,
+  });
+  assert.equal(review.status, 200);
+  assert.equal((await review.json()).intent.id, status.intent.id);
   assert.equal(await count(f.db, "restaurant_orders"), 0);
+});
+
+test("two menu items keep separate fixed KAIOS prices and KUFO portions, including single atomic units", async (t) => {
+  const f = await setup(t);
+  const first = fixturePolicy.menu[0];
+  const second = {
+    id: "forest-bento",
+    name: "Forest bento",
+    mealPriceAtomic: "3000000000000000001",
+    kufoAmountAtomic: "1000000000000000001",
+  };
+  const restaurant = f.service(f.chain.readChain, {
+    ...fixturePolicy,
+    menu: [first, second],
+  });
+  await assert.rejects(restaurant.intent(buyer, "unlisted", "missing-dish"));
+  assert.equal(await count(f.db, "restaurant_intents"), 0);
+  const a = (await restaurant.intent(buyer, "one", first.id)).intent;
+  const b = (await restaurant.intent(otherBuyer, "two", second.id)).intent;
+  for (const [intent, item] of [
+    [a, first],
+    [b, second],
+  ]) {
+    assert.equal(intent.mealPriceAtomic, item.mealPriceAtomic);
+    assert.equal(intent.kufoAmountAtomic, item.kufoAmountAtomic);
+    assert.equal(
+      BigInt("0x" + intent.transaction.data.slice(-64)),
+      BigInt(item.mealPriceAtomic),
+    );
+  }
+  await assert.rejects(restaurant.intent(buyer, "one", second.id));
+  await assert.rejects(restaurant.intent(buyer, "another-button", second.id));
+  assert.equal((await restaurant.status(buyer)).intent.id, a.id);
+  const payHash = await f.chain.recordPayment(b.transaction);
+  const [bento] = (await restaurant.verify(otherBuyer, payHash)).orders;
+  assert.equal(bento.id, b.id);
+  assert.equal(bento.mealPriceAtomic, second.mealPriceAtomic);
+  assert.equal(bento.kufoAmountAtomic, second.kufoAmountAtomic);
+  assert.equal(bento.foodDelivery, null);
+});
+
+test("reservations for distinct buyers cannot exceed the same finalized KUFO inventory", async (t) => {
+  const item = fixturePolicy.menu[0];
+  const f = await setup(t, { initialInventoryAtomic: item.kufoAmountAtomic });
+  const shop = f.service();
+  const buyers = [buyer, otherBuyer, customerFor("third-customer")];
+  const attempts = await Promise.allSettled(
+    buyers.map((actor, i) => shop.intent(actor, "lunch-" + i, item.id)),
+  );
+  assert.equal(attempts.filter((a) => a.status === "fulfilled").length, 1);
+  for (const rejected of attempts.filter((a) => a.status === "rejected"))
+    assert.match(rejected.reason.message, /INVENTORY|STOCK|CAPACITY/);
+  const statuses = await Promise.all(buyers.map((actor) => shop.status(actor)));
+  assert.equal(statuses.filter((s) => s.intent).length, 1);
+  assert.equal(await count(f.db, "restaurant_intents"), 1);
+  assert.equal(await count(f.db, "restaurant_orders"), 0);
+});
+
+function stockTransfer(from, to, amount, nonce = "0x0") {
+  return {
+    chainId: "0x38",
+    from,
+    to: fixturePolicy.kufoToken,
+    nonce,
+    value: "0x0",
+    data:
+      "0xa9059cbb" +
+      to.slice(2).padStart(64, "0") +
+      BigInt(amount).toString(16).padStart(64, "0"),
+  };
+}
+
+test("pre-payment review catches inventory spent externally; a previously submitted payment remains recoverable", async (t) => {
+  const { kufoAmountAtomic } = fixturePolicy.menu[0];
+  const f = await setup(t, { initialInventoryAtomic: kufoAmountAtomic });
+  const shop = f.service();
+  const { intent } = await shop.intent(buyer, "stock-review");
+  assert.equal(
+    (await shop.reviewIntent(buyer, intent.id)).intent.id,
+    intent.id,
+  );
+  await assert.rejects(shop.reviewIntent(otherBuyer, intent.id), {
+    message: "INTENT_NOT_AVAILABLE",
+  });
+  // The customer's wallet already submitted its transaction; the site has not yet received that hash.
+  const paid = await f.chain.recordPayment(intent.transaction);
+  const inventoryHash = await f.chain.recordFood(
+    stockTransfer(
+      fixturePolicy.inventoryWallet,
+      otherBuyer.wallet,
+      kufoAmountAtomic,
+    ),
+  );
+  await assert.rejects(shop.reviewIntent(buyer, intent.id), {
+    message: "INSUFFICIENT_KUFO_STOCK",
+  });
+  assert.equal(await count(f.db, "restaurant_orders"), 0);
+  const [order] = (await shop.verify(buyer, paid)).orders;
+  assert.equal(order.paymentHash, paid);
+  assert.equal(order.id, intent.id);
+  assert.equal(order.foodDelivery, null);
+  assert.notEqual(order.paymentHash, inventoryHash);
+  assert.equal((await shop.verify(buyer, paid)).orders.length, 1);
+});
+
+test("a late cancelled payment waits for new stock while another customer's reservation remains intact", async (t) => {
+  const { kufoAmountAtomic } = fixturePolicy.menu[0];
+  const f = await setup(t, { initialInventoryAtomic: kufoAmountAtomic });
+  const shop = f.service();
+  const original = (await shop.intent(buyer, "late")).intent;
+  await shop.cancel(buyer, original.id);
+  const other = (await shop.intent(otherBuyer, "other")).intent;
+  const lateHash = await f.chain.recordPayment(original.transaction);
+  const [paid] = (await shop.resume(buyer, original.id)).orders;
+  assert.equal(paid.paymentHash, lateHash);
+  assert.equal(paid.stockState, "WAITING_STOCK");
+  await assert.rejects(shop.advance(KITCHEN, original.id, "prepare"), {
+    message: "INSUFFICIENT_KUFO_STOCK",
+  });
+  assert.equal((await shop.status(otherBuyer)).intent.id, other.id);
+  const donor = customerFor("test-stock-replenishment");
+  await f.chain.recordPayment(
+    stockTransfer(
+      donor.wallet,
+      fixturePolicy.inventoryWallet,
+      kufoAmountAtomic,
+    ),
+  );
+  const restocked = (
+    await shop.advance(KITCHEN, original.id, "prepare")
+  ).orders.find((o) => o.id === original.id);
+  assert.equal(restocked.stockState, "HELD");
+  const food = await f.chain.recordFood(restocked.foodRequest.transaction);
+  const [received] = (await shop.verifyFood(buyer, original.id, food)).orders;
+  assert.equal(received.paymentHash, lateHash);
+  assert.equal(received.foodDelivery.hash, food);
+  assert.equal(
+    (await shop.reviewIntent(otherBuyer, other.id)).intent.id,
+    other.id,
+  );
+});
+
+test("a missing or noncanonical KUFO stock reading cannot open a payable request", async (t) => {
+  const f = await setup(t);
+  const shop = intercept(f, "eth_call", () => "0x1");
+  await assert.rejects(shop.intent(buyer, "no-balance"), {
+    message: "KUFO_BALANCE_UNVERIFIED",
+  });
+  const reorg = intercept(f, "eth_getBlockByNumber", (block, [tag]) =>
+    tag === "finalized" ? { ...block, hash: fixedHash } : block,
+  );
+  await assert.rejects(reorg.intent(buyer, "stale-stock"), {
+    message: "NON_CANONICAL_STOCK",
+  });
+  assert.equal(await count(f.db, "restaurant_intents"), 0);
+  assert.equal(await count(f.db, "restaurant_orders"), 0);
+});
+
+test("a finalized direct transfer from the inventory supplies just the original paid order", async (t) => {
+  const f = await setup(t, { disk: true });
+  let shop = f.service();
+  const item = fixturePolicy.menu[0];
+  const { intent } = await shop.intent(buyer, "food-transfer", item.id);
+  const payHash = await f.chain.recordPayment(intent.transaction);
+  await shop.verify(buyer, payHash);
+  const prepared = (
+    await shop.advance(KITCHEN, intent.id, "prepare")
+  ).orders.find((o) => o.id === intent.id);
+  const transfer = prepared.foodRequest.transaction;
+  assert.equal(
+    transfer.from.toLowerCase(),
+    fixturePolicy.inventoryWallet.toLowerCase(),
+  );
+  assert.equal(
+    transfer.to.toLowerCase(),
+    fixturePolicy.kufoToken.toLowerCase(),
+  );
+  assert.equal(
+    transfer.data.toLowerCase(),
+    "0xa9059cbb" +
+      buyer.wallet.slice(2).padStart(64, "0") +
+      BigInt(item.kufoAmountAtomic).toString(16).padStart(64, "0"),
+  );
+  const foodHash = await f.chain.recordFood(transfer);
+  await assert.rejects(shop.verifyFood(otherBuyer, intent.id, foodHash));
+  await assert.rejects(shop.verifyFood(buyer, intent.id, payHash));
+  assert.equal((await shop.status(buyer)).orders[0].foodDelivery, null);
+  const wrong = otherBuyer.wallet;
+  const word = (value) => value.replace(/^0x/, "").padStart(64, "0");
+  for (const mutate of [
+    (log) => ({ ...log, address: RESTAURANT_TOKEN }),
+    (log) => ({
+      ...log,
+      topics: [log.topics[0], "0x" + "0".repeat(64), log.topics[2]],
+    }),
+    (log) => ({
+      ...log,
+      topics: [log.topics[0], log.topics[1], "0x" + word(wrong)],
+    }),
+    (log) => ({ ...log, data: "0x" + word("1") }),
+    (log) => ({ ...log, removed: true }),
+  ]) {
+    const rejected = intercept(f, "eth_getTransactionReceipt", (r) => ({
+      ...r,
+      logs: r.logs.map(mutate),
+    }));
+    await assert.rejects(rejected.verifyFood(buyer, intent.id, foodHash));
+    assert.equal((await shop.status(buyer)).orders[0].foodDelivery, null);
+  }
+  for (const [field, value] of [
+    ["to", RESTAURANT_TOKEN],
+    ["from", wrong],
+    ["nonce", "0x42"],
+    ["chainId", "0x61"],
+  ]) {
+    const rejected = intercept(f, "eth_getTransactionByHash", (tx) => ({
+      ...tx,
+      [field]: value,
+    }));
+    await assert.rejects(
+      rejected.verifyFood(buyer, intent.id, foodHash),
+      undefined,
+      field,
+    );
+  }
+  const ambiguous = intercept(f, "eth_getTransactionReceipt", (r) => ({
+    ...r,
+    logs: [...r.logs, ...r.logs],
+  }));
+  await assert.rejects(ambiguous.verifyFood(buyer, intent.id, foodHash));
+  const oldBlock = await f.chain.readChain("eth_getBlockByNumber", [
+    "0x64",
+    false,
+  ]);
+  const historical = f.service(async (method, params) => {
+    const value = await f.chain.readChain(method, params);
+    if (
+      method !== "eth_getTransactionByHash" &&
+      method !== "eth_getTransactionReceipt"
+    )
+      return value;
+    const block = { blockNumber: oldBlock.number, blockHash: oldBlock.hash };
+    return {
+      ...value,
+      ...block,
+      ...(value.logs
+        ? { logs: value.logs.map((l) => ({ ...l, ...block })) }
+        : {}),
+    };
+  });
+  await assert.rejects(historical.verifyFood(buyer, intent.id, foodHash));
+  const unfinalized = intercept(f, "eth_getBlockByNumber", (block, [tag]) =>
+    tag === "finalized" ? null : block,
+  );
+  assert.equal(
+    (await unfinalized.verifyFood(buyer, intent.id, foodHash)).reason,
+    "FOOD_NOT_FINAL",
+  );
+  assert.equal((await shop.status(buyer)).orders[0].foodDelivery, null);
+  await Promise.all([
+    shop.verifyFood(KITCHEN, intent.id, foodHash),
+    shop.verifyFood(buyer, intent.id, foodHash),
+  ]);
+  f.restart();
+  shop = f.service();
+  const [delivered] = (await shop.verifyFood(buyer, intent.id, foodHash))
+    .orders;
+  assert.equal(delivered.foodDelivery.hash, foodHash);
+  assert.equal(
+    (await f.db.get("SELECT COUNT(*) AS n FROM restaurant_food_deliveries")).n,
+    1,
+  );
+  assert.equal(delivered.foodDelivery.kufoAmountAtomic, item.kufoAmountAtomic);
+  assert.equal(delivered.paymentHash, payHash);
+  assert.equal(await count(f.db, "restaurant_orders"), 1);
+  assert.equal(await count(f.db, "restaurant_wages"), 0);
+  // A new paid order for the same customer and same portion cannot reuse the earlier inventory transfer.
+  const later = (await shop.intent(buyer, "next-lunch", item.id)).intent;
+  const nextPay = await f.chain.recordPayment(later.transaction);
+  await shop.verify(buyer, nextPay);
+  const next = (await shop.advance(KITCHEN, later.id, "prepare")).orders.find(
+    (o) => o.id === later.id,
+  );
+  assert.notEqual(next.foodRequest.nonce, prepared.foodRequest.nonce);
+  await assert.rejects(shop.verifyFood(buyer, later.id, foodHash));
+  assert.equal(
+    (await shop.status(buyer)).orders.find((o) => o.id === later.id)
+      .foodDelivery,
+    null,
+  );
+});
+
+test("a second paid meal cannot use the first meal's pending inventory nonce or its delivery receipt", async (t) => {
+  const f = await setup(t);
+  const shop = f.service();
+  const orders = [];
+  for (const [actor, key] of [
+    [buyer, "alice"],
+    [otherBuyer, "bob"],
+  ]) {
+    const { intent } = await shop.intent(actor, key);
+    const hash = await f.chain.recordPayment(intent.transaction);
+    await shop.verify(actor, hash);
+    orders.push({ id: intent.id, hash });
+  }
+  const [a, b] = orders;
+  const orderA = (await shop.advance(KITCHEN, a.id, "prepare")).orders.find(
+    (o) => o.id === a.id,
+  );
+  await assert.rejects(shop.advance(KITCHEN, b.id, "prepare"), {
+    message: "INVENTORY_NONCE_BUSY",
+  });
+  const [unchangedB] = (await shop.status(otherBuyer)).orders;
+  assert.equal(unchangedB.paymentHash, b.hash);
+  assert.equal(unchangedB.foodRequest, null);
+  assert.equal(unchangedB.foodDelivery, null);
+  const firstReceipt = await f.chain.recordFood(orderA.foodRequest.transaction);
+  await shop.verifyFood(buyer, a.id, firstReceipt);
+  const orderB = (await shop.advance(KITCHEN, b.id, "prepare")).orders.find(
+    (o) => o.id === b.id,
+  );
+  await assert.rejects(shop.verifyFood(otherBuyer, b.id, firstReceipt), {
+    message: "FOOD_RECEIPT_ALREADY_USED",
+  });
+  assert.notEqual(orderB.foodRequest.nonce, orderA.foodRequest.nonce);
+  const secondReceipt = await f.chain.recordFood(
+    orderB.foodRequest.transaction,
+  );
+  const [finishedB] = (await shop.verifyFood(otherBuyer, b.id, secondReceipt))
+    .orders;
+  assert.equal(finishedB.paymentHash, b.hash);
+  assert.equal(finishedB.foodDelivery.to, otherBuyer.wallet);
+  assert.equal(finishedB.foodDelivery.hash, secondReceipt);
+  assert.notEqual(firstReceipt, secondReceipt);
+  assert.equal(await count(f.db, "restaurant_orders"), 2);
+});
+
+test("a reverted inventory transfer leaves the original paid meal undelivered", async (t) => {
+  const f = await setup(t);
+  const shop = f.service();
+  const { intent } = await shop.intent(buyer, "reverted-food");
+  const paid = await f.chain.recordPayment(intent.transaction);
+  await shop.verify(buyer, paid);
+  const [prepared] = (await shop.advance(KITCHEN, intent.id, "prepare")).orders;
+  const failed = await f.chain.recordFood(prepared.foodRequest.transaction, {
+    status: "0x0",
+  });
+  assert.equal(
+    (await shop.verifyFood(buyer, intent.id, failed)).reason,
+    "FOOD_FAILED",
+  );
+  const [order] = (await shop.status(buyer)).orders;
+  assert.equal(order.paymentHash, paid);
+  assert.equal(order.foodDelivery, null);
+  assert.equal(order.wageAccrued, false);
+  assert.equal(
+    (await f.db.get("SELECT COUNT(*) AS n FROM restaurant_food_deliveries")).n,
+    0,
+  );
+});
+
+test("upgrading an existing 442d011c3 order preserves its cash and wage receipts without a KUFO entitlement", async (t) => {
+  const db = new SQLiteDatabaseAdapter(":memory:");
+  t.after(() => db.close());
+  // These are the four original tables, ending at the restaurant_wages definition.
+  const original = schema.match(
+    /^[\s\S]*?CREATE TABLE IF NOT EXISTS restaurant_wages\s*\([\s\S]*?\);/,
+  );
+  assert.ok(original);
+  db.migrate(original[0]);
+  assert.equal(
+    await db.get(
+      "SELECT name FROM sqlite_master WHERE name='restaurant_items'",
+    ),
+    null,
+  );
+  const time = fixtureNow(),
+    id = "retained-pre-menu-order";
+  await db.atomic([
+    stmt(
+      "INSERT INTO restaurant_intents VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+      id,
+      "FIXTURE",
+      buyer.wallet,
+      buyer.playerId,
+      fixturePolicy.recipient,
+      "20",
+      "3",
+      fixturePolicy.wagePayer,
+      "HISTORICAL",
+      KITCHEN.wallet,
+      "0x0",
+      100,
+      fixedHash,
+      "PAID",
+      fixedHash,
+      time,
+    ),
+    stmt(
+      "INSERT INTO restaurant_orders VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+      id,
+      "FIXTURE",
+      fixedHash,
+      101,
+      fixedHash,
+      0,
+      "CONFIRMED",
+      KITCHEN.playerId,
+      COURIER.wallet,
+      COURIER.playerId,
+      time,
+    ),
+    stmt(
+      "INSERT INTO restaurant_wages VALUES (?,?,?,?,?)",
+      id,
+      COURIER.wallet,
+      fixturePolicy.wagePayer,
+      "3",
+      time,
+    ),
+  ]);
+  const snapshot = async () =>
+    Promise.all(
+      ["restaurant_intents", "restaurant_orders", "restaurant_wages"].map(
+        (table) => db.all("SELECT * FROM " + table),
+      ),
+    );
+  const before = await snapshot();
+  db.migrate(schema);
+  db.migrate(schema);
+  const shop = makeRestaurant({
+    database: db,
+    policy: fixturePolicy,
+    now: fixtureNow,
+    readChain: makeFixtureChain(db).readChain,
+  });
+  const [old] = (await shop.status(buyer)).orders;
+  assert.equal(old.id, id);
+  assert.equal(old.paymentHash, fixedHash);
+  assert.equal(old.mealPriceAtomic, "20");
+  assert.equal(old.wageAccrued, true);
+  assert.equal(old.foodDelivery, null);
+  assert.equal(old.foodRequest, null);
+  assert.equal(old.legacy, true);
+  await assert.rejects(shop.verifyFood(buyer, id, fixedHash));
+  assert.equal(
+    (await db.get("SELECT COUNT(*) AS n FROM restaurant_items")).n,
+    0,
+  );
+  assert.equal(
+    (await db.get("SELECT COUNT(*) AS n FROM restaurant_food_deliveries")).n,
+    0,
+  );
+  assert.deepEqual(await snapshot(), before);
 });
 
 function fakeWallet(intent, replies = {}) {

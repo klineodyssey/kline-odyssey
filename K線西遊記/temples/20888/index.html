@@ -34,6 +34,10 @@
 .meal-primary{background:#ffba83;color:#291b0f;flex:1 1 9rem}
 .meal-refresh{background:#2b221c;color:var(--sub)}
 .meal-shop button:disabled{cursor:default;opacity:.58}
+.meal-field{display:grid;gap:6px;margin:12px 0;font-size:.95rem;color:var(--sub)}
+.meal-field select,.meal-field input{font:inherit;color:var(--ink);background:#211911;border:1px solid var(--rule);border-radius:9px;padding:9px;min-height:44px;max-width:100%;width:100%;box-sizing:border-box}
+.meal-rules{margin-top:12px;color:var(--sub);font-size:.9rem;line-height:1.6}
+.meal-rules summary{cursor:pointer;padding:9px 0}
 .meal-shop :focus-visible{outline:3px solid #fff4bb;outline-offset:3px}
 .meal-receipts{border-top:1px solid var(--rule);margin-top:18px;padding-top:4px;color:var(--sub);font-size:.92rem}
 .meal-receipts summary{padding:12px 0;cursor:pointer;min-height:44px}
@@ -62,16 +66,21 @@
       <div class="meal-menu">
         <div class="meal-dish">
           <span class="meal-dish-icon" aria-hidden="true">🍱</span>
-          <div><h2>火焰山便當</h2><p>一單一份，送到後由點餐玩家簽收。</p></div>
+          <div><h2 id="meal-name">KUFO 餐點</h2><p>每份仙丹食物直接交付點餐玩家，1 KUFO 重 1 克。</p></div>
         </div>
+        <label class="meal-field" id="meal-choice" hidden>選擇餐點<select id="meal-menu-items"></select></label>
         <dl class="meal-prices">
           <div><dt>每份餐費</dt><dd id="meal-price">待核對</dd></div>
+          <div><dt>每份 KUFO 食物</dt><dd id="meal-food">待核對</dd></div>
           <div><dt>外送員工錢</dt><dd id="meal-wage">待核對</dd></div>
+          <div><dt>可用 KUFO 庫存</dt><dd id="meal-stock">待核對</dd></div>
         </dl>
         <p class="meal-note" id="meal-terms">正在讀取餐廳設定。</p>
+        <details class="meal-rules"><summary>仙丹食物怎麼算？</summary><p>物質換算為 1 KAIOS＝1 公斤＝1,000 KUFO，店價由餐廳另訂。角色、人車與飛碟的維生補滿目標是實體重量的 10%。</p><p>依台灣共同年界，累計轉化資格依序為 50%、75%、100%。未轉的 KUFO 留在錢包。持有人可自行轉化，每 1 KUFO 對應 1,000 KSHIP。聚寶盆使用 KSHIP 提供動力。</p><p class="meal-note" id="meal-stock-wallet" style="overflow-wrap:anywhere"></p></details>
       </div>
       <div class="meal-desk">
         <h2>我的外送</h2>
+        <label class="meal-field" id="meal-orders-label" hidden>選擇處理中的餐單<select id="meal-orders"></select></label>
         <p class="meal-progress" id="meal-progress" role="status" aria-live="polite">正在查詢原訂單…</p>
         <dl class="meal-review" id="meal-review" hidden>
           <dt>付款網路</dt><dd>BNB Smart Chain · 56</dd>
@@ -79,8 +88,14 @@
           <dt>官方 KAIOS 合約</dt><dd id="meal-token"></dd>
           <dt>餐廳收款地址</dt><dd id="meal-recipient"></dd>
           <dt>本筆餐費</dt><dd id="meal-payment-price"></dd>
+          <dt>本筆餐點與交付量</dt><dd id="meal-payment-food"></dd>
           <dt>本筆外送工錢承擔方</dt><dd id="meal-payment-wage-payer"></dd>
         </dl>
+        <form id="meal-food-proof" hidden>
+          <p class="meal-note" id="meal-food-request"></p>
+          <label class="meal-field">KUFO 交付交易編號<input type="text" id="meal-food-hash" placeholder="0x…" pattern="0x[0-9a-fA-F]{64}" minlength="66" maxlength="66" required spellcheck="false" autocapitalize="none" autocomplete="off"></label>
+          <button class="meal-refresh" type="submit">唯讀核對 KUFO 交付</button>
+        </form>
         <p class="meal-error" id="meal-error" role="alert" hidden></p>
         <div class="meal-actions">
           <button class="meal-primary" type="button" id="meal-action" hidden>點一份便當</button>
@@ -159,7 +174,7 @@ const el = id => document.getElementById(id);
 const primary = el('meal-action');
 const refresh = el('meal-refresh');
 const phases = {
-  PAID: '已成立餐單，等待餐廳備餐。',
+  PAID: '餐費已核實，等待餐廳備餐。',
   READY: '便當已備好，等待外送員取餐。',
   PICKED_UP: '外送員已取餐，正在送往點餐玩家。',
   DELIVERED: '便當已送達，等待原點餐玩家簽收。',
@@ -170,6 +185,9 @@ let state = null;
 let busy = false;
 let nextAction = null;
 let freshlyRequestedId = null;
+let selectedItemId = '';
+let selectedOrderId = '';
+let proofOrderId = '';
 
 function isFixture(s) {
   return s?.mode === 'FIXTURE' && s.preview === true;
@@ -192,6 +210,53 @@ function amount(value, s) {
   const display = formatAtomic(value);
   return display === null ? '待核對' : display + (isFixture(s) ? ' 測試 KAIOS' : ' KAIOS');
 }
+function foodAmount(value, s) {
+  const display = formatAtomic(value);
+  return display === null ? '待核對' : display + (isFixture(s) ? ' 測試 KUFO' : ' KUFO') + '（' + display + ' 克）';
+}
+function hasFoodTerms(record) {
+  return typeof record?.itemId === 'string' && !!record.itemId &&
+    typeof record.itemName === 'string' && !!record.itemName &&
+    /^[1-9]\d{0,77}$/.test(record.kufoAmountAtomic ?? '');
+}
+function stockNote(record) {
+  if (deliveredFood(record)) return '這份 KUFO 交付已核實。';
+  const notes = {HELD:'已預留這份 KUFO 庫存。',WAITING_STOCK:'等候餐廳補足 KUFO 庫存。',
+    RELEASED:'這份原庫存已釋放。'};
+  return notes[record?.stockState] ?? '';
+}
+function deliveredFood(order) {
+  const receipt = order?.foodDelivery;
+  return hasFoodTerms(order) && /^0x[0-9a-f]{64}$/i.test(receipt?.hash ?? '') &&
+    receipt.kufoAmountAtomic === order.kufoAmountAtomic;
+}
+function fillSelect(select, items, selectedId, label) {
+  select.replaceChildren(...items.map(item => new Option(label(item),item.id)));
+  select.value = selectedId;
+}
+function renderMenu(s, valid) {
+  const items = valid && Array.isArray(s.menu) ? s.menu.filter(item =>
+    item?.id && item.name && /^[1-9]\d{0,77}$/.test(item.mealPriceAtomic ?? '') &&
+    /^[1-9]\d{0,77}$/.test(item.kufoAmountAtomic ?? '')) : [];
+  const item = items.find(item => item.id === selectedItemId) ?? items[0];
+  selectedItemId = item?.id ?? '';
+  fillSelect(el('meal-menu-items'),items,selectedItemId,entry => entry.name);
+  el('meal-choice').hidden = items.length < 2;
+  el('meal-menu-items').disabled = busy;
+  el('meal-name').textContent = item?.name ?? 'KUFO 餐點';
+  el('meal-price').textContent = amount(item?.mealPriceAtomic,s);
+  el('meal-food').textContent = foodAmount(item?.kufoAmountAtomic,s);
+  el('meal-wage').textContent = valid ? amount(s.courierWageAtomic,s) : '待核對';
+  el('meal-stock').textContent = valid ? '點餐時核對可用量' : '待核對';
+  el('meal-stock-wallet').textContent = valid && s.inventoryWallet ? '本店 KUFO 庫存錢包 ' + s.inventoryWallet : '';
+  return item;
+}
+function orderPhase(order) {
+  if (!hasFoodTerms(order)) return '歷史餐單 · ' + (phases[order.state] ?? '進度待查') + ' 舊紀錄缺少 KUFO 交付規格。';
+  if (order.state === 'DELIVERED' && !deliveredFood(order)) return '外送已到站，尚待核對 KUFO 交付回執。';
+  if (order.state === 'CONFIRMED' && !deliveredFood(order)) return '已登記簽收，KUFO 交付回執待核。';
+  return phases[order.state] ?? '訂單仍待核對。';
+}
 function setAction(label, fn) {
   nextAction = fn;
   primary.textContent = label;
@@ -211,7 +276,7 @@ async function reviewOriginal(path, intentId, viewerWallet) {
   const result = await request(path,path === '/resume' ? {intentId} : {});
   const original = result.intent;
   if (isMainnet(result) && result.configured && original?.state === 'OPEN' &&
-      original.id === intentId && !original.hash && sameWallet(viewerWallet,result.viewerWallet) &&
+      original.id === intentId && hasFoodTerms(original) && original.stockState === 'HELD' && original.transaction && !original.hash && sameWallet(viewerWallet,result.viewerWallet) &&
       sameWallet(original.payer,viewerWallet)) {
     freshlyRequestedId = intentId;
   }
@@ -228,10 +293,20 @@ function showHistory(s) {
   list.replaceChildren();
   for (const order of s?.orders ?? []) {
     const row = document.createElement('li');
-    row.textContent = phases[order.state] ?? '等待核對訂單狀態。';
+    row.textContent = orderPhase(order);
     const receipt = document.createElement('small');
     receipt.textContent = '餐單 ' + order.id + ' · 餐費 ' + amount(order.mealPriceAtomic,s);
     row.append(receipt);
+    if (hasFoodTerms(order)) {
+      const item = document.createElement('small');
+      item.textContent = order.itemName + ' · 應交 ' + foodAmount(order.kufoAmountAtomic,s);
+      row.append(item);
+      const food = document.createElement('small');
+      food.textContent = deliveredFood(order)
+        ? '已核實交付 ' + foodAmount(order.foodDelivery.kufoAmountAtomic,s) + ' · ' + order.foodDelivery.hash
+        : 'KUFO 交付回執待核。';
+      row.append(food);
+    }
     if (isMainnet(s) && order.wagePayer) {
       const payer = document.createElement('small');
       payer.textContent = '本筆工錢 ' + amount(order.courierWageAtomic,s) + ' · 承擔方 ' + order.wagePayer;
@@ -252,18 +327,34 @@ function showHistory(s) {
   el('meal-receipts').hidden = !list.childElementCount;
 }
 function eligibleStep(s, order) {
-  if (order.state === 'DELIVERED' && s.role === 'CUSTOMER' && sameWallet(order.payer,s.viewerWallet))
+  if (!hasFoodTerms(order)) return null;
+  if (order.state === 'DELIVERED' && deliveredFood(order) && s.role === 'CUSTOMER' && sameWallet(order.payer,s.viewerWallet))
     return {label:'確認收到便當',path:'/advance',body:{orderId:order.id,action:'confirm'}};
   if (isFixture(s) && s.role === 'CUSTOMER' && sameWallet(order.payer,s.viewerWallet) && fixtureSteps[order.state])
     return {label:fixtureSteps[order.state],path:'/fixture-step',body:{orderId:order.id,expectedState:order.state}};
   if (!isMainnet(s) || sameWallet(order.payer,s.viewerWallet)) return null;
   if (s.role === 'KITCHEN' && order.state === 'PAID')
     return {label:'完成備餐',path:'/advance',body:{orderId:order.id,action:'prepare'}};
+  if (s.role === 'KITCHEN' && !order.foodRequest && !deliveredFood(order) &&
+      ['READY','PICKED_UP','DELIVERED'].includes(order.state))
+    return {label:'重新核對備餐請求',path:'/advance',body:{orderId:order.id,action:'prepare'}};
   if (s.role === 'COURIER' && order.state === 'READY')
     return {label:'取餐',path:'/advance',body:{orderId:order.id,action:'pickup'}};
   if (s.role === 'COURIER' && order.state === 'PICKED_UP' && sameWallet(order.courier,s.viewerWallet))
     return {label:'回報送達',path:'/advance',body:{orderId:order.id,action:'deliver'}};
   return null;
+}
+function showFoodRequest(s, order) {
+  const form = el('meal-food-proof');
+  const req = order.foodRequest;
+  if (!isMainnet(s) || !hasFoodTerms(order) || deliveredFood(order) || !req?.transaction ||
+      !(s.role === 'KITCHEN' || sameWallet(order.payer,s.viewerWallet))) return;
+  if (proofOrderId !== order.id) el('meal-food-hash').value = '';
+  proofOrderId = order.id;
+  el('meal-food-request').textContent = '本單由庫存錢包 ' + order.inventoryWallet + ' 交付 ' +
+    foodAmount(order.kufoAmountAtomic,s) + ' 至 ' + order.payer + '。KUFO 合約 ' +
+    order.kufoToken + '，原請求 nonce ' + req.nonce + '。填入這筆 KUFO 交付交易的編號。';
+  form.hidden = false;
 }
 function render() {
   const s = state;
@@ -275,14 +366,17 @@ function render() {
   el('meal-recovery').replaceChildren();
   refresh.disabled = busy;
   el('meal-review').hidden = true;
+  el('meal-food-proof').hidden = true;
+  el('meal-orders-label').hidden = true;
   showHistory(s);
   const valid = s?.configured === true && (isFixture(s) || isMainnet(s)) && !!s.viewerWallet &&
-    formatAtomic(s.mealPriceAtomic) !== null && formatAtomic(s.courierWageAtomic) !== null;
-  el('meal-price').textContent = valid ? amount(s.mealPriceAtomic,s) : '待核對';
-  el('meal-wage').textContent = valid ? amount(s.courierWageAtomic,s) : '待核對';
+    formatAtomic(s.courierWageAtomic) !== null;
+  const item = renderMenu(s,valid);
   if (!valid) {
     terms.textContent = '餐廳尚未開放點餐。';
-    progress.textContent = '等待餐廳服務與玩家帳戶核對。';
+    progress.textContent = s?.intent?.id
+      ? '保留原付款意向 ' + s.intent.id + (s.intent.hash ? ' · ' + s.intent.hash : '') + '。等待餐廳設定恢復後查核。'
+      : (s?.orders?.length ? '原訂單仍可在下方查看。等待餐廳設定恢復。' : '等待餐廳服務與玩家帳戶核對。');
     return;
   }
   terms.textContent = isFixture(s)
@@ -295,10 +389,23 @@ function render() {
       s.lastPayment?.intentId !== cancelledId)) recoveryAction('找回原付款',restore);
   const active = s.orders.filter(order => order.state !== 'CONFIRMED');
   if (active.length) {
-    const order = active.find(o => eligibleStep(s,o)) ?? active[0];
-    progress.textContent = phases[order.state] ?? '訂單仍待核對。';
+    const order = active.find(o => o.id === selectedOrderId) ?? active.find(o => eligibleStep(s,o)) ?? active[0];
+    selectedOrderId = order.id;
+    fillSelect(el('meal-orders'),active,order.id,o => (o.itemName ?? '歷史餐單') + ' · ' + o.id);
+    el('meal-orders-label').hidden = active.length < 2;
+    progress.textContent = orderPhase(order);
+    if (hasFoodTerms(order)) {
+      progress.textContent += ' ' + order.itemName + ' · ' + foodAmount(order.kufoAmountAtomic,s) + '。';
+      if (stockNote(order)) progress.textContent += ' ' + stockNote(order);
+      if (!deliveredFood(order) && order.state !== 'DELIVERED') progress.textContent += ' KUFO 交付待核。';
+      if (s.reason === 'FOOD_FAILED') progress.textContent += ' 原交付交易未通過，等待餐廳重新核對。';
+      if (s.reason === 'FOOD_PENDING') progress.textContent += ' 原交付交易的回執尚未出現，稍後可用同一編號再查。';
+      if (s.reason === 'FOOD_NOT_FINAL') progress.textContent += ' 已找到原交付交易，等候區塊確認。';
+    }
+    showFoodRequest(s,order);
     const step = eligibleStep(s,order);
-    if (!isMainnet(s) || s.role !== 'CUSTOMER' || s.intent?.state !== 'OPEN') {
+    if ((hasFoodTerms(order) || s.role !== 'CUSTOMER') &&
+        (!isMainnet(s) || s.role !== 'CUSTOMER' || s.intent?.state !== 'OPEN')) {
       if (step) setAction(step.label, () => request(step.path,step.body));
       return;
     }
@@ -314,25 +421,31 @@ function render() {
       progress.textContent = '待付款意向與本人帳戶不符，請更新進度。';
       return;
     }
-    if (isFixture(s)) {
-      progress.textContent = '已建立點餐意向。確認演練餐費回執後，餐廳才會收到餐單。';
+    const hasQuote = hasFoodTerms(intent) && formatAtomic(intent.mealPriceAtomic) !== null;
+    if (isFixture(s) && hasQuote) {
+      progress.textContent = '已選 ' + intent.itemName + '，餐費 ' + amount(intent.mealPriceAtomic,s) +
+        '，可得 ' + foodAmount(intent.kufoAmountAtomic,s) + '。' + stockNote(intent) + '確認演練餐費回執後成立餐單。';
       setAction('模擬付款', () => request('/fixture-payment',{}));
       return;
     }
-    el('meal-review').hidden = false;
+    el('meal-review').hidden = !isMainnet(s);
     el('meal-payer').textContent = intent.payer;
     el('meal-token').textContent = s.token;
     el('meal-recipient').textContent = s.recipient;
-    el('meal-payment-price').textContent = amount(s.mealPriceAtomic,s);
+    el('meal-payment-price').textContent = amount(intent.mealPriceAtomic,s);
+    el('meal-payment-food').textContent = hasQuote
+      ? intent.itemName + ' · ' + foodAmount(intent.kufoAmountAtomic,s)
+      : '歷史意向，原紀錄缺少 KUFO 交付量。';
     el('meal-payment-wage-payer').textContent = intent.wagePayer || s.wagePayer || '待核對';
-    const canOpenWallet = freshlyRequestedId === intent.id && !intent.hash && window.ethereum?.request;
+    const canOpenWallet = hasQuote && isMainnet(s) && intent.stockState === 'HELD' && intent.transaction && freshlyRequestedId === intent.id &&
+      !intent.hash && window.ethereum?.request;
     if (canOpenWallet) {
-      progress.textContent = '請核對本筆餐費，再由本人錢包確認。';
+      progress.textContent = stockNote(intent) + '請核對本筆餐費，再由本人錢包確認。';
       setAction('確認本筆並開啟錢包', () => pay(s));
     } else {
       progress.textContent = '原付款意向仍在。請查核原回執，再確認餐單進度。';
       setAction('查核原付款', () => request('/verify',intent.hash ? {hash:intent.hash} : {}));
-      if (!intent.hash && window.ethereum?.request)
+      if (hasQuote && isMainnet(s) && intent.stockState === 'HELD' && intent.transaction && !intent.hash && window.ethereum?.request)
         recoveryAction('重看原付款預覽', () => reviewOriginal('/verify',intent.id,s.viewerWallet));
     }
     if (!intent.hash) recoveryAction('取消待付款意向', async () => {
@@ -353,9 +466,9 @@ function render() {
     }
   } else if (s.orders.length) {
     const last = s.orders[0];
-    progress.textContent = last.wageAccrued
-      ? '餐點已簽收。外送員應收 ' + amount(last.courierWageAtomic,s) + '。'
-      : '餐點已簽收，工錢紀錄待核對。';
+    progress.textContent = orderPhase(last) + (last.wageAccrued
+      ? ' 外送員應收 ' + amount(last.courierWageAtomic,s) + '。'
+      : (last.state === 'CONFIRMED' ? ' 工錢紀錄待核對。' : ''));
   } else {
     progress.textContent = '尚未點餐。';
   }
@@ -363,8 +476,13 @@ function render() {
     progress.textContent += ' 請在已綁定的 BSC 錢包瀏覽器開啟以點餐。';
     return;
   }
-  setAction(s.orders.length ? '再點一份便當' : '點一份便當', async () => {
-    const result = await request('/intents',{});
+  if (!item) {
+    progress.textContent += ' 等候餐廳提供餐點、價格與 KUFO 交付量。';
+    return;
+  }
+  const shortName = item.name.endsWith('便當') ? '便當' : item.name;
+  setAction((s.orders.length ? '再點一份' : '點一份') + shortName, async () => {
+    const result = await request('/intents',{itemId:item.id});
     freshlyRequestedId = result.intent?.state === 'OPEN' ? result.intent.id : null;
     return result;
   });
@@ -392,12 +510,29 @@ async function request(path = '', body) {
   } finally { clearTimeout(timeout); }
 }
 async function pay(s) {
-  const {payRestaurantIntent} = await import('../../../KAIOS/backend/web/restaurant-wallet.mjs');
   freshlyRequestedId = null;
+  const reviewed = await request('/review',{intentId:s.intent.id});
+  const previous = s.intent;
+  const current = reviewed.intent;
+  const sameQuote = isMainnet(reviewed) && reviewed.configured && hasFoodTerms(current) &&
+    current.state === 'OPEN' && current.stockState === 'HELD' && !current.hash &&
+    sameWallet(reviewed.viewerWallet,s.viewerWallet) && sameWallet(current.payer,reviewed.viewerWallet) &&
+    sameWallet(reviewed.token,s.token) && sameWallet(reviewed.recipient,s.recipient) &&
+    sameWallet(current.recipient,reviewed.recipient) && sameWallet(current.inventoryWallet,reviewed.inventoryWallet) &&
+    sameWallet(current.kufoToken,reviewed.kufoToken) &&
+    ['payer','recipient','inventoryWallet','kufoToken','wagePayer'].every(key => sameWallet(current[key],previous[key])) &&
+    ['id','itemId','itemName','mealPriceAtomic','kufoAmountAtomic','courierWageAtomic','nonce','fromBlock']
+      .every(key => current[key] === previous[key]) && current.transaction && previous.transaction &&
+    ['from','to','data','nonce','value','chainId'].every(key => current.transaction[key] === previous.transaction[key]);
+  if (!sameQuote) {
+    issue('原付款意向、餐點或庫存已變動。請核對目前的餐單與付款預覽。');
+    return reviewed;
+  }
+  const {payRestaurantIntent} = await import('../../../KAIOS/backend/web/restaurant-wallet.mjs');
   let result = null;
   try {
     await payRestaurantIntent({
-      provider:window.ethereum,status:s,onWalletResult:async hash => { result = await request('/verify',{hash}); return result; }
+      provider:window.ethereum,status:reviewed,onWalletResult:async hash => { result = await request('/verify',{hash}); return result; }
     });
   } catch (error) {
     if (error?.code === 4001) freshlyRequestedId = s.intent.id;
@@ -428,13 +563,30 @@ async function run(action) {
     state = null;
     try { if (action !== readProgress) state = await request(); } catch { /* Keep the action disabled until a fresh read. */ }
     const expected = ['RESTAURANT_UNAVAILABLE','RESTAURANT_NOT_CONFIGURED','VERIFIED_BSC56_WALLET_REQUIRED','LIFE_ENROLLMENT_REQUIRED'];
-    if (!expected.includes(code)) issue('這次操作尚未確認。可更新進度核對原餐單。');
+    const notice = {
+      INSUFFICIENT_KUFO_STOCK:'餐廳可用 KUFO 不足，請等候補庫。',
+      KUFO_BALANCE_UNVERIFIED:'店家 KUFO 餘額尚未核實，請稍後更新進度。',
+      KUFO_STOCK_CHANGED:'店家庫存剛有變動，請更新後核對。',
+      FOOD_DETAILS_MISMATCH:'這筆交易與本餐單的 KUFO 交付請求不符，請核對原交易編號。',
+      FOOD_TRANSFER_EVENT_MISMATCH:'回執中的 KUFO 移轉與本餐單不符，請核對交付數量和收件人。',
+      FOOD_RECEIPT_ALREADY_USED:'該筆 KUFO 回執已有交付紀錄，請核對原餐單。'
+    };
+    if (!expected.includes(code)) issue(notice[code] ?? '這次操作尚未確認。可更新進度核對原餐單。');
   } finally {
     busy = false;
     render();
   }
 }
 primary.addEventListener('click',() => run(nextAction));
+el('meal-menu-items').addEventListener('change',event => { selectedItemId = event.target.value; render(); });
+el('meal-orders').addEventListener('change',event => { selectedOrderId = event.target.value; render(); });
+el('meal-food-proof').addEventListener('submit',event => {
+  event.preventDefault();
+  const orderId = proofOrderId;
+  const hash = el('meal-food-hash').value.trim();
+  if (!event.currentTarget.hidden && orderId && /^0x[0-9a-f]{64}$/i.test(hash))
+    run(() => request('/food-receipt',{orderId,hash}));
+});
 refresh.addEventListener('click',() => run(readProgress));
 window.addEventListener('pageshow',event => { if (event.persisted) run(readProgress); });
 run(readProgress);
