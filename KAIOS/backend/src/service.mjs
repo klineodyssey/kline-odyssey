@@ -28,6 +28,7 @@ export function createBackend({
   signatureVerifier,
   emailProvider,
   enrollmentAuthority,
+  restaurant,
   config,
   now = Date.now,
   logger = () => {},
@@ -394,6 +395,37 @@ export function createBackend({
         throw error;
       }
       return json(result, status);
+    }
+    if (path === "/restaurant" || path.startsWith("/restaurant/")) {
+      requireThat(restaurant, "RESTAURANT_NOT_CONFIGURED", 503);
+      const bindings = await db.all(
+        "SELECT wallet_address FROM wallet_bindings WHERE player_id=? AND chain_id=56",
+        [p],
+      );
+      const requested = request.headers.get("x-restaurant-wallet")?.toLowerCase();
+      const wallet = requested ?? (bindings.length === 1 ? bindings[0].wallet_address : null);
+      requireThat(wallet && bindings.some((b) => b.wallet_address === wallet),
+        "VERIFIED_BSC56_WALLET_REQUIRED", 403);
+      const actor = { wallet, playerId: p };
+      if (path === "/restaurant" && method === "GET") return json(await restaurant.status(actor));
+      if (method === "POST" && path === "/restaurant/intents") {
+        fields(body, []);
+        return json(await restaurant.intent(actor, key));
+      }
+      if (method === "POST" && path === "/restaurant/verify") {
+        fields(body, ["hash"]);
+        return json(await restaurant.verify(actor, body.hash));
+      }
+      if (method === "POST" && (path === "/restaurant/cancel" || path === "/restaurant/resume")) {
+        fields(body, ["intentId"]);
+        const methodName = path.endsWith("/cancel") ? "cancel" : "resume";
+        return json(await restaurant[methodName](actor, body.intentId));
+      }
+      if (method === "POST" && path === "/restaurant/advance") {
+        fields(body, ["orderId", "action"]);
+        return json(await restaurant.advance(actor, body.orderId, body.action));
+      }
+      throw new Problem("NOT_FOUND", 404);
     }
     if (path === "/auth/verify" && method === "POST") {
       fields(body, [

@@ -1047,3 +1047,15 @@ in the established review-2026-11-08folder and r0-cockpit-acceptance-2026-11-29.
 Next: fresh exact-head CI and ordinary website readback; separately resolve the
 actual 聚寶盆/KSHIP payment interface. Do not present the demo as a paid Mainnet
 flight or ask Human to perform routine QA of an unfinished payment integration.
+
+
+## K20888 火焰山餐廳候選
+
+`K線西遊記/temples/20888/index.html` retains the Risk Arena and adds one bento shop. The customer reviews the meal price and the merchant before opening their own wallet. A verified payment creates one order. The customer’s delivery confirmation records the courier payable once.
+
+- `KAIOS/backend/deploy/0003_restaurant.sql` — Creates the payment-intent, order and courier-payable tables and their unique keys.
+- `KAIOS/backend/src/restaurant.mjs` — Verifies finalized BSC 56 KAIOS transfers and advances deliveries through customer confirmation.
+- `KAIOS/backend/web/restaurant-wallet.mjs` — Presents one reviewed token transfer to the player’s connected wallet.
+- `KAIOS/backend/test/restaurant.test.mjs` — Exercises authenticated wallet bindings, receipt matching, recovery and one-time wage accrual using SQLite.
+- `KAIOS/backend/test/restaurant-preview.mjs` — Supplies deterministic payment and delivery actors for isolated engineering tests.
+- `KAIOS/backend/test/restaurant-mobile.mjs` — Builds the self-contained touchscreen preview with the same order engine and a local SQLite ledger.

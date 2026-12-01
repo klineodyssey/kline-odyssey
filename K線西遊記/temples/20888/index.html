@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>20888 火焰山｜Risk Arena V0.2</title>
+<title>20888 火焰山｜火焰山餐廳與風險場</title>
 <link rel="stylesheet" href="../../modules/kgen-game-core.css">
 <style>
 .hero{background:linear-gradient(180deg,rgba(255,69,0,.2),#0a0505);border:1px solid rgba(255,69,0,.5);border-radius:20px;padding:20px;margin-bottom:16px}
@@ -11,6 +11,41 @@
 .flame-particle{position:absolute;bottom:0;width:8px;height:20px;background:orange;border-radius:50% 50% 0 0;animation:kgen-flame .8s infinite alternate}
 .burn-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:950;color:#ff4500;opacity:0;transition:opacity .3s}
 .burn-overlay.active{opacity:1;background:rgba(255,69,0,.3)}
+.meal-shop{--ember:#ffb581;--ink:#fff3e6;--sub:#decebd;--rule:#644838;color:var(--ink);background:#211911;border:1px solid var(--rule);border-radius:20px;overflow:hidden;margin:10px 0 20px;font-size:1rem}
+.meal-shop [hidden]{display:none}
+.meal-sign{padding:18px clamp(16px,4vw,28px);display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--rule)}
+.meal-sign h1{font-size:clamp(1.25rem,3vw,1.65rem);margin:0;line-height:1.3}
+.meal-sign a{color:var(--ember);font-size:.9rem;text-decoration:underline;text-underline-offset:4px;padding:9px 0}
+.meal-menu,.meal-desk{padding:clamp(18px,4vw,28px)}
+.meal-menu{background:linear-gradient(130deg,#42271a,#2a2118 80%)}
+.meal-dish{display:flex;align-items:center;gap:clamp(12px,3vw,24px);margin-bottom:20px}
+.meal-dish-icon{flex-shrink:0;display:grid;place-items:center;width:clamp(70px,15vw,100px);aspect-ratio:1;border-radius:24%;background:radial-gradient(ellipse at 42% 32%,#ffe7b8,#e3ab76);font-size:clamp(44px,8vw,65px);line-height:1;transform:rotate(-3deg)}
+.meal-dish h2{margin:0 0 5px;font-size:clamp(1.5rem,5vw,2.2rem);line-height:1.2}
+.meal-dish p,.meal-note,.meal-progress{margin:0;color:var(--sub);line-height:1.6}
+.meal-prices{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;border-top:1px solid var(--rule);padding-top:14px}
+.meal-prices dt{font-size:.9rem;color:var(--sub)}
+.meal-prices dd{margin:5px 0 0;color:var(--ink);font-weight:700;line-height:1.4;overflow-wrap:anywhere}
+.meal-desk{border-top:1px solid var(--rule)}
+.meal-desk h2{margin:0 0 4px;font-size:1.15rem}
+.meal-note{font-size:.9rem;margin-top:8px}
+.meal-error{color:#ffcdad;overflow-wrap:anywhere;line-height:1.5;margin:10px 0}
+.meal-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.meal-shop button{font:inherit;font-weight:700;min-height:46px;border:1px solid var(--rule);border-radius:12px;padding:10px 16px;cursor:pointer}
+.meal-primary{background:#ffba83;color:#291b0f;flex:1 1 9rem}
+.meal-refresh{background:#2b221c;color:var(--sub)}
+.meal-shop button:disabled{cursor:default;opacity:.58}
+.meal-shop :focus-visible{outline:3px solid #fff4bb;outline-offset:3px}
+.meal-receipts{border-top:1px solid var(--rule);margin-top:18px;padding-top:4px;color:var(--sub);font-size:.92rem}
+.meal-receipts summary{padding:12px 0;cursor:pointer;min-height:44px}
+.meal-receipts ol{margin:0;padding:0;list-style:none}
+.meal-receipts li{padding:10px 0;border-top:1px dashed var(--rule);overflow-wrap:anywhere;line-height:1.55}
+.meal-receipts small{display:block;font-size:.83rem;overflow-wrap:anywhere}
+#risk-arena{scroll-margin-top:64px}
+.kgen-hud-nav{min-width:0;max-width:66%;overflow-x:auto}
+.meal-review{border-left:3px solid var(--ember);padding:0 0 0 12px;margin:14px 0}
+.meal-review dt{font-size:.83rem;color:var(--sub);margin-top:8px}
+.meal-review dd{margin:2px 0 0;font-family:var(--kgen-mono),monospace;font-size:.92rem;overflow-wrap:anywhere}
+@media(min-width:700px){.meal-body{display:grid;grid-template-columns:1.08fr 1fr}.meal-desk{border-top:0;border-left:1px solid var(--rule)}}
 </style>
 </head>
 <body>
@@ -21,7 +56,44 @@
   <nav class="kgen-hud-nav" id="hud-nav"></nav>
 </header>
 <main class="kgen-page"><div class="kgen-wrap">
-  <div class="hero kgen-flame">
+  <section class="meal-shop" aria-labelledby="meal-shop-title">
+    <div class="meal-sign"><h1 id="meal-shop-title">火焰山餐廳</h1><a href="#risk-arena">前往風險場</a></div>
+    <div class="meal-body">
+      <div class="meal-menu">
+        <div class="meal-dish">
+          <span class="meal-dish-icon" aria-hidden="true">🍱</span>
+          <div><h2>火焰山便當</h2><p>一單一份，送到後由點餐玩家簽收。</p></div>
+        </div>
+        <dl class="meal-prices">
+          <div><dt>每份餐費</dt><dd id="meal-price">待核對</dd></div>
+          <div><dt>外送員工錢</dt><dd id="meal-wage">待核對</dd></div>
+        </dl>
+        <p class="meal-note" id="meal-terms">正在讀取餐廳設定。</p>
+      </div>
+      <div class="meal-desk">
+        <h2>我的外送</h2>
+        <p class="meal-progress" id="meal-progress" role="status" aria-live="polite">正在查詢原訂單…</p>
+        <dl class="meal-review" id="meal-review" hidden>
+          <dt>付款網路</dt><dd>BNB Smart Chain · 56</dd>
+          <dt>本人付款帳戶</dt><dd id="meal-payer"></dd>
+          <dt>官方 KAIOS 合約</dt><dd id="meal-token"></dd>
+          <dt>餐廳收款地址</dt><dd id="meal-recipient"></dd>
+          <dt>本筆餐費</dt><dd id="meal-payment-price"></dd>
+          <dt>本筆外送工錢承擔方</dt><dd id="meal-payment-wage-payer"></dd>
+        </dl>
+        <p class="meal-error" id="meal-error" role="alert" hidden></p>
+        <div class="meal-actions">
+          <button class="meal-primary" type="button" id="meal-action" hidden>點一份便當</button>
+          <span id="meal-recovery" style="display:contents"></span>
+          <button class="meal-refresh" type="button" id="meal-refresh">更新進度</button>
+        </div>
+        <details class="meal-receipts" id="meal-receipts" hidden>
+          <summary>我的訂單與收據</summary><ol id="meal-history"></ol>
+        </details>
+      </div>
+    </div>
+  </section>
+  <div class="hero kgen-flame" id="risk-arena">
     <div style="font-size:26px;font-weight:950;color:#ff4500">火焰山風險場</div>
     <div style="color:var(--kgen-muted);font-size:13px;margin-top:4px">爆倉 · 清算 · 燃燒動畫 · 風險教育</div>
     <div class="flame-arena" id="flame-arena">
@@ -81,6 +153,291 @@
   };
   KGEN_Wallet.demoMode=true; status.push('20888 火焰山 V0.2 已啟動');
 })();
+</script>
+<script type="module">
+const el = id => document.getElementById(id);
+const primary = el('meal-action');
+const refresh = el('meal-refresh');
+const phases = {
+  PAID: '已成立餐單，等待餐廳備餐。',
+  READY: '便當已備好，等待外送員取餐。',
+  PICKED_UP: '外送員已取餐，正在送往點餐玩家。',
+  DELIVERED: '便當已送達，等待原點餐玩家簽收。',
+  CONFIRMED: '餐點已簽收。'
+};
+const fixtureSteps = {PAID:'查看備餐', READY:'查看取餐', PICKED_UP:'查看送達'};
+let state = null;
+let busy = false;
+let nextAction = null;
+let freshlyRequestedId = null;
+
+function isFixture(s) {
+  return s?.mode === 'FIXTURE' && s.preview === true;
+}
+function isMainnet(s) {
+  return s?.mode === 'BSC56' && s.preview === false && Number(s.chainId) === 56 &&
+    sameWallet(s.token,'0xd4e67b3a69e41524c424150e6b6e921b01d036db') &&
+    /^0x[0-9a-f]{40}$/i.test(s.recipient) && !/^0x0{40}$/i.test(s.recipient);
+}
+function sameWallet(a, b) {
+  return typeof a === 'string' && typeof b === 'string' && a !== '' && a.toLowerCase() === b.toLowerCase();
+}
+function formatAtomic(value) {
+  if (typeof value !== 'string' || !/^\d{1,78}$/.test(value)) return null;
+  const digits = value.padStart(19, '0');
+  const fraction = digits.slice(-18).replace(/0+$/, '');
+  return BigInt(digits.slice(0, -18)).toString() + (fraction ? '.' + fraction : '');
+}
+function amount(value, s) {
+  const display = formatAtomic(value);
+  return display === null ? '待核對' : display + (isFixture(s) ? ' 測試 KAIOS' : ' KAIOS');
+}
+function setAction(label, fn) {
+  nextAction = fn;
+  primary.textContent = label;
+  primary.hidden = false;
+  primary.disabled = busy;
+}
+function recoveryAction(label, action) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'meal-refresh';
+  button.textContent = label;
+  button.addEventListener('click', () => run(action));
+  el('meal-recovery').append(button);
+}
+async function reviewOriginal(path, intentId, viewerWallet) {
+  freshlyRequestedId = null;
+  const result = await request(path,path === '/resume' ? {intentId} : {});
+  const original = result.intent;
+  if (isMainnet(result) && result.configured && original?.state === 'OPEN' &&
+      original.id === intentId && !original.hash && sameWallet(viewerWallet,result.viewerWallet) &&
+      sameWallet(original.payer,viewerWallet)) {
+    freshlyRequestedId = intentId;
+  }
+  if (result.orders?.some(order => order.id === intentId)) el('meal-receipts').open = true;
+  return result;
+}
+function issue(message) {
+  const error = el('meal-error');
+  error.textContent = message;
+  error.hidden = !message;
+}
+function showHistory(s) {
+  const list = el('meal-history');
+  list.replaceChildren();
+  for (const order of s?.orders ?? []) {
+    const row = document.createElement('li');
+    row.textContent = phases[order.state] ?? '等待核對訂單狀態。';
+    const receipt = document.createElement('small');
+    receipt.textContent = '餐單 ' + order.id + ' · 餐費 ' + amount(order.mealPriceAtomic,s);
+    row.append(receipt);
+    if (isMainnet(s) && order.wagePayer) {
+      const payer = document.createElement('small');
+      payer.textContent = '本筆工錢 ' + amount(order.courierWageAtomic,s) + ' · 承擔方 ' + order.wagePayer;
+      row.append(payer);
+    }
+    if (order.paymentHash) {
+      const hash = document.createElement('small');
+      hash.textContent = (isFixture(s) ? '演練回執 ' : '餐費交易 ') + order.paymentHash;
+      row.append(hash);
+    }
+    if (order.wageAccrued) {
+      const wage = document.createElement('small');
+      wage.textContent = '外送員應收 ' + amount(order.courierWageAtomic,s) + (order.courier ? ' · ' + order.courier : '');
+      row.append(wage);
+    }
+    list.append(row);
+  }
+  el('meal-receipts').hidden = !list.childElementCount;
+}
+function eligibleStep(s, order) {
+  if (order.state === 'DELIVERED' && s.role === 'CUSTOMER' && sameWallet(order.payer,s.viewerWallet))
+    return {label:'確認收到便當',path:'/advance',body:{orderId:order.id,action:'confirm'}};
+  if (isFixture(s) && s.role === 'CUSTOMER' && sameWallet(order.payer,s.viewerWallet) && fixtureSteps[order.state])
+    return {label:fixtureSteps[order.state],path:'/fixture-step',body:{orderId:order.id,expectedState:order.state}};
+  if (!isMainnet(s) || sameWallet(order.payer,s.viewerWallet)) return null;
+  if (s.role === 'KITCHEN' && order.state === 'PAID')
+    return {label:'完成備餐',path:'/advance',body:{orderId:order.id,action:'prepare'}};
+  if (s.role === 'COURIER' && order.state === 'READY')
+    return {label:'取餐',path:'/advance',body:{orderId:order.id,action:'pickup'}};
+  if (s.role === 'COURIER' && order.state === 'PICKED_UP' && sameWallet(order.courier,s.viewerWallet))
+    return {label:'回報送達',path:'/advance',body:{orderId:order.id,action:'deliver'}};
+  return null;
+}
+function render() {
+  const s = state;
+  const progress = el('meal-progress');
+  const terms = el('meal-terms');
+  primary.hidden = true;
+  primary.disabled = true;
+  nextAction = null;
+  el('meal-recovery').replaceChildren();
+  refresh.disabled = busy;
+  el('meal-review').hidden = true;
+  showHistory(s);
+  const valid = s?.configured === true && (isFixture(s) || isMainnet(s)) && !!s.viewerWallet &&
+    formatAtomic(s.mealPriceAtomic) !== null && formatAtomic(s.courierWageAtomic) !== null;
+  el('meal-price').textContent = valid ? amount(s.mealPriceAtomic,s) : '待核對';
+  el('meal-wage').textContent = valid ? amount(s.courierWageAtomic,s) : '待核對';
+  if (!valid) {
+    terms.textContent = '餐廳尚未開放點餐。';
+    progress.textContent = '等待餐廳服務與玩家帳戶核對。';
+    return;
+  }
+  terms.textContent = isFixture(s)
+    ? '隔離試玩。餐廳負擔外送工錢，簽收後記入測試帳本。'
+    : '外送員工錢於簽收後記入應收，付款前可核對本筆承擔方。';
+  const cancelledId = s.cancelledIntent?.id;
+  const canRestore = isMainnet(s) && s.role === 'CUSTOMER' && Boolean(cancelledId);
+  const restore = () => reviewOriginal('/resume',cancelledId,s.viewerWallet);
+  if (canRestore && (s.intent || s.orders.some(order => order.state !== 'CONFIRMED') ||
+      s.lastPayment?.intentId !== cancelledId)) recoveryAction('找回原付款',restore);
+  const active = s.orders.filter(order => order.state !== 'CONFIRMED');
+  if (active.length) {
+    const order = active.find(o => eligibleStep(s,o)) ?? active[0];
+    progress.textContent = phases[order.state] ?? '訂單仍待核對。';
+    const step = eligibleStep(s,order);
+    if (!isMainnet(s) || s.role !== 'CUSTOMER' || s.intent?.state !== 'OPEN') {
+      if (step) setAction(step.label, () => request(step.path,step.body));
+      return;
+    }
+    if (step) recoveryAction(step.label, () => request(step.path,step.body));
+  }
+  if (s.role !== 'CUSTOMER') {
+    progress.textContent = '目前沒有待處理餐單。';
+    return;
+  }
+  const intent = s.intent;
+  if (intent?.state === 'OPEN') {
+    if (!sameWallet(intent.payer,s.viewerWallet)) {
+      progress.textContent = '待付款意向與本人帳戶不符，請更新進度。';
+      return;
+    }
+    if (isFixture(s)) {
+      progress.textContent = '已建立點餐意向。確認演練餐費回執後，餐廳才會收到餐單。';
+      setAction('模擬付款', () => request('/fixture-payment',{}));
+      return;
+    }
+    el('meal-review').hidden = false;
+    el('meal-payer').textContent = intent.payer;
+    el('meal-token').textContent = s.token;
+    el('meal-recipient').textContent = s.recipient;
+    el('meal-payment-price').textContent = amount(s.mealPriceAtomic,s);
+    el('meal-payment-wage-payer').textContent = intent.wagePayer || s.wagePayer || '待核對';
+    const canOpenWallet = freshlyRequestedId === intent.id && !intent.hash && window.ethereum?.request;
+    if (canOpenWallet) {
+      progress.textContent = '請核對本筆餐費，再由本人錢包確認。';
+      setAction('確認本筆並開啟錢包', () => pay(s));
+    } else {
+      progress.textContent = '原付款意向仍在。請查核原回執，再確認餐單進度。';
+      setAction('查核原付款', () => request('/verify',intent.hash ? {hash:intent.hash} : {}));
+      if (!intent.hash && window.ethereum?.request)
+        recoveryAction('重看原付款預覽', () => reviewOriginal('/verify',intent.id,s.viewerWallet));
+    }
+    if (!intent.hash) recoveryAction('取消待付款意向', async () => {
+      freshlyRequestedId = null;
+      return request('/cancel',{intentId:intent.id});
+    });
+    return;
+  }
+  if (s.lastPayment?.state === 'FAILED') {
+    progress.textContent = '上筆付款失敗，沒有成立該筆餐單。';
+  } else if (s.cancelledIntent) {
+    progress.textContent = s.reason === 'CANCELLED_PAYMENT_PENDING'
+      ? '正在等候原付款的鏈上回執。稍後可再找回。'
+      : '原付款意向已取消。可找回同一筆，核對付款或重新預覽。';
+    if (canRestore && s.lastPayment?.intentId === cancelledId) {
+      setAction('找回原付款',restore);
+      return;
+    }
+  } else if (s.orders.length) {
+    const last = s.orders[0];
+    progress.textContent = last.wageAccrued
+      ? '餐點已簽收。外送員應收 ' + amount(last.courierWageAtomic,s) + '。'
+      : '餐點已簽收，工錢紀錄待核對。';
+  } else {
+    progress.textContent = '尚未點餐。';
+  }
+  if (isMainnet(s) && !window.ethereum?.request) {
+    progress.textContent += ' 請在已綁定的 BSC 錢包瀏覽器開啟以點餐。';
+    return;
+  }
+  setAction(s.orders.length ? '再點一份便當' : '點一份便當', async () => {
+    const result = await request('/intents',{});
+    freshlyRequestedId = result.intent?.state === 'OPEN' ? result.intent.id : null;
+    return result;
+  });
+}
+function requestKey() {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(bytes,v => v.toString(16).padStart(2,'0')).join('');
+}
+async function request(path = '', body) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(),15000);
+  try {
+    const response = await fetch('/api/v1/restaurant' + path,{
+      method:body ? 'POST' : 'GET',credentials:'same-origin',cache:'no-store',signal:controller.signal,
+      headers:body ? {'content-type':'application/json','idempotency-key':requestKey()} : undefined,
+      body:body ? JSON.stringify(body) : undefined
+    });
+    if (!response.headers.get('content-type')?.includes('application/json'))
+      throw new Error('RESTAURANT_UNAVAILABLE');
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.code ?? 'RESTAURANT_UNAVAILABLE');
+    if (typeof result.configured !== 'boolean' || (result.configured && !Array.isArray(result.orders)))
+      throw new Error('INVALID_RESTAURANT_STATUS');
+    return result;
+  } finally { clearTimeout(timeout); }
+}
+async function pay(s) {
+  const {payRestaurantIntent} = await import('../../../KAIOS/backend/web/restaurant-wallet.mjs');
+  freshlyRequestedId = null;
+  let result = null;
+  try {
+    await payRestaurantIntent({
+      provider:window.ethereum,status:s,onWalletResult:async hash => { result = await request('/verify',{hash}); return result; }
+    });
+  } catch (error) {
+    if (error?.code === 4001) freshlyRequestedId = s.intent.id;
+    throw error;
+  }
+  return result ?? request();
+}
+async function readProgress() {
+  const s = await request();
+  if (isMainnet(s) && s.configured && s.intent?.state === 'OPEN' &&
+      sameWallet(s.intent.payer,s.viewerWallet) && freshlyRequestedId !== s.intent.id) {
+    try { return await request('/verify',s.intent.hash ? {hash:s.intent.hash} : {}); }
+    catch { issue('原付款尚未核實，稍後可再查核。'); }
+  }
+  return s;
+}
+async function run(action) {
+  if (busy || !action) return;
+  busy = true;
+  primary.disabled = true;
+  refresh.disabled = true;
+  for (const button of el('meal-recovery').children) button.disabled = true;
+  issue('');
+  try {
+    state = await action();
+  } catch (error) {
+    const code = String(error?.message ?? '');
+    state = null;
+    try { if (action !== readProgress) state = await request(); } catch { /* Keep the action disabled until a fresh read. */ }
+    const expected = ['RESTAURANT_UNAVAILABLE','RESTAURANT_NOT_CONFIGURED','VERIFIED_BSC56_WALLET_REQUIRED','LIFE_ENROLLMENT_REQUIRED'];
+    if (!expected.includes(code)) issue('這次操作尚未確認。可更新進度核對原餐單。');
+  } finally {
+    busy = false;
+    render();
+  }
+}
+primary.addEventListener('click',() => run(nextAction));
+refresh.addEventListener('click',() => run(readProgress));
+window.addEventListener('pageshow',event => { if (event.persisted) run(readProgress); });
+run(readProgress);
 </script>
 </body>
 </html>

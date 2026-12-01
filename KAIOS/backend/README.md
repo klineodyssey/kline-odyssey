@@ -32,3 +32,12 @@ Schema 2 preserves legacy local XYZ and adds explicit unresolved Universe XYZ.
 Account login replaces wallet-first Life claims. Passkey/asset assurance is deferred
 and disabled, not simulated as production authentication. Read current security and
 local-development additions before applying old V1 examples.
+
+
+## K20888 restaurant acceptance
+
+The restaurant uses the existing authenticated backend and the original `K線西遊記/temples/20888/index.html`. A confirmed identity and verified BSC 56 wallet supply the player and role. A finalized successful direct transfer of the quoted amount of official KAIOS to the quoted recipient creates an order. The receipt verifier pins the transaction to the original payer, nonce and intent. Signed or possibly submitted payments are read back before any retry. Courier wages accrue once when the original customer confirms delivery.
+
+From the repository root, run `node --test KAIOS/backend/test/restaurant.test.mjs` with Node 24. With backend development dependencies installed, run `node KAIOS/backend/test/restaurant-mobile.mjs <extracted-sql.js-1.13.0> <new-output.html>` for a portable phone preview. The generator checks the exact SHA-256 of the asm.js distribution. The single HTML runs the actual order engine and SQLite against synthetic receipts. Progress is local to the browser profile. The fixture uses a test meal price of 2 and a test courier wage of 0.5. Neither authorizes production pricing.
+
+Production activation requires a reviewed merchant address, meal price and wage in 18-decimal atomic units, wage payer, kitchen and courier wallet assignments, and the approval reference. Bind a trusted private BSC 56 reader that supports finalized blocks and historical nonce queries. The service must allow verified wallet bindings on chain 56. Apply the additive `0003_restaurant.sql` migration to the intended database and rehearse the hosted transaction, restart and replay checks there before opening the shop. The release owner separately confirms activation. No signing key is required on the server.

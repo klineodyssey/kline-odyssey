@@ -1562,3 +1562,15 @@ activation still require the lawful Human holder and canonical chain results.
 12345 既有 `cockpit.html` 的曲速滑桿代表下一單草稿，實際移動改由目前帳本中同市場、同軸且唯一有效的 OPEN 部位之固定 C 提供；尚未成交、已取消、已平倉、爆倉、資料失配或部位無法唯一歸屬時，沿原普通移動速度。改草稿的 C 或方向不會改寫已成交部位，也不會給尚未點火的飛碟增加曲速。方向輸入、既有速度換算與上限、XYZ 範圍、背景停止及重載不補時間沿原實作；不改保證金、槓桿、損益、費用或交易帳本。
 
 本次仍是 12345 本機試玩座標。Human 指定的 18911 飛碟航程需原車輛／操作者、來源與目標位置、供料與燃料前後、速度、時間及抵達事件的可核實證據；目前沒有可沿用的跨世界到站權威介面。開啟 18911 服務網址、連接錢包、五站到點、本機存檔或後端 scene checkpoint 均不等於飛抵 18911；不得自填 XYZ、瞬移、另造到站通行證或繞過 #523 的具體 HOLD。
+
+
+## K20888 火焰山餐廳候選
+
+`K線西遊記/temples/20888/index.html` retains the Risk Arena and adds one bento shop. The customer reviews the meal price and the merchant before opening their own wallet. A verified payment creates one order. The customer’s delivery confirmation records the courier payable once.
+
+- `KAIOS/backend/deploy/0003_restaurant.sql` — Creates the payment-intent, order and courier-payable tables and their unique keys.
+- `KAIOS/backend/src/restaurant.mjs` — Verifies finalized BSC 56 KAIOS transfers and advances deliveries through customer confirmation.
+- `KAIOS/backend/web/restaurant-wallet.mjs` — Presents one reviewed token transfer to the player’s connected wallet.
+- `KAIOS/backend/test/restaurant.test.mjs` — Exercises authenticated wallet bindings, receipt matching, recovery and one-time wage accrual using SQLite.
+- `KAIOS/backend/test/restaurant-preview.mjs` — Supplies deterministic payment and delivery actors for isolated engineering tests.
+- `KAIOS/backend/test/restaurant-mobile.mjs` — Builds the self-contained touchscreen preview with the same order engine and a local SQLite ledger.
