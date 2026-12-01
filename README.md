@@ -1157,8 +1157,8 @@ Where the Market Becomes the Myth.
 
 ## 🔥 Latest Video｜最新發布
 
-▶ 當年在天庭打碎的琉璃燈，沙悟淨一直留著碎片。今夜，終於有人接案了。玩家帶來自己的AI修復助手，她一手握著金色工單，另一手輕抬，三片琉璃旋轉飛回燈上。第九隻眼亮起，沙悟淨望著燈，輕輕點頭。 #K線西遊記  
-👉 https://www.youtube.com/shorts/XLjSWkB4a-4
+▶ 孫悟空發現新大陸｜一棵松樹讓他立國，也讓他被逐出師門！離開方寸山後，駕筋斗雲飛越海峽，帶回海圖與三方代表會談：這片陸地早就在這裡，是俺老孫今天才看見｜K線西遊記・花果山台灣・樂天帝｜架空故事・神話冒險  
+👉 https://www.youtube.com/shorts/VCNvWwBGP0I
 
 （本區由 GitHub Actions 自動更新；首頁 iframe 保持固定世界觀主軸影片）
 <!-- LATEST_VIDEO_END -->
