@@ -1157,8 +1157,8 @@ Where the Market Becomes the Myth.
 
 ## 🔥 Latest Video｜最新發布
 
-▶ 孫悟空發現新大陸｜一棵松樹讓他立國，也讓他被逐出師門！離開方寸山後，駕筋斗雲飛越海峽，帶回海圖與三方代表會談：這片陸地早就在這裡，是俺老孫今天才看見｜K線西遊記・花果山台灣・樂天帝｜架空故事・神話冒險  
-👉 https://www.youtube.com/shorts/VCNvWwBGP0I
+▶ 【K線西遊記｜火焰山餐廳】八戒婚後第一餐！帶著翠蘭前往K20888火焰山，體驗XYZ立體航圖與多空導航。車往上山，交易卻能做空！吃炭火烤蝦、領仙丹，悟空竟只剩蝦殼！#KGEN #KAIOS #多空導航  
+👉 https://www.youtube.com/shorts/iHa89Q40_xE
 
 （本區由 GitHub Actions 自動更新；首頁 iframe 保持固定世界觀主軸影片）
 <!-- LATEST_VIDEO_END -->
