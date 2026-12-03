@@ -1157,8 +1157,8 @@ Where the Market Becomes the Myth.
 
 ## 🔥 Latest Video｜最新發布
 
-▶ 【K線西遊記｜K280萬獸生命公司地球總部開門】從台灣出發，走向KGEN宇宙！遊戲股東席位、報價板、KAIOS需求作業系統，從火焰山第一份便當啟動供需經濟！遊戲概念#KGEN #KAIOS #K280  
-👉 https://www.youtube.com/shorts/ErZBI__vmKY
+▶ 《黃金城》Golden City｜從地球到火星的30秒AI科幻旅程｜K線西遊記  
+👉 https://www.youtube.com/shorts/CFQit9rtlE4
 
 （本區由 GitHub Actions 自動更新；首頁 iframe 保持固定世界觀主軸影片）
 <!-- LATEST_VIDEO_END -->
