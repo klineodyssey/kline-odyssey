@@ -1157,8 +1157,8 @@ Where the Market Becomes the Myth.
 
 ## 🔥 Latest Video｜最新發布
 
-▶ 《黃金城》Golden City｜從地球到火星的30秒AI科幻旅程｜K線西遊記  
-👉 https://www.youtube.com/shorts/CFQit9rtlE4
+▶ K線西遊記｜孫悟空與花果山台灣：一座島嶼，無限宇宙  
+👉 https://www.youtube.com/shorts/GYON4v5Mb2k
 
 （本區由 GitHub Actions 自動更新；首頁 iframe 保持固定世界觀主軸影片）
 <!-- LATEST_VIDEO_END -->
