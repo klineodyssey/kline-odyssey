@@ -1157,8 +1157,8 @@ Where the Market Becomes the Myth.
 
 ## 🔥 Latest Video｜最新發布
 
-▶ 悟空的第一張宇宙工單｜今晚，請讓我媽媽吃到一頓熱飯｜K線西遊記 EP01  
-👉 https://www.youtube.com/shorts/m7hmfSMmtwY
+▶ 這一單，平安送達｜悟空的第一張宇宙工單 EP03 完結篇｜K線西遊記  
+👉 https://www.youtube.com/shorts/quhBIFZ5cPM
 
 （本區由 GitHub Actions 自動更新；首頁 iframe 保持固定世界觀主軸影片）
 <!-- LATEST_VIDEO_END -->
