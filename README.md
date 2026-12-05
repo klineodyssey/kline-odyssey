@@ -1157,8 +1157,8 @@ Where the Market Becomes the Myth.
 
 ## 🔥 Latest Video｜最新發布
 
-▶ K線西遊記｜孫悟空與花果山台灣：一座島嶼，無限宇宙  
-👉 https://www.youtube.com/shorts/GYON4v5Mb2k
+▶ 悟空的第一張宇宙工單｜今晚，請讓我媽媽吃到一頓熱飯｜K線西遊記 EP01  
+👉 https://www.youtube.com/shorts/m7hmfSMmtwY
 
 （本區由 GitHub Actions 自動更新；首頁 iframe 保持固定世界觀主軸影片）
 <!-- LATEST_VIDEO_END -->
