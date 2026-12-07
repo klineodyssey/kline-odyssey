@@ -1157,8 +1157,8 @@ Where the Market Becomes the Myth.
 
 ## 🔥 Latest Video｜最新發布
 
-▶ 這一單，平安送達｜悟空的第一張宇宙工單 EP03 完結篇｜K線西遊記  
-👉 https://www.youtube.com/shorts/quhBIFZ5cPM
+▶ 悟空帶路：斬妖台不是來打怪的  
+👉 https://www.youtube.com/shorts/OZ0iA-30fAk
 
 （本區由 GitHub Actions 自動更新；首頁 iframe 保持固定世界觀主軸影片）
 <!-- LATEST_VIDEO_END -->
