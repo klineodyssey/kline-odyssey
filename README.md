@@ -1157,8 +1157,8 @@ Where the Market Becomes the Myth.
 
 ## 🔥 Latest Video｜最新發布
 
-▶ 悟空帶路：斬妖台不是來打怪的  
-👉 https://www.youtube.com/shorts/OZ0iA-30fAk
+▶ K線西遊記：尋找 KSTAR 火種源｜第一杯水，留給家園  
+👉 https://www.youtube.com/shorts/FL4bFLvARa0
 
 （本區由 GitHub Actions 自動更新；首頁 iframe 保持固定世界觀主軸影片）
 <!-- LATEST_VIDEO_END -->
