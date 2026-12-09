@@ -251,12 +251,12 @@
       "notes": "Public cooperation contact email."
     },
     "logo": {
-      "url": "https://klineodyssey.github.io/kline-odyssey/assets/kgen/kgen-logo-256.png",
+      "url": "https://klineodyssey.github.io/kline-odyssey/logo.png",
       "status": "VERIFIED",
-      "verified_at": "2026-11-04",
-      "verified_by": "Codex",
-      "source": "README.md; canonical kgen32.svg; assets/kgen/kgen-logo-256.png",
-      "notes": "Official KGEN token icon derived from canonical kgen32.svg."
+      "verified_at": "2026-12-09",
+      "verified_by": "知蘭",
+      "source": "logo.png; assets/kgen/kgen-black-gold-earth-32.svg",
+      "notes": "Official KGEN logo: black-and-gold Earth PNG. BscScan 32x32 vector rendition of the same mark: https://raw.githubusercontent.com/klineodyssey/kline-odyssey/main/assets/kgen/kgen-black-gold-earth-32.svg. The yellow K badge is distinct and is used for KAIOS."
     },
     "official": {
       "url": "https://klineodyssey.github.io/kline-odyssey/official/",
