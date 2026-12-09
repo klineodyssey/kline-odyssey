@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 320 320" role="img" aria-labelledby="name">
+<title id="name">KLINE GENESIS — black-and-gold Earth</title>
+<defs>
+<linearGradient id="gold" x1="0" x2="1" y2="1"><stop stop-color="#fff4ab"/><stop offset=".39" stop-color="#ffd25d"/><stop offset=".69" stop-color="#bb741b"/><stop offset="1" stop-color="#ffda69"/></linearGradient>
+<linearGradient id="type" x2="0" y2="1"><stop stop-color="#fff1a0"/><stop offset=".43" stop-color="#ffda62"/><stop offset="1" stop-color="#c58424"/></linearGradient>
+<radialGradient id="earth" cx=".5" cy=".05" r=".8"><stop stop-color="#613814"/><stop offset=".47" stop-color="#251707"/><stop offset="1" stop-color="#090707"/></radialGradient>
+</defs>
+<rect width="320" height="320" rx="29" fill="#09090a"/>
+<circle cx="160" cy="160" r="136" fill="#100c08" stroke="url(#gold)" stroke-width="6"/>
+<circle cx="160" cy="160" r="127" fill="#0b0908" stroke="#77501f" stroke-width="2"/>
+<path d="M66 244Q160 174 254 244a127 127 0 0 1-188 0Z" fill="url(#earth)"/>
+<path d="M66 244q94-70 188 0" fill="none" stroke="#ffd06a" stroke-width="5" stroke-linecap="round"/>
+<path d="M98 240q62-45 124 0m-71-30q-20 18-20 46m38-46q19 18 19 46m-28-47v51" fill="none" stroke="#be8135" stroke-opacity=".74" stroke-width="3.2" stroke-linecap="round"/>
+<path d="M38 213C58 171 185 86 263 75c35-5 48 11 21 43M35 224c-18 29 7 45 52 44 76-2 177-53 207-96" fill="none" stroke="url(#gold)" stroke-width="4" stroke-linecap="round"/>
+<path d="m160 54 5 15 15 5-15 5-5 15-5-15-15-5 15-5z" fill="#ffe8a0"/>
+<g fill="url(#type)" stroke="#0b0806" stroke-width="2" stroke-linejoin="round">
+<path d="M53 112h16v24l20-24h20l-27 31 28 36H89l-20-28v28H53z"/>
+<path d="M169 117l-6 13c-6-3-11-5-17-5-14 0-21 8-21 21 0 14 8 21 22 21 3 0 6 0 10-1v-13h-13v-13h29v36c-9 3-18 5-27 5-24 0-38-13-38-35 0-21 15-36 38-36 8 0 17 2 23 7z"/>
+<path d="M182 112h39v14h-23v12h21v14h-21v13h24v14h-40z"/>
+<path d="M229 112h15l23 40v-40h15v67h-15l-23-40v40h-15z"/>
+</g>
+<g fill="none" stroke="#ffd97a" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-label="GENESIS">
+<path d="M110 189h-6q-4 0-4 4v2q0 4 4 4h6v-4h-3"/>
+<path d="M127 189h-9v10h9m-9-5h7"/>
+<path d="M135 199v-10l9 10v-10"/>
+<path d="M162 189h-9v10h9m-9-5h7"/>
+<path d="M178 189h-6q-3 0-3 2.5t3 2.5h3q3 0 3 2.5t-3 2.5h-6"/>
+<path d="M187 189h7m-3.5 0v10m-3.5 0h7"/>
+<path d="M211 189h-6q-3 0-3 2.5t3 2.5h3q3 0 3 2.5t-3 2.5h-6"/>
+<path d="M78 194h14m127 0h14" stroke-opacity=".72"/>
+</g>
+<path d="m160 225 12 7v14l-12 7-12-7v-14z" fill="#160e07" stroke="#df9c41" stroke-width="2"/>
+<path d="M156 234v10m7-10-7 5 7 5" fill="none" stroke="#ffdb78" stroke-width="2" stroke-linecap="round"/>
+<circle cx="264" cy="210" r="6.5" fill="#ffdc77"/>
+</svg>
