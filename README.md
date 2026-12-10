@@ -1163,6 +1163,11 @@ Where the Market Becomes the Myth.
 （本區由 GitHub Actions 自動更新；首頁 iframe 保持固定世界觀主軸影片）
 <!-- LATEST_VIDEO_END -->
 
+## 🎬 已發布影片
+
+- **《K線西遊記｜火種源墜落地球》**（KSTAR 創世篇）｜[YouTube](https://www.youtube.com/shorts/61fFgblsHWw) · [TikTok](https://www.tiktok.com/@klineodyssey/video/7717583842990673204) · [正式一鍵貼文](docs/videos/kstar-earth-genesis.md)
+
+
 <h2>Core Team</h2>
 
 <div style="margin:12px 0; padding:14px; border:1px solid #111; border-radius:14px; background:#fff;">
