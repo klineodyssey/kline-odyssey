@@ -1157,8 +1157,8 @@ Where the Market Becomes the Myth.
 
 ## 🔥 Latest Video｜最新發布
 
-▶ K線西遊記：尋找 KSTAR 火種源｜第一杯水，留給家園  
-👉 https://www.youtube.com/shorts/FL4bFLvARa0
+▶ K線西遊記｜火種源墜落地球｜KSTAR 創世篇  
+👉 https://www.youtube.com/shorts/61fFgblsHWw
 
 （本區由 GitHub Actions 自動更新；首頁 iframe 保持固定世界觀主軸影片）
 <!-- LATEST_VIDEO_END -->
