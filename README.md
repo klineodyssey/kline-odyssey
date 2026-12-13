@@ -1157,8 +1157,8 @@ Where the Market Becomes the Myth.
 
 ## 🔥 Latest Video｜最新發布
 
-▶ K線西遊記｜火種源墜落地球｜KSTAR 創世篇  
-👉 https://www.youtube.com/shorts/61fFgblsHWw
+▶ 【K線西遊記｜創世一週年：點亮花果山】  
+👉 https://www.youtube.com/shorts/DCLAqHgkt94
 
 （本區由 GitHub Actions 自動更新；首頁 iframe 保持固定世界觀主軸影片）
 <!-- LATEST_VIDEO_END -->
