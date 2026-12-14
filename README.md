@@ -1157,8 +1157,8 @@ Where the Market Becomes the Myth.
 
 ## 🔥 Latest Video｜最新發布
 
-▶ 【K線西遊記｜創世一週年：點亮花果山】  
-👉 https://www.youtube.com/shorts/DCLAqHgkt94
+▶ 【K線西遊記｜AI 到花果山上班的第一天】  
+👉 https://www.youtube.com/shorts/TTxLxNloLd8
 
 （本區由 GitHub Actions 自動更新；首頁 iframe 保持固定世界觀主軸影片）
 <!-- LATEST_VIDEO_END -->
