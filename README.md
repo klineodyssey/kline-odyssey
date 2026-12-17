@@ -1157,8 +1157,8 @@ Where the Market Becomes the Myth.
 
 ## 🔥 Latest Video｜最新發布
 
-▶ 《K線西遊記》廣寒宮月老紅線殿｜一磚一瓦・玩家共創篇 #Shorts  
-👉 https://www.youtube.com/shorts/vpYEk2rVUFI
+▶ 《回程燈》第一集〈磚放殿外〉  
+👉 https://www.youtube.com/shorts/U7Tnrvzi3TE
 
 （本區由 GitHub Actions 自動更新；首頁 iframe 保持固定世界觀主軸影片）
 <!-- LATEST_VIDEO_END -->
