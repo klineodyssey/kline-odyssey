@@ -21,10 +21,13 @@ a:hover,button:hover { color:white; text-decoration:underline; text-underline-of
 header { display:flex; align-items:center; justify-content:space-between; width:100%; font-size:14px; color:var(--gold) }
 header span { display:flex; align-items:center; gap:11px; font-weight:bold; letter-spacing:.11em }
 header span:before { content:""; display:block; width:10px; height:10px; border-radius:0 95% 95%; transform:rotate(45deg); background:var(--gold); box-shadow:0 0 15px #fabe66a6 }
+#sound { padding:0 12px; margin-left:auto; margin-right:12px; font-size:14px }
 header a { padding:0 6px; gap:7px; font-weight:650 }
+@media(max-width:345px) { #sound { margin-right:5px; padding:0 8px } header span { gap:5px; letter-spacing:0 } }
 header svg { width:20px; height:20px }
 .film { width:min(100%,310px); width:min(100%,max(208px,calc((100svh - 309px) * .5625)),378px); position:relative; aspect-ratio:9/16; overflow:hidden; border-radius:10px; box-shadow:0 16px 50px #0006,0 0 0 1px #e1d3a866; isolation:isolate; container-type:inline-size; background:#0d222b }
-.film svg,.poster,#player,iframe { position:absolute; inset:0; width:100%; height:100%; border:0 }
+.film svg,.poster,#player,video { position:absolute; inset:0; width:100%; height:100%; border:0 }
+video { object-fit:contain; display:block; background:#08181e }
 .poster { background:#102f3b; text-align:center; display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:12% 6% 9% }
 .poster h2,.poster span { position:relative; margin:0; color:#fff3d6 }
 .poster h2,h1 { font-family:"Noto Serif CJK TC","Songti TC","PMingLiU",serif; font-weight:700 }
@@ -77,6 +80,7 @@ p { margin:0 }
 <main>
   <header>
     <span>K線西遊記</span>
+    <button type="button" id="sound" hidden>開啟聲音</button>
     <a href="../11520/game-5d.html?world=12682&amp;scene=membrane-r0" title="回到 12682 後，請展開「各樓層完整宇宙地圖」">
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M10 5 3 12l7 7M3 12h18"/></svg>
       回地圖
@@ -135,88 +139,149 @@ p { margin:0 }
 <script>
 (() => {
   const byId = id => document.getElementById(id);
-  const playerBox = byId('player'), skip = byId('skip'), replay = byId('replay'), status = byId('status');
-  const film = new URL(byId('watch').href).pathname.split('/').pop();
-  const fail = '預告暫時載不到，可重試或選其他平台。';
-  let player, timer, pendingScript, serial = 0;
+  const playerBox = byId('player'), sound = byId('sound'), status = byId('status');
+  const skip = byId('skip'), replay = byId('replay');
+  const partSize = 9021948;
+  const parts = ['001','002','003'];
+  const expected = 'fc12f2359152db572d8f3caccb209152a097bfe89fc55e24878d6f0fb5dcb3a1';
+  let player, timer, download, movieURL;
+
+  // The three files are exact byte ranges of the approved MP4.
+  // Use only the complete, verified source for this page and its replays.
+  async function loadMovie(signal) {
+    const bytes = new Uint8Array(partSize * parts.length);
+    let received = 0, lastPercent = -1;
+    await Promise.all(parts.map(async (suffix, index) => {
+      const response = await fetch('K4168_FirstDrop_v1.mp4.' + suffix, {signal});
+      if (!response.ok) throw new Error('Missing part');
+      let used = 0;
+      function append(chunk) {
+        if (signal.aborted || used + chunk.length > partSize) throw new Error('Invalid part');
+        bytes.set(chunk, index * partSize + used);
+        used += chunk.length;
+        received += chunk.length;
+        const percent = Math.floor(received * 100 / bytes.length);
+        if (percent !== lastPercent && (percent % 5 === 0 || percent > lastPercent + 5)) {
+          lastPercent = percent;
+          status.textContent = '正在載入預告 · ' + percent + '%';
+        }
+        clearTimeout(timer);
+        timer = setTimeout(() => finish('網路回應較慢，請重試或選其他平台。','重試播放'),45000);
+      }
+      if (response.body?.getReader) {
+        const reader = response.body.getReader();
+        while (true) {
+          const {done, value} = await reader.read();
+          if (done) break;
+          append(value);
+        }
+      } else append(new Uint8Array(await response.arrayBuffer()));
+      if (used !== partSize) throw new Error('Incomplete part');
+    }));
+    if (signal.aborted) return;
+    status.textContent = '正在確認影片完整性…';
+    const digest = await crypto.subtle.digest('SHA-256',bytes);
+    const hash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2,'0')).join('');
+    if (hash !== expected || received !== bytes.length) throw new Error('Invalid source');
+    if (!signal.aborted) movieURL = URL.createObjectURL(new Blob([bytes],{type:'video/mp4'}));
+  }
 
   function finish(message, label = '重播預告') {
-    ++serial;
     clearTimeout(timer);
-    if (pendingScript) pendingScript.remove();
-    pendingScript = null;
-    const focus = playerBox.contains(document.activeElement) || document.activeElement === skip;
-    try { player?.destroy(); } catch {}
-    player = null;
-    playerBox.replaceChildren();
-    skip.hidden = true;
+    download?.abort();
+    download = null;
+    sound.onclick = null;
+    const focus = playerBox.contains(document.activeElement) ||
+      document.activeElement === skip || document.activeElement === sound;
+    if (player) {
+      const previous = player;
+      player = null;
+      previous.pause();
+      previous.removeAttribute('src');
+      previous.load();
+      previous.remove();
+    }
+    skip.hidden = sound.hidden = true;
     replay.textContent = label;
     replay.hidden = false;
     status.textContent = message;
     if (focus) replay.focus({ preventScroll:true });
   }
 
-  function start(automatic) {
-    const run = ++serial;
-    const current = () => run === serial;
-    const failed = () => { if (current()) finish(fail,'重試播放'); };
-    const blocked = () => {
-      if (!current()) return;
-      clearTimeout(timer);
-      if (automatic) finish('請點選播放，或選其他平台。','播放預告');
-      else status.textContent = '請輕觸影片播放，或選其他平台。';
-    };
+  async function start(automatic) {
     const moveFocus = document.activeElement === replay;
     replay.hidden = true;
     skip.hidden = false;
     if (moveFocus) skip.focus({ preventScroll:true });
-    status.textContent = '正在載入《奈何橋的第一滴》…';
-    timer = setTimeout(failed, 12000);
-
-    function mount() {
-      if (!current()) return;
-      const holder = document.createElement('div');
-      playerBox.replaceChildren(holder);
+    if (!movieURL) {
+      status.textContent = '正在載入《奈何橋的第一滴》 · 約 27 MB';
+      const controller = new AbortController();
+      download = controller;
+      timer = setTimeout(() => finish('網路回應較慢，請重試或選其他平台。','重試播放'),45000);
       try {
-        player = new YT.Player(holder, {
-          width:'100%',height:'100%',videoId:film,
-          playerVars:{ playsinline:1, rel:0, origin:location.origin, hl:'zh-TW' },
-          events:{
-            onReady({target}) {
-              if (!current()) return;
-              target.getIframe().title = '奈何橋的第一滴｜43 秒預告';
-              target.mute();
-              clearTimeout(timer);
-              timer = setTimeout(blocked,10000);
-              target.playVideo();
-            },
-            onStateChange({data}) {
-              if (!current()) return;
-              if (data === 0) finish('預告播放完畢。');
-              if (data === 1 || data === 2) {
-                clearTimeout(timer);
-                status.textContent = data === 1 ? '《奈何橋的第一滴》 · 43 秒' : '預告已暫停';
-              }
-            },
-            onAutoplayBlocked:blocked,
-            onError:failed
-          }
-        });
-      } catch { failed(); }
+        await loadMovie(controller.signal);
+      } catch {
+        if (download === controller) finish('預告暫時載不到，可重試或選其他平台。','重試播放');
+        return;
+      }
+      if (download !== controller || !movieURL) return;
+      clearTimeout(timer);
+      download = null;
     }
-
-    if (window.YT?.Player) { mount(); return; }
-    window.onYouTubeIframeAPIReady = mount;
-    pendingScript = document.createElement('script');
-    pendingScript.src = 'https://www.youtube.com/iframe_api';
-    pendingScript.onerror = failed;
-    document.head.append(pendingScript);
+    const film = document.createElement('video');
+    player = film;
+    const failed = () => {
+      if (player === film) finish('預告暫時載不到，可重試或選其他平台。','重試播放');
+    };
+    const wait = () => {
+      if (player !== film) return;
+      clearTimeout(timer);
+      status.textContent = '正在載入《奈何橋的第一滴》…';
+      timer = setTimeout(failed,12000);
+    };
+    const updateSound = () => {
+      if (player === film) sound.textContent = film.muted ? '開啟聲音' : '靜音';
+    };
+    sound.hidden = false;
+    film.setAttribute('aria-label','奈何橋的第一滴｜43 秒預告');
+    film.controls = true;
+    film.playsInline = true;
+    film.defaultMuted = film.muted = automatic;
+    updateSound();
+    film.onvolumechange = updateSound;
+    film.onwaiting = wait;
+    film.onplaying = () => {
+      if (player !== film) return;
+      clearTimeout(timer);
+      status.textContent = '《奈何橋的第一滴》 · 43 秒';
+    };
+    film.onpause = () => {
+      if (player !== film || film.ended || film.error) return;
+      clearTimeout(timer);
+      status.textContent = '預告已暫停';
+    };
+    film.onended = () => { if (player === film) finish('預告播放完畢。'); };
+    film.onerror = failed;
+    sound.onclick = () => { film.muted = !film.muted; };
+    playerBox.append(film);
+    wait();
+    film.src = movieURL;
+    film.play().catch(error => {
+      if (player !== film) return;
+      if (error.name === 'NotAllowedError') {
+        finish('請點選播放，或選其他平台。','播放預告');
+      } else if (error.name !== 'AbortError') failed();
+    });
   }
 
+  window.addEventListener('pagehide', event => {
+    if (!event.persisted && movieURL) URL.revokeObjectURL(movieURL);
+  });
   skip.onclick = () => finish('已跳過預告。');
   replay.onclick = () => start(false);
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData) {
-    finish('《奈何橋的第一滴》 · 43 秒','播放預告');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData ||
+      ['slow-2g','2g'].includes(navigator.connection?.effectiveType)) {
+    finish('43 秒 · 影片約 27 MB','播放預告');
   } else {
     start(true);
   }
