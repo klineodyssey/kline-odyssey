@@ -1,3 +1,87 @@
+## PR524 binding / quote continuation — 2026-12-20 (authorized draft submission)
+
+TASK_ID: K11520-PR524-BINDING-QUOTE-20261220
+AUTHOR: ChatGPT / 自然1 / chatgpt-01
+MODE: HUMAN_DIRECT_DRAFT_PR_CONTINUATION / MANUAL_DISPATCH_NON_ATOMIC
+BASE_FROM: 48c1a35f43838a543f74aaf06128d9985cbada8b
+ORIGINAL_PR: https://github.com/klineodyssey/kline-odyssey/pull/524
+ORIGINAL_PR_HEAD: a678437d435e2b7f58704e81782b1db542716692
+SUBMISSION_BRANCH: chatgpt-handoff/K11520-PR524-BINDING-QUOTE-20261220
+REMOTE_STATE: AUTHORIZED_DRAFT_SUBMISSION; OBSERVED_HEAD_AND_CI_IN_PR / ORIGINAL_PR_PRESERVED
+
+### BOOT / MUST READ
+
+Read fixed main Boot, active Physics CURRENT, universe map, root/local AGENTS, active worker registry,
+Canon/workspace/protected-path/lease/stale-handoff rules and current trading specification.
+Registry chatgpt-01 is ACTIVE/T5; no new registry record, identity substitution or atomic claim is asserted.
+The current Human instruction explicitly authorizes an independent branch, Draft PR and exact-candidate CI;
+no merge, deployment, signing or funds movement. The continuing worker is chatgpt-01 alone.
+The original candidate code is preserved; this submission adds the current deployment checklist. Prior #523 ordinary
+engineering HOLD was superseded by the existing PR673 direction; it is not a global blocker here.
+
+### PROTECTED PATH CHECK / TASK PLAN
+
+Keep the original DOT branch, all historical evidence, latest main custody/order protections and saved
+player/order identities. Modify existing binding, provenance, unsigned review, tests, manifest, CI and
+handoff/changelog owners only. Do not change token or settlement contracts, Boot, Physics, wallet signer,
+private keys, live capital, approved oracle state, original chess/battle/restaurant files or production site.
+
+### EXECUTION
+
+1. Main already contains the original PR524 custody snapshot/allowance/ABI/nonce/target safeguards,
+   plus later createOrder/closePosition reviews. Do not transplant the old whole files over main.
+2. Preserve BTCUSDT/ETHUSDT/BNBUSDT reference and save IDs; add explicit BTC_USD_INDEX/ETH_USD_INDEX/
+   BNB_USD_INDEX settlement identities with USD units and unchanged contract indices 0/1/2.
+3. Both unsigned order input and its digest-bound quote must declare the matching settlement identity.
+   USD unit, reviewed oracle source, quorum, timestamps, role routing, source/code/ABI hashes, margin
+   and admission checks remain required. Their input metadata is not live chain verification.
+4. metadataReady is only metadata readiness. eligible/orderSubmissionEnabled/signerRequestEnabled
+   remain false. All unsigned review and adapter execution flags remain disabled. Zero/colliding
+   addresses, nonboolean flags and inconsistent wallet chain do not grant authority.
+5. Preserve all six historical feed identities; make their USD unit and USDT reference relationship
+   explicit without conversion, parity assumptions or production activation.
+6. Restore the original PR524 exact-head KGEN identity-only CI probe and manifest source pin.
+   It uses two bounded read-only batches and the same canonical block hash, never unpinned fallback.
+   Public BSC97 is preserved as manual opt-in; existing local EVM/browser jobs remain intact.
+
+### FINAL REPORT / TEST / REVIEW
+
+| Check | Result and limit |
+|---|---|
+| Four binding/feed/order/preflight Node suites | 161 PASS, synthetic and local source tests |
+| Existing order-route suite | 37 PASS |
+| Foundation/probe scoped suite | 32 PASS; public BSC56 probe explicitly SKIP |
+| Existing LAN preview test | Excluded from scoped run; base and candidate both fail with unavailable networkInterfaces() |
+| Exact metadata/source-pin test | 1 PASS |
+| Independent scoped functional/source checks | 7 PASS; original core files and financial/testnet sections preserved |
+| YAML and existing job preservation | PASS |
+| Browser source | Syntax checked; new assertion/screenshot path NOT RUN |
+| Visual QA / Android Chrome | NOT_TESTED / NOT_COMPLETE |
+| Mainnet identity readback / live quote freshness / real orders | NOT_TESTED |
+| Solidity/EVM and GitHub Actions on this candidate | NOT_RUN |
+
+The combined six-suite run is 230 PASS / 0 FAIL / 1 explicit SKIP, with the separate LAN test excluded.
+Do not count that exclusion or public-RPC skip as PASS. Do not substitute these tests for real Android,
+deployed contract readback, owner signing, mainnet fills or settlement receipts.
+
+### Remaining exact blockers and next action
+
+- Manifest still has null Brain proxy/implementation, Position and Trigger addresses, and
+  MAINNET_EXECUTION_APPROVAL=NOT_GRANTED. Obtain approved deployment receipts and exact source/code/ABI/
+  routing/proxy readbacks for the same candidate; do not substitute old legacy or predicted addresses.
+- Approved per-market USD feed configuration, independent/fresh observations and unexpired trading
+  capability remain required. Public USDT references and this token identity probe cannot supply them.
+- Run same-candidate browser screenshots and Android Chrome acceptance, then assess any actual
+  action-specific deployment/transaction approval separately. No wallet owner action has been requested.
+- Root AGENTS commit/push approval is now satisfied by the explicit Human continuation order.
+  Submit the independent chatgpt-handoff Draft PR based on verified current main. Preserve the DOT
+  branch. CI completion and exact observed commit must be reported in the PR; do not infer PASS.
+- Same manifest continuation20261220 holds the new deployment checklist. New official addresses and
+  receipts remain null until separately authorized successful deployment; token/legacy/bank addresses
+  and historical predictions cannot substitute. Final owner-wallet UI acceptance is NOT_RUN.
+
+Previous handoffs below are retained cumulatively.
+
 ## PR672 market / 12682 / native-control continuation — 2026-11-17
 
 WORK_ID: K11520-MARKET-12682-20261117-01
