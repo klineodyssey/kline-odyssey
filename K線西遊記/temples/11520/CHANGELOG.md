@@ -1,3 +1,12 @@
+## 2026-12-20 — PR701 deployment review and Handbook v1.0
+
+- Continue the same Draft #701 and original manifest; add `K11520-PR701-DEPLOYMENT-REVIEW-20261220.1` under the existing continuation section. Official new Brain/Position/Trigger/adapter addresses and receipts remain null; no execution approval is granted.
+- Capture six existing oracle candidates and public role code presence at canonical BSC56 block 140463212. Explicitly separate dated USD source observations from an approved settlement oracle. RedStone ETH age was 576 seconds; constant-round/source-unit/independence and adapter gates remain open.
+- Make the role graph, immutable Trigger deployer-admin choice, governance envelope gap, gas/capital caps, original buttons and same-order receipt reconciliation reviewable. Reuse the prior 0.0025 BNB aggregate fee proposal; propose a 2M-gas trade/observation ceiling because an existing local fill used 1,242,122 gas. Neither cap is spend authorization.
+- Correct the existing offline Mainnet package builder to enforce V1 maximum 1C; add positive bounded-capability and high-C rejection checks in its existing test mode. Keep all historical chain97 and contract stress fixtures intact. The builder still cannot encode a contract-governance sender and never signs or broadcasts.
+- Consolidate current status/reproduction/links/blockers in the original `HANDOFF_CURRENT.md` as Handbook v1.0. Higgsfield native PNG/failed trial video and 3D, chess integration, Android and #701 each retain separate acceptance states; no parallel journal or public game deployment.
+- Exact-source validation and this revision's CI links are recorded in Handbook v1.0; historical results below are not relabeled as current mainnet/Android acceptance.
+
 ## 2026-12-20 — PR524 authorized draft submission
 
 - Preserve candidate K11520-PR524-BINDING-QUOTE-20261220.1 runtime code and prior local evidence.
