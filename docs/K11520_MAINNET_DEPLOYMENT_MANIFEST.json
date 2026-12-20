@@ -178,7 +178,7 @@
     "deploymentProposal": {
       "proposalId": "K11520-PR701-DEPLOYMENT-REVIEW-20261220.1",
       "status": "REVIEWABLE_PROPOSAL_EXECUTION_BLOCKED",
-      "sourceHeadReviewed": "2734a7ba898c0ff0d092d7c8a233950e76deb2f2",
+      "sourceHeadReviewed": "f1868f4a4455b7bb9d7b289c8afcb8c9d9d27215",
       "canonicalHandbook": "K線西遊記/temples/11520/HANDOFF_CURRENT.md",
       "canonicalManifest": "docs/K11520_MAINNET_DEPLOYMENT_MANIFEST.json",
       "precedence": "Current proposal uses USD INDEX quotation and KGEN-denominated collateral/settlement accounting. USDT is reference only. Older top-level USDT/C100/conditional-address templates are historical engineering envelopes, not current production execution authority.",
@@ -198,8 +198,58 @@
         "path": "KGEN/scripts/rehearse_bsc_testnet.mjs",
         "sha256": "667343b60602a21af450411d3015c598f8b8a8688213e17eeddb8ec3599a1a2d",
         "localValidation": "MAINNET_UNSIGNED_PACKAGE_TEST_PASS; SYNTHETIC_ONLY; NO_PROVIDER_SIGNER_OR_BROADCAST",
-        "exactHeadCI": "PENDING_THIS_DRAFT_SUBMISSION",
-        "contractSourcesChanged": false
+        "exactHeadCI": "PASS_SIX_WORKFLOWS_AT_CODE_COMMIT",
+        "contractSourcesChanged": false,
+        "codeCommit": "f1868f4a4455b7bb9d7b289c8afcb8c9d9d27215",
+        "ciRuns": [
+          {
+            "id": 50637062717,
+            "name": "KAIOS Portal Product QA",
+            "status": "completed",
+            "conclusion": "success",
+            "url": "https://github.com/klineodyssey/kline-odyssey/actions/runs/50637062717"
+          },
+          {
+            "id": 50637062714,
+            "name": "11520 Trading Readiness",
+            "status": "completed",
+            "conclusion": "success",
+            "url": "https://github.com/klineodyssey/kline-odyssey/actions/runs/50637062714"
+          },
+          {
+            "id": 50637062710,
+            "name": "11520 Oracle Provenance",
+            "status": "completed",
+            "conclusion": "success",
+            "url": "https://github.com/klineodyssey/kline-odyssey/actions/runs/50637062710"
+          },
+          {
+            "id": 50637062725,
+            "name": "11520 Universal Exchange V2",
+            "status": "completed",
+            "conclusion": "success",
+            "url": "https://github.com/klineodyssey/kline-odyssey/actions/runs/50637062725"
+          },
+          {
+            "id": 50637062709,
+            "name": "11520 Responsive Product QA",
+            "status": "completed",
+            "conclusion": "success",
+            "url": "https://github.com/klineodyssey/kline-odyssey/actions/runs/50637062709"
+          },
+          {
+            "id": 50637062722,
+            "name": "11520 Game Product QA",
+            "status": "completed",
+            "conclusion": "success",
+            "url": "https://github.com/klineodyssey/kline-odyssey/actions/runs/50637062722"
+          }
+        ],
+        "evidenceCloseoutScope": "Subsequent closeout changes only existing manifest/Handbook evidence. The tested source commit remains explicit; no old test is relabeled as a later head.",
+        "functionalQa": "PASS_WITHIN_NODE_LOCAL_EVM_AND_CI_CHROMIUM_SCOPE",
+        "visualQa": "LIMITED_SCREENSHOT_REVIEW_PRODUCTION_ACCEPTANCE_NOT_COMPLETE",
+        "androidChrome": "NOT_TESTED",
+        "ownerSignedMainnet": "NOT_RUN"
       },
       "network": {
         "chainId": 56,
@@ -375,7 +425,7 @@
         "governanceDistinctApprover": "0xc15E08834fCA9F2d3462a3f8f0BC30524D6dd756",
         "governanceDelaySecondsCandidate": 3600,
         "governanceRoute": "Verified existing governance: propose(id,target,0,innerData) -> distinct approved actor approve(id) -> wait actual on-chain delay -> execute(id,innerData). Every outer wallet transaction must be reviewed and signed by its own human controller; include all outer fees/nonces. Do not treat contract admin as EOA.",
-        "governanceRouteStatus": "PUBLIC_CODE_PRESENT_ONLY_ABI_PROXY_IMPLEMENTATION_AND_ACTUAL_ROLE_DELAY_READBACKS_REQUIRED",
+        "governanceRouteStatus": "HISTORICAL_SOURCE_ABI_RUNTIME_EQUIVALENCE_AND_PROXY_ROLE_DELAY_READBACK_PASS; OWNER_CONTROL_AND_OUTER_ENVELOPE_PENDING",
         "pauser": "0xEBEeAC6d09D2d28Db8010b0923442C9Eb2b702FE",
         "triggerAdminAndKeeperCandidate": "0xb3C54ca96De0dED4Ca0151F629ff9781506ba261",
         "triggerAdminConstraint": "Trigger.admin = constructor msg.sender and is immutable. Direct deployment permanently assigns this role to the deployer; no promised later revocation. Human must approve this explicit choice.",
@@ -444,7 +494,8 @@
           }
         ],
         "brainUpgradeDelaySecondsMinimum": 86400,
-        "pauseAndExit": "Pause Brain deposits/new-risk paths, Position new-risk paths and Trigger orders via their respective existing authorities. Keep valid oracle-dependent owner exits/withdrawals available. Never disable/reconfigure a market with open positions to manufacture a pass."
+        "pauseAndExit": "Pause Brain deposits/new-risk paths, Position new-risk paths and Trigger orders via their respective existing authorities. Keep valid oracle-dependent owner exits/withdrawals available. Never disable/reconfigure a market with open positions to manufacture a pass.",
+        "governanceDelaySecondsObserved": 3600
       },
       "feeProposal": {
         "approval": "PENDING_NOT_SPEND_AUTHORIZATION",
@@ -472,7 +523,7 @@
           "oldGasUnits": "300000",
           "newProposedGasUnits": "2000000",
           "localObservedOrderGasUnits": "1242122",
-          "evidence": "PR701_2734a7ba_Local_EVM/settlement-local-evm.json observeOrder:2",
+          "evidence": "CI f1868f4a4455b7bb9d7b289c8afcb8c9d9d27215 / PR701_f1868f4a_Local_EVM/settlement-local-evm.json observeOrder:2; same 1242122 local gas as prior candidate",
           "mainnetEstimate": false,
           "approved": false
         },
@@ -703,12 +754,12 @@
         {
           "id": "GOVERNANCE_ENVELOPE",
           "status": "OPEN",
-          "detail": "Existing admin has contract code. DIRECT_EOA_UNSIGNED builder cannot represent propose/approve/wait/execute. Need authenticated governance implementation/ABI/role/delay readbacks and bounded outer-call encoding; never use admin address as EOA from."
+          "detail": "Original PR135 source/ABI recovered and compiled with original solc0.8.24/OZ5.0.2, optimizer1, viaIR, paris, no metadata hash. After binding the compiler-declared UUPS __self to the actual implementation, all7255 runtime bytes and ABI match. At BSC56 block140466555 version=1.0.0, delay=3600s, governanceFinalized=true; proposer/approver roles separated, proxy retains admin/upgrader, deployer has none of those four roles. Human key control not established. DIRECT_EOA_UNSIGNED still cannot encode propose/approve/wait/execute; exact bounded outer envelope remains required."
         },
         {
           "id": "V1_PACKAGE_ALIGNMENT",
-          "status": "IMPLEMENTED_PENDING_EXACT_HEAD_CI",
-          "detail": "Existing offline Mainnet builder now requires cMax=1 and capabilities in 0/0.001/0.01/0.1/1C; 5C/100C requests fail closed with no transactions. Historical contract/testnet stress remains100C. Exact-head CI is still required; this is not activation."
+          "status": "IMPLEMENTED_AND_EXACT_CODE_COMMIT_CI_PASS",
+          "detail": "The existing offline Mainnet builder requires cMax=1 and capabilities in 0/0.001/0.01/0.1/1C; 5C/100C requests fail closed with no transactions. Historical contract/testnet stress remains100C. Code commit f1868f4a4455b7bb9d7b289c8afcb8c9d9d27215 passed all six workflows; this is not activation."
         },
         {
           "id": "FEE_AND_CAPITAL_APPROVAL",
@@ -752,7 +803,212 @@
       },
       "nextEngineeringAction": "Resolve Oracle policy and exact governance envelope on this same draft. Before enabling any public execution, finish governance envelope and mainnet receipt bridge tests; preserve the new V1 cap. Present only a complete populated exact-head package for separate deployment approval.",
       "mainnetReady": false,
-      "realOrderComplete": false
+      "realOrderComplete": false,
+      "liveGovernanceEvidence": {
+        "fileName": "PR701_Governance_Readback_20261220.json",
+        "sha256": "32a9e89181dc838b94e79aec17a1f9fce47b7fe3cb0f50b5707ac1ee72406ff4",
+        "sourceRef": "2d6d152e0d3c885822745c43d4d96a0836bf4e0e",
+        "sourcePath": "KGEN-KAIOS/contracts/BankGovernance_Upgradeable.sol",
+        "sourceBlobSha": "f80a136031a93af604f04bf4aa6d7c50b6ab5e22",
+        "sourceSha256": "0887f5305a1bdceba73ca885a4968d3a0ee8fbd5c7b3053647fd6a67d10b96c1",
+        "abiPath": "KGEN-KAIOS/abi/BankGovernance_Upgradeable.json",
+        "abiBlobSha": "f427216b00b2de3b8227143cf6d2a25dce5f999b",
+        "abiSha256": "c27ea950b0f28cec1c78b6f45dc79fdf743188c61c19bc1baa30c050382ba14d",
+        "methodCount": 33,
+        "batches": 2,
+        "pin": {
+          "blockHash": "0xd4b67fd01c2e6d3d9ed93d2892f0b8c011b1e87ce23430644f89513d9b8522de",
+          "requireCanonical": true
+        },
+        "evidenceClass": "BSC56_PUBLIC_READ_ONLY_NOT_SIGNER_CONTROL_OR_DEPLOYMENT_AUTHORITY",
+        "blockNumber": 140466555,
+        "blockHash": "0xd4b67fd01c2e6d3d9ed93d2892f0b8c011b1e87ce23430644f89513d9b8522de",
+        "blockTimeUTC": "2026-12-20T14:40:10.000Z",
+        "proxy": "0xa2792fBDCc8A8AaC364053431D44E0a8D335E166",
+        "implementation": "0x9d919E66AE2746D41D978e3d51DF594B2E5F5582",
+        "expectedHistoricalImplementation": "0x9d919E66AE2746D41D978e3d51DF594B2E5F5582",
+        "historicalImplementationMatches": true,
+        "proxyCodeBytes": 92,
+        "historicalImplementationCodeBytes": 7255,
+        "historicalImplementationRuntimeKeccak256": "0xbd53433b3e3025500b3488205e7d3db0be8637a26fe668960634b33e8f3bac20",
+        "readbacks": {
+          "version": {
+            "status": "READ_OK",
+            "value": "1.0.0"
+          },
+          "MODULE_ID": {
+            "status": "READ_OK",
+            "value": "0x408269e9739994f2f410704684700c1f0c29b98f7210d29834da2c315b4dd2ce"
+          },
+          "moduleId": {
+            "status": "READ_OK",
+            "value": "0x408269e9739994f2f410704684700c1f0c29b98f7210d29834da2c315b4dd2ce"
+          },
+          "governanceDelay": {
+            "status": "READ_OK",
+            "value": "3600"
+          },
+          "governanceFinalized": {
+            "status": "READ_OK",
+            "value": true
+          },
+          "bootstrapUpgrader": {
+            "status": "READ_OK",
+            "value": "0xCd60BF474e691F2484950a0276Eaf507616Ca4b9"
+          },
+          "bank": {
+            "status": "READ_OK",
+            "value": "0x11d34c0F723aCd334B8F95076f73F07f06202aab"
+          },
+          "PROPOSER_ROLE": {
+            "status": "READ_OK",
+            "value": "0xb09aa5aeb3702cfd50b6b62bc4532604938f21248a27a1d5ca736082b6819cc1"
+          },
+          "APPROVER_ROLE": {
+            "status": "READ_OK",
+            "value": "0x408a36151f841709116a4e8aca4e0202874f7f54687dcb863b1ea4672dc9d8cf"
+          },
+          "DEFAULT_ADMIN_ROLE": {
+            "status": "READ_OK",
+            "value": "0x0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          "GOVERNANCE_ROLE": {
+            "status": "READ_OK",
+            "value": "0x71840dc4906352362b0cdaf79870196c8e42acafade72d5d5a6d59291253ceb1"
+          },
+          "UPGRADER_ROLE": {
+            "status": "READ_OK",
+            "value": "0x189ab7a9244df0848122154315af71fe140f3db0fe014031783b0946b8c9d2e3"
+          }
+        },
+        "roles": [
+          {
+            "role": "PROPOSER_ROLE",
+            "actor": "proposer",
+            "address": "0xCd60BF474e691F2484950a0276Eaf507616Ca4b9",
+            "hasRole": true
+          },
+          {
+            "role": "PROPOSER_ROLE",
+            "actor": "approver",
+            "address": "0xc15E08834fCA9F2d3462a3f8f0BC30524D6dd756",
+            "hasRole": false
+          },
+          {
+            "role": "PROPOSER_ROLE",
+            "actor": "governance",
+            "address": "0xa2792fBDCc8A8AaC364053431D44E0a8D335E166",
+            "hasRole": false
+          },
+          {
+            "role": "PROPOSER_ROLE",
+            "actor": "deployer",
+            "address": "0xb3C54ca96De0dED4Ca0151F629ff9781506ba261",
+            "hasRole": false
+          },
+          {
+            "role": "APPROVER_ROLE",
+            "actor": "proposer",
+            "address": "0xCd60BF474e691F2484950a0276Eaf507616Ca4b9",
+            "hasRole": false
+          },
+          {
+            "role": "APPROVER_ROLE",
+            "actor": "approver",
+            "address": "0xc15E08834fCA9F2d3462a3f8f0BC30524D6dd756",
+            "hasRole": true
+          },
+          {
+            "role": "APPROVER_ROLE",
+            "actor": "governance",
+            "address": "0xa2792fBDCc8A8AaC364053431D44E0a8D335E166",
+            "hasRole": false
+          },
+          {
+            "role": "APPROVER_ROLE",
+            "actor": "deployer",
+            "address": "0xb3C54ca96De0dED4Ca0151F629ff9781506ba261",
+            "hasRole": false
+          },
+          {
+            "role": "DEFAULT_ADMIN_ROLE",
+            "actor": "proposer",
+            "address": "0xCd60BF474e691F2484950a0276Eaf507616Ca4b9",
+            "hasRole": false
+          },
+          {
+            "role": "DEFAULT_ADMIN_ROLE",
+            "actor": "approver",
+            "address": "0xc15E08834fCA9F2d3462a3f8f0BC30524D6dd756",
+            "hasRole": false
+          },
+          {
+            "role": "DEFAULT_ADMIN_ROLE",
+            "actor": "governance",
+            "address": "0xa2792fBDCc8A8AaC364053431D44E0a8D335E166",
+            "hasRole": true
+          },
+          {
+            "role": "DEFAULT_ADMIN_ROLE",
+            "actor": "deployer",
+            "address": "0xb3C54ca96De0dED4Ca0151F629ff9781506ba261",
+            "hasRole": false
+          },
+          {
+            "role": "UPGRADER_ROLE",
+            "actor": "proposer",
+            "address": "0xCd60BF474e691F2484950a0276Eaf507616Ca4b9",
+            "hasRole": false
+          },
+          {
+            "role": "UPGRADER_ROLE",
+            "actor": "approver",
+            "address": "0xc15E08834fCA9F2d3462a3f8f0BC30524D6dd756",
+            "hasRole": false
+          },
+          {
+            "role": "UPGRADER_ROLE",
+            "actor": "governance",
+            "address": "0xa2792fBDCc8A8AaC364053431D44E0a8D335E166",
+            "hasRole": true
+          },
+          {
+            "role": "UPGRADER_ROLE",
+            "actor": "deployer",
+            "address": "0xb3C54ca96De0dED4Ca0151F629ff9781506ba261",
+            "hasRole": false
+          }
+        ],
+        "abiRuntimeEquivalenceProven": true,
+        "signerControlVerified": false,
+        "writes": 0,
+        "limitations": [
+          "Runtime source and ABI verified only for the existing governance implementation at the saved block; no new custody deployment implied.",
+          "Current human wallet control and exact governance outer-call envelope remain unverified; no signing or execution authorization."
+        ],
+        "blockTimeTaipei": "2026-12-20T22:40:10+08:00",
+        "runtimeVerification": {
+          "fileName": "PR701_Governance_Runtime_Verification_20261220.json",
+          "sha256": "dd3c7bbdba5f6aee2cf2868ad29e8829418fb363b4de8fa40421943f72ebb539",
+          "status": "PASS",
+          "compiler": "0.8.24+commit.e11b9ed9.Emscripten.clang",
+          "runtimeByteForByteEqual": true,
+          "abiEqual": true,
+          "keccak256": "0xbd53433b3e3025500b3488205e7d3db0be8637a26fe668960634b33e8f3bac20",
+          "scope": "Existing historical governance implementation at the saved block; explicit compiler immutable __self bound to the actual implementation; no network or chain writes."
+        },
+        "purpose": "Existing governance authority readback only; never a new Brain/Position/Trigger deployment or deposit binding."
+      },
+      "technicalEvidence": {
+        "fileName": "PR701_Deployment_Proposal_Evidence_20261220.zip",
+        "canonicalHandbook": "K線西遊記/temples/11520/HANDOFF_CURRENT.md",
+        "purpose": "Raw readbacks, source/ABI provenance, exact-code CI records, original artifacts, offline build output and replay scripts. Not a second narrative work log.",
+        "codeCommit": "f1868f4a4455b7bb9d7b289c8afcb8c9d9d27215",
+        "historicalTestMergeCommit": "d54195f7ed059e469db2e5001cd965cf1725aa22",
+        "candidateAndTestMergeTree": "4b45e90b29f7b26da53d2cef1abbdfbc630c827a",
+        "newOfficialAddresses": null,
+        "ownerMainnetReceipts": null
+      }
     }
   },
   "productDecision20261007": {

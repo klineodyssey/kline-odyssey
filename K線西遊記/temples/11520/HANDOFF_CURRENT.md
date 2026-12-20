@@ -7,10 +7,10 @@
 
 | 欄位 | Higgsfield／魏車曹操 | #701／花果山正式真單 |
 |---|---|---|
-| 本輪狀態 | 原生 PNG 已取得並內嵌；原生影片與 3D 被試用拒絕；完整驗收未通過 | 同一 Draft 的部署方案已具體化；原工具 V1 上限修正待本輪 CI；尚未部署、尚無真單 |
-| 現用版本 | `1.2.0-preview.3`／BUILD `20261220.3`，原 1.2.0 引擎與棋盤程式逐位元相同 | 已驗證前次 head `2734a7ba898c0ff0d092d7c8a233950e76deb2f2`；本輪變更尚未提交 |
+| 本輪狀態 | 原生 PNG 已取得並內嵌；原生影片與 3D 被試用拒絕；完整驗收未通過 | 同一 Draft 的部署方案已具體化；原工具 V1 上限修正及同程式提交六條 CI 通過；尚未部署、尚無真單 |
+| 現用版本 | `1.2.0-preview.3`／BUILD `20261220.3`，原 1.2.0 引擎與棋盤程式逐位元相同 | 程式提交 `f1868f4a4455b7bb9d7b289c8afcb8c9d9d27215`；收尾僅補原清單與本交接簿證據 |
 | 實際產物 | Higgsfield Seedream 5.5 原生 PNG；沒有 MP4、GLB、骨架或動作檔 | 原 Draft #701、原部署清單與原回執／訂單防護 |
-| 已通過 | 20 項模型／存檔邊界測試、8 項文件 stub 控制器測試；原圖內嵌 SHA256 一致 | 前次同 head 六條 GitHub Actions 全綠，見下方來源；均非主網真單 |
+| 已通過 | 20 項模型／存檔邊界測試、8 項文件 stub 控制器測試；原圖內嵌 SHA256 一致 | 本輪程式提交六條 GitHub Actions 全綠；有本機 EVM、CI Chromium 與主網唯讀證據，均非本人主網真單 |
 | 未通過／未實測 | 原生步行動畫、可操作 3D；實際瀏覽器畫面及 Android 關閉重開未實測 | 新版主網地址／正式 USD feed 核准／手機／本人逐筆簽署及真實回執未完成 |
 | 尚未獲准 | 付費／升級／續訂／公開部署；不得手刻模型或自寫動畫冒充原生產物 | 合併、正式部署、廣播交易、代簽、動款、啟用正式交易 |
 
@@ -49,7 +49,22 @@
 原 Draft：https://github.com/klineodyssey/kline-odyssey/pull/701 。沿用分支 `chatgpt-handoff/K11520-PR524-BINDING-QUOTE-20261220`，原 #524 head `a678437d435e2b7f58704e81782b1db542716692` 保留。
 部署唯一清單：`docs/K11520_MAINNET_DEPLOYMENT_MANIFEST.json`。目前 Brain proxy／implementation、Position、Trigger 正式地址及部署回執均為 null；`MAINNET_EXECUTION_APPROVAL=NOT_GRANTED`，正式交易開關為 false。
 
-已核對前次 head `2734a7ba898c0ff0d092d7c8a233950e76deb2f2` 的六條 CI：Trading [50629506152](https://github.com/klineodyssey/kline-odyssey/actions/runs/50629506152)、Universal [50629506173](https://github.com/klineodyssey/kline-odyssey/actions/runs/50629506173)、Oracle [50629506196](https://github.com/klineodyssey/kline-odyssey/actions/runs/50629506196)、Portal [50629506164](https://github.com/klineodyssey/kline-odyssey/actions/runs/50629506164)、Game [50629506188](https://github.com/klineodyssey/kline-odyssey/actions/runs/50629506188)、Responsive [50629506153](https://github.com/klineodyssey/kline-odyssey/actions/runs/50629506153)，均 success。Trading 231 PASS／1 public-RPC skip；Node 全組 694 PASS／1 skip；BSC 身分 34 PASS；Oracle 6 PASS。local EVM、CI Chromium 與 BSC 身分唯讀都不代表本人主網真單成功。
+本輪程式提交 **`f1868f4a4455b7bb9d7b289c8afcb8c9d9d27215`** 的 CI（不是前次結果）：
+
+| Workflow | 實際結果 | 同提交 Run |
+|---|---|---|
+| KAIOS Portal Product QA | success | [50637062717](https://github.com/klineodyssey/kline-odyssey/actions/runs/50637062717) |
+| 11520 Trading Readiness | success | [50637062714](https://github.com/klineodyssey/kline-odyssey/actions/runs/50637062714) |
+| 11520 Oracle Provenance | success | [50637062710](https://github.com/klineodyssey/kline-odyssey/actions/runs/50637062710) |
+| 11520 Universal Exchange V2 | success | [50637062725](https://github.com/klineodyssey/kline-odyssey/actions/runs/50637062725) |
+| 11520 Responsive Product QA | success | [50637062709](https://github.com/klineodyssey/kline-odyssey/actions/runs/50637062709) |
+| 11520 Game Product QA | success | [50637062722](https://github.com/klineodyssey/kline-odyssey/actions/runs/50637062722) |
+
+Trading 既有 Node 組為 231 PASS／1 explicit public-RPC skip；Universal 既有主組 694 PASS／1 skip（重疊測試不累加）；BSC 身分唯讀 34 PASS。原離線 Mainnet builder 在本機與同提交 CI 均 PASS。Local EVM 是 Ganache chain 1337 的 mock token/feed；錢包瀏覽器是 CI Chromium 與本機測試帳號，legacyClose／legacyWithdraw PASS、newRisk BLOCKED、m1Writes=0。沒有主網寫入。
+
+部分原 artifact 檔名用 GitHub 暫時測試合併 SHA `d54195f7ed059e469db2e5001cd965cf1725aa22`；已核對其 tree 與程式提交相同：`4b45e90b29f7b26da53d2cef1abbdfbc630c827a`。這不是合併 main。收尾提交只補原清單／交接簿的證據，程式提交與實測 Run 始終明列，不把舊 CI 改名冒充較後提交。
+
+`FUNCTIONAL_QA`：CI 明列範圍內通過；`VISUAL_QA`：已目視本輪 390×844／844×390 錢包返回畫面、直向 USD 委託審查與橫向平倉審查，僅有限截圖檢視，完整正式視覺驗收 **NOT_COMPLETE**；`ANDROID_CHROME`：**NOT_TESTED**；`OWNER_MAINNET_REAL_ORDER`：**NOT_RUN**。
 
 本輪已把上述項目補到原清單 `continuation20261220.deploymentProposal`，方案號 `K11520-PR701-DEPLOYMENT-REVIEW-20261220.1`。這是一份可核對的方案，完整可簽封包仍因下列條件未齊而封鎖；沒有以工程授權當成部署授權。
 
@@ -71,13 +86,13 @@
 
 ### B2. 待英明核定的角色與費用
 
-沿用原案公開角色候選；本輪只核到 code 是否存在，未驗證本人持有簽署權，未授權任何角色變更。
+沿用原案公開角色候選；本輪已補治理代理實作、角色與等待時間唯讀核對，沒有驗證本人持有簽署權，沒有授權角色變更。
 
 | 用途 | 原候選／約束 |
 |---|---|
 | 部署及資本來源 | `0xb3C54ca96De0dED4Ca0151F629ff9781506ba261`，仍待本人確認 |
 | Brain 管理／升級、Position 管理 | `0xa2792fBDCc8A8AaC364053431D44E0a8D335E166`，本輪讀到合約 code；不可當 EOA 發送者 |
-| 治理提案／另一核准者 | `0xCd60BF474e691F2484950a0276Eaf507616Ca4b9`／`0xc15E08834fCA9F2d3462a3f8f0BC30524D6dd756`；原提案為 propose → distinct approve → 3600 秒 → execute，實際角色／delay／實作仍須讀回 |
+| 治理提案／另一核准者 | `0xCd60BF474e691F2484950a0276Eaf507616Ca4b9`／`0xc15E08834fCA9F2d3462a3f8f0BC30524D6dd756`；原路徑 propose → distinct approve → 3600 秒 → execute；本輪讀回角色分離、delay=3600 及歷史實作地址一致，完整封包仍待完成 |
 | 暫停權 | `0xEBEeAC6d09D2d28Db8010b0923442C9Eb2b702FE`；Brain 升級另有至少 24 小時延遲，不以一小時治理等待取代 |
 | Trigger 管理及 keeper | 原部署人候選；**Trigger admin 永久等於建構時部署人**，現有合約不能事後轉移此 admin，須明確核准 |
 | 結算／執行 | Brain.SETTLEMENT_ROLE 只給實際新版 Position；Position.executor 只綁實際新版 Trigger；不得給 EOA 或舊合約 |
@@ -86,9 +101,21 @@
 
 費用提案：交易手續費 0 bps；gasPrice 上限 **0.05 gwei**；總 gas **50,000,000**；總 gas 費 **0.0025 BNB**；每筆原生 value **0**。這些是待核上限，不是實際 gas 估價，也沒有支出授權。每次簽署前必須以完整 calldata 重新估算，總額包含治理外層、轉接器、啟用與首單；超限即停，不自行加價。
 
-每筆 gas 上限提案：核心部署 8M、單一 oracle adapter 1.5M、治理外層／設定 350k、ERC20 授權 100k、資本入金或玩家存提／領款 400k、createOrder 600k、close／keeper observation 2M。舊 300k 驗收上限無法涵蓋前次本機 `observeOrder:2` 的 1,242,122 gas，所以 2M 為本輪**待核修正**，不是主網實測。付費報價服務預算 0；不得隱含支付 oracle update fee。
+每筆 gas 上限提案：核心部署 8M、單一 oracle adapter 1.5M、治理外層／設定 350k、ERC20 授權 100k、資本入金或玩家存提／領款 400k、createOrder 600k、close／keeper observation 2M。舊 300k 驗收上限無法涵蓋本輪同程式提交本機 `observeOrder:2` 的 1,242,122 gas，所以 2M 為本輪**待核修正**，不是主網實測。付費報價服務預算 0；不得隱含支付 oracle update fee。
 
 原歷史資本候選為 settlement 20M KGEN＋insurance 5M KGEN；**本輪可移動金額仍為 0**，不得依舊候選直接撥款。首單提案為 BTC/USD INDEX、0.001C、1 lot、最多要求存入 1 KGEN；若轉帳稅使實收不足一 lot，就停止，不自動追加。限價與方向由本人於當時檢視新鮮正式 USD 價後選定，不能使用上表舊快照。
+
+### B2a. 治理唯讀補證（仍非新版入金地址）
+
+原 PR #135 head `2d6d152e0d3c885822745c43d4d96a0836bf4e0e` 保存 `KGEN-KAIOS/contracts/BankGovernance_Upgradeable.sol` 與 `KGEN-KAIOS/abi/BankGovernance_Upgradeable.json`。已依原檔讀取，沒有把舊銀行程式恢復到現行 runtime。
+
+在 BSC56 區塊 **140466555**（2026-12-20 **22:40:10 台灣時間**，hash `0xd4b67fd01c2e6d3d9ed93d2892f0b8c011b1e87ce23430644f89513d9b8522de`），以 2 批 33 個 allowlist 唯讀 RPC 固定同一 blockHash，核到：
+
+- 治理 proxy 的 EIP-1967 implementation 為歷史 `0x9d919E66AE2746D41D978e3d51DF594B2E5F5582`，version `1.0.0`、governanceDelay `3600`、governanceFinalized `true`。實作 runtime 7,255 bytes，keccak256 `0xbd53433b3e3025500b3488205e7d3db0be8637a26fe668960634b33e8f3bac20`。
+- `0xCd60…` 有 PROPOSER_ROLE、無 APPROVER_ROLE；`0xc15E…` 相反。治理 proxy 有 DEFAULT_ADMIN_ROLE／UPGRADER_ROLE；原部署人不持有本輪查的四種角色。完整地址在 B2 表及原始 JSON。
+- 已以原設定 solc 0.8.24／OZ 5.0.2、optimizer runs=1、viaIR、paris、metadata bytecodeHash=none 重編原始碼；只依 compiler 宣告的 UUPS `__self` immutable 綁實際 implementation，**7,255 bytes 全部對版、ABI 也完全相同**。這是離線功能／來源驗證，不證明本人控制錢包。外層 propose／approve／execute 的 calldata、nonce、gas 與權限封包仍未完成，不能用合約地址冒充 EOA。
+
+技術包內 `node verify_governance_runtime.cjs` 可離線重編對版；`node capture_governance_readonly.cjs --decode-saved` 可離線重解全部保存回應；不加此參數才重讀公用 RPC。兩種方式都不含 signer 或寫入方法。角色核對沒有寫入新 Brain／Position／Trigger 的正式地址欄。
 
 ### B3. 原按鍵、部署順序及重開驗收
 
@@ -106,13 +133,34 @@
 ### B4. 本輪程式修正、重跑及明確卡點
 
 只修改原 `KGEN/scripts/rehearse_bsc_testnet.mjs` 的離線 Mainnet builder：`cMax=1`，capability 僅允許 0／0.001／0.01／0.1／1C；5C／100C 被拒絕且不產生交易。歷史 BSC97 及合約壓力測試仍保留 100C，沒有新建交易引擎或改合約原始碼。
-重跑：在同一 commit 安裝既有 CI 釘選相依 `solc@0.8.24`、`ethers@6.15.0`、`@openzeppelin/contracts@5.0.2`、`@openzeppelin/contracts-upgradeable@5.0.2`，執行 `node KGEN/scripts/rehearse_bsc_testnet.mjs --test-mainnet-package`。本輪已實際執行並回報 `MAINNET_UNSIGNED_PACKAGE_TEST_PASS; SYNTHETIC_ONLY; NO_PROVIDER_SIGNER_OR_BROADCAST`；含 0.001／0.01／0.1／1C 正例及 5C／100C 拒絕、來源／金額／幣別／重複欄位等原有反例。沒有 provider、signer 或廣播。腳本 SHA256 為 `667343b60602a21af450411d3015c598f8b8a8688213e17eeddb8ec3599a1a2d`；本輪遠端同 head CI 待提交後核對。
+重跑：在同一 commit 安裝既有 CI 釘選相依 `solc@0.8.24`、`ethers@6.15.0`、`@openzeppelin/contracts@5.0.2`、`@openzeppelin/contracts-upgradeable@5.0.2`，執行 `node KGEN/scripts/rehearse_bsc_testnet.mjs --test-mainnet-package`。本輪已實際執行並回報 `MAINNET_UNSIGNED_PACKAGE_TEST_PASS; SYNTHETIC_ONLY; NO_PROVIDER_SIGNER_OR_BROADCAST`；含 0.001／0.01／0.1／1C 正例及 5C／100C 拒絕、來源／金額／幣別／重複欄位等原有反例。沒有 provider、signer 或廣播。腳本 SHA256 為 `667343b60602a21af450411d3015c598f8b8a8688213e17eeddb8ec3599a1a2d`；本輪同程式提交 CI 結果見下表。
 
 唯讀重跑程式及原始 JSON 會隨技術證據包保存：`capture_bsc56_usd.py` 預設只向上述公用 RPC 送兩批 allowlist 讀取；`--decode-saved` 完全離線重解原回應。code 的 SHA256 是檔案指紋，不冒稱 Ethereum keccak codeHash。
 
-尚卡：①第三來源及完整 USD 來源政策／效期／風險能力未核；②治理合約 ABI／實作／角色／delay／外層封包未驗，現有 DIRECT_EOA builder 不可冒用；③費用與資本本人未核；④新版部署及回執不存在；⑤BSC56 真實簽署／回執橋與 Android 驗收未完成；⑥本人真單尚未跑。下一位先解①②並保留原防護，再交同一份完整封包核准。不能只把 executionReady 或 productionQuorumReady 改成 true。
+尚卡：①第三來源及完整 USD 來源政策／效期／風險能力未核；②治理 ABI／實作 runtime 對版與角色／delay 唯讀已通過；本人控制權及外層封包仍待驗，現有 DIRECT_EOA builder 不可冒用；③費用與資本本人未核；④新版部署及回執不存在；⑤BSC56 真實簽署／回執橋與 Android 驗收未完成；⑥本人真單尚未跑。下一位先解①②並保留原防護，再交同一份完整封包核准。不能只把 executionReady 或 productionQuorumReady 改成 true。
 
 尚未獲准：合併、部署、付費訂閱、代簽、廣播、任何 KGEN／BNB 移轉、開正式入口。英明對本輪原生 Higgsfield 試用與草稿工程的授權，不是上述動作的授權。
+
+### B5. 技術證據取回與重跑（唯一敘事入口仍為本檔）
+
+| 交付物 | 原帳號 Library | 內容／版本 |
+|---|---|---|
+| `PR701_K11520_Deployment_Checklist.json` | https://chatgpt.com/library?file_id=libfile_fde3_f-b8232c9376448191a90d90a6d48d26e7_539120bf58708191a3debfde89dbd050&account_id=personal | 原 Library 同檔更新為第 1 版；與本 repo 原部署 manifest 逐位元相同 |
+| `PR701_Deployment_Proposal_Evidence_20261220.zip` | https://chatgpt.com/library?file_id=libfile_fde3_f-8d4afb09c8dc81919e2276cb412ff883_539120bf58708191a3debfde89dbd050&account_id=personal | 技術證據包第 0 版；36 項原始回應／來源／測試資料，不另建工作日誌 |
+
+清單 SHA256：`ffe89898e4b98395f0be138a62a1d01805e3375e433a596eada5b154f6090ddc`。技術包 SHA256：`2d4ccd0cca800545f697f49ffde10619f5cdb1d99ad6f0d019c8afe6b63da6b0`，13,119,587 bytes。包內 `evidence-index.json` 列出各成員的路徑、大小、SHA256 與重跑指令。原生 Higgsfield 圖／影片／模型的結果只在 A 欄及獨立 Higgsfield 技術包，不拿 #701 畫面或本機 3D 代替曹操產物。
+
+#701 程式重跑使用上列 **f1868f4a** 提交與既有 CI 釘選相依；封存包保留同版原腳本／合約／離線編譯結果。解壓後需離線重解時，在 `pr524_work/` 安裝相同釘選相依，再回到解壓根目錄：
+
+```sh
+python pr701_proposal_evidence/capture_bsc56_usd.py --decode-saved
+node pr701_proposal_evidence/capture_governance_readonly.cjs --decode-saved
+node pr701_proposal_evidence/verify_governance_runtime.cjs
+```
+
+這三條不送出交易；前兩條使用已保存回應，最後一條完全離線重編對版。完整工程單元／瀏覽器測試應在同一 Git commit 重跑原 workflow，不把手動改成測試通過。CI 原 ZIP 均先核對 GitHub 提供的 SHA256；其本機地址、mock 回執與 synthetic unsigned package 都不是正式新地址或本人真單回執。
+
+收尾只更新既有 manifest／本交接簿；所有程式維持 f1868f4a。較後的文件提交若觸發自動檢查，應從 [同一 PR 的 Checks](https://github.com/klineodyssey/kline-odyssey/pull/701/checks) 查其實際狀態，不把上述 f1868f4a 的 Run 改標成較後 head。
 
 <!-- HANDBOOK_V1_CURRENT_END -->
 
