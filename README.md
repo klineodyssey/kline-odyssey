@@ -1157,8 +1157,8 @@ Where the Market Becomes the Myth.
 
 ## 🔥 Latest Video｜最新發布
 
-▶ 《回程燈》第一集〈磚放殿外〉  
-👉 https://www.youtube.com/shorts/U7Tnrvzi3TE
+▶ 海邊愛心到月亮玉兔｜十五集動漫短片一次看完  
+👉 https://www.youtube.com/shorts/FpNMo9xIcik
 
 （本區由 GitHub Actions 自動更新；首頁 iframe 保持固定世界觀主軸影片）
 <!-- LATEST_VIDEO_END -->
