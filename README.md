@@ -1157,8 +1157,8 @@ Where the Market Becomes the Myth.
 
 ## 🔥 Latest Video｜最新發布
 
-▶ 海邊愛心到月亮玉兔｜十五集動漫短片一次看完  
-👉 https://www.youtube.com/shorts/FpNMo9xIcik
+▶ 🪔【K線西遊記｜點亮花果山・五指山悟空財神殿】53.5秒自然版｜倒數9天  
+👉 https://www.youtube.com/shorts/to3H6hYAKPs
 
 （本區由 GitHub Actions 自動更新；首頁 iframe 保持固定世界觀主軸影片）
 <!-- LATEST_VIDEO_END -->
