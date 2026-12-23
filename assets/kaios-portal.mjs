@@ -204,9 +204,12 @@ export function mountVisitorInfo(document,{base=portalBase(),fetcher=globalThis.
  const heading=el(document,'div','section-heading');heading.append(el(document,'p','eyebrow','K-LINE ODYSSEY / STORIES'),el(document,'h2','','走進 K線西遊記'));heading.lastChild.id='visitorTitle';section.append(heading);
  const grid=el(document,'div','visitor-grid'),film=el(document,'div','brand-film');
  const videos=createViewportVideoController(document);
- videos.mount(film,{videoId:'akp4K_uzJ28',title:'K線西遊記官方品牌影片',label:'播放官方品牌影片',className:'brand-film-play'});
- const copy=el(document,'div','visitor-copy');copy.append(el(document,'h3','','官方品牌影片'),el(document,'p','visitor-note','從一支影片認識我們的世界。'));
- const original=el(document,'a','visitor-link','在 YouTube 觀看品牌影片 ↗');original.href='https://www.youtube.com/watch?v=akp4K_uzJ28';original.target='_blank';original.rel='noopener';copy.append(original);
+ const featuredTitle='萬靈之源・火種源之戰｜第一集';
+ videos.mount(film,{videoId:'c-ZxJSsw4Ik',title:featuredTitle,label:'播放《'+featuredTitle+'》',className:'brand-film-play'});
+ const copy=el(document,'div','visitor-copy');copy.append(el(document,'h3','',featuredTitle),el(document,'p','visitor-note','從火種源的第一集走進 K線西遊記。'));
+ const featured=el(document,'a','visitor-link','在 YouTube 觀看第一集 ↗');featured.href='https://www.youtube.com/watch?v=c-ZxJSsw4Ik';featured.target='_blank';featured.rel='noopener';copy.append(featured);
+ const fallback=el(document,'a','visitor-link','在 Facebook 觀看第一集 ↗');fallback.href='https://www.facebook.com/reel/4543107105948850/';fallback.target='_blank';fallback.rel='noopener';copy.append(fallback);
+ const original=el(document,'a','visitor-link','觀看原品牌影片 ↗');original.href='https://www.youtube.com/watch?v=akp4K_uzJ28';original.target='_blank';original.rel='noopener';copy.append(original);
  const latest=el(document,'div','latest-video');latest.id='latestVideo';latest.setAttribute('aria-live','polite');latest.append(el(document,'h3','','最新影片'),el(document,'p','visitor-note','最近同步的頻道影片；完整最新發布請查看官方頻道。'));
  const video=el(document,'a','visitor-link','前往官方 YouTube 頻道 ↗');video.href='https://www.youtube.com/@klineodyssey/videos';video.target='_blank';video.rel='noopener';latest.append(video);copy.append(latest);
  const community=el(document,'div','visitor-community');community.id='community';community.append(el(document,'h3','','官方社群'));
