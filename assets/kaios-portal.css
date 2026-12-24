@@ -40,3 +40,61 @@
 @media(max-height:540px) and (orientation:landscape){.brand-film .video-stage{aspect-ratio:auto;height:calc(100vh - 112px);min-height:200px;max-height:360px}}
 
 @media(max-height:560px) and (orientation:landscape){.official-contact-strip{padding-top:0;padding-bottom:0}}
+
+/* KSTAR is a direct link. Keep the world and bank controls within reach on phones. */
+.kstar-entry {
+  display:grid; grid-template-columns:1fr 1fr; align-items:stretch;
+  width:calc(100% - 64px); max-width:calc(var(--max) - 64px); margin:0 auto 12px;
+  border:1px solid #f9c47782; border-radius:16px;
+  background:radial-gradient(ellipse at 0 0,#91412c80,transparent 64%),linear-gradient(120deg,#38213b,#12233c);
+}
+#kstarApp {
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  padding:18px 22px; font-size:14px; line-height:1.45; color:#ffead8;
+}
+#kstarApp strong {
+  display:block; color:#fff4da; font-size:clamp(22px,3vw,32px);
+  letter-spacing:.035em; line-height:1.25; margin-bottom:4px;
+}
+.kstar-open {
+  display:flex; align-items:center; justify-content:center; gap:6px;
+  flex:none; min-height:48px; padding:8px 16px; border-radius:10px;
+  background:#ffcd81; color:#271723; font-size:16px; font-weight:750;
+}
+#kstarApp:hover .kstar-open { background:#ffe1ac }
+.kstar-entry nav {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+  border-left:1px solid var(--line); background:#070e1d3d; border-radius:0 16px 16px 0;
+}
+.kstar-entry nav a {
+  display:grid; place-items:center; min-height:46px; padding:4px;
+  font-size:15px; font-weight:600; text-align:center;
+}
+.kstar-entry nav a:nth-child(n+4) { border-top:1px solid var(--line) }
+.kstar-entry nav a:not(:nth-child(3n+1)) { border-left:1px solid var(--line) }
+.kstar-entry nav a:hover { background:#fff1; color:var(--gold) }
+.kstar-entry a:focus-visible { outline-offset:-4px; border-radius:12px }
+@media (min-width:761px) and (min-height:561px) {
+  .kstar-entry ~ .hero { min-height:calc(100svh - 310px); padding-top:22px }
+}
+@media (max-width:760px) {
+  .kstar-entry { width:calc(100% - 48px); grid-template-columns:1fr }
+  #kstarApp { padding:14px 16px; font-size:13px }
+  .kstar-open { padding:8px 12px; font-size:14px }
+  .kstar-entry nav { border-left:0; border-top:1px solid var(--line); border-radius:0 0 16px 16px }
+  .kstar-entry ~ .hero h1 { font-size:clamp(21px,6.3vw,34px) }
+  .kstar-entry ~ .hero h1 br { display:none }
+}
+@media (max-width:359px) {
+  #kstarApp { flex-wrap:wrap }
+  .kstar-open { flex-grow:1 }
+}
+@media (max-height:560px) and (orientation:landscape) and (min-width:700px) {
+  .kstar-entry { grid-template-columns:1fr 1fr; width:calc(100% - 64px); margin-bottom:8px }
+  #kstarApp { padding:10px 16px }
+  .kstar-entry nav { border:0; border-left:1px solid var(--line); border-radius:0 16px 16px 0 }
+  .kstar-entry ~ .hero { align-items:start }
+  .kstar-entry ~ .hero .eyebrow { display:none }
+  .kstar-entry ~ .hero h1 { font-size:23px }
+  .kstar-entry ~ .hero h1 br { display:none }
+}
