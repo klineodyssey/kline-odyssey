@@ -1384,6 +1384,24 @@ async function verifyViewportVideo(cached,fixture){
   }
   report.nativeMedia='LOCAL_CHROMIUM_FIXTURE_ONLY: actual native VP8/Opus play, pause, inline, muted and sound flags; no human listening or real YouTube playback verification';
 }
+async function verifyKstarEntry(page){
+  const app='https://kstar-relay.candid-whale-2582.chatgpt.site/';
+  const entry='main > .kstar-entry:first-child';
+  assert.equal(await page.locator(entry+' iframe').count(),0,'KSTAR opens directly without an embedded application');
+  const links=[['','KSTAR 火種源'],['film','看片'],['route','選路'],['gift','領紀念幣'],['story','委託創作'],['drive','駕駛艙'],['receipts','查回執']];
+  assert.equal(await page.locator(entry+' a').count(),links.length);
+  for(const [hash,label] of links){
+    const href=hash?app+'#'+hash:app;
+    const selector=entry+(hash?' nav a[href="'+href+'"]':' > a#kstarApp');
+    const link=page.locator(selector);
+    assert.equal(await link.count(),1,label);
+    assert.equal(await link.getAttribute('href'),href,label+' direct URL');
+    assert.ok((await link.innerText()).includes(label),label+' visible name');
+    assert.ok(await link.evaluate(a=>!a.hasAttribute('download')&&(!a.target||a.target==='_self')),label+' opens in place');
+    const box=await reachable(page,selector);
+    assert.ok(box.hit&&box.inView&&box.width>=44&&box.height>=44,label+' reachable on the first screen '+JSON.stringify(box));
+  }
+}
 async function verifyVisitorInfo(){
   const {parseLatestVideo,marketClocks,MARKET_NEWS_LINKS}=await import('../assets/kaios-portal.mjs');
   const source=await fs.readFile('README.md','utf8'),cached=parseLatestVideo(source);assert.ok(cached,'existing updater block is readable');
@@ -1422,12 +1440,17 @@ async function verifyVisitorInfo(){
   ]){const clocks=marketClocks(new Date(date));assert.ok(clocks.newYork.includes(time)&&clocks.newYork.includes(offset),clocks.newYork);assert.ok(clocks.taipei.includes('GMT+8'));}
   assert.throws(()=>marketClocks(new Date('invalid')),/INVALID_MARKET_CLOCK/);
   const manifest=JSON.parse(await fs.readFile('OfficialLinks.json','utf8'));
-  const videoFixture=await loadNativeYouTubeFixture({videoIds:['akp4K_uzJ28',cached.videoId,'abcdefghijk']});
+  const ep01='c-ZxJSsw4Ik',ep02='TZ_M7e4WmCA',original='akp4K_uzJ28',alternateId='abcdefghijk';
+  // Keep EP02 covered when the RSS updater moves the latest slot on to another release.
+  const ep02Url='https://www.youtube.com/shorts/'+ep02;
+  const ep02Title='萬靈之源・火種源之戰 EP2｜聚寶盆引擎，一顆火種能救回母星嗎？';
+  const ep02Source=['<!-- LATEST_VIDEO_START -->','▶ '+ep02Title,'👉 '+ep02Url,'<!-- LATEST_VIDEO_END -->'].join('\n');
+  assert.deepEqual(parseLatestVideo(ep02Source),{title:ep02Title,url:ep02Url,videoId:ep02});
+  const videoFixture=await loadNativeYouTubeFixture({videoIds:[ep01,ep02,original,cached.videoId,alternateId]});
   const assertVideoSource=(value,id,origin)=>{const url=new URL(value);assert.equal(url.origin,'https://www.youtube.com');assert.equal(url.pathname,'/embed/'+id);for(const [key,expected]of [['autoplay','0'],['mute','1'],['playsinline','1'],['enablejsapi','1'],['origin',origin]])assert.equal(url.searchParams.get(key),expected,key);};
   for(const [layout,width,height] of [['root',390,844],['root',844,390],['root',360,740],['pages-prefix',390,844]]){
     const base=new URL(layout==='pages-prefix'?BASE+'/kline-odyssey/':BASE+'/');
     const context=await browser.newContext({viewport:{width,height},isMobile:true,hasTouch:true,reducedMotion:'reduce'}),page=await context.newPage(),errors=[];
-    const alternateId='abcdefghijk';
     page.on('pageerror',error=>errors.push(String(error)));let videoState='actual';
     await page.route('**/*',async route=>{
       const url=new URL(route.request().url());
@@ -1440,6 +1463,7 @@ async function verifyVisitorInfo(){
       if(upstream.pathname==='/README.md'&&videoState==='unavailable')return route.fulfill({status:503,body:'unavailable'});
       if(upstream.pathname==='/README.md'&&videoState==='invalid')return route.fulfill({status:200,body:source.replace(cached.url,'https://evil.invalid/watch?v='+cached.videoId)});
       if(upstream.pathname==='/README.md'&&videoState==='title')return route.fulfill({status:200,body:source.replace(cached.title,'<img src=x onerror=alert(1)>')});
+      if(upstream.pathname==='/README.md'&&videoState==='ep02')return route.fulfill({status:200,body:ep02Source});
       if(upstream.pathname==='/README.md'&&videoState==='alternate')return route.fulfill({status:200,body:source.replace(cached.url,'https://www.youtube.com/watch?v='+alternateId)});
       if(layout==='pages-prefix'){const response=await route.fetch({url:upstream.href});return route.fulfill({response})}
       return route.continue();
@@ -1453,6 +1477,14 @@ async function verifyVisitorInfo(){
       assertExactRoute(await page.locator('#worldCards a[data-world-id="12682"]').getAttribute('href'),sharedGameUrl(base,'12682'),'canonical game');
       const legacy=WORLD_REGISTRY.find(world=>world.worldId==='88888');assert.equal(legacy.routeOnly,true);assert.equal(legacy.canonicalWorldId,'12682');
       assert.ok((await context.request.get(new URL(legacy.entryUrl,BASE+'/').href)).ok(),'old bookmark remains reachable');
+      await verifyKstarEntry(page);
+      const featured=page.locator('.brand-film .brand-film-play');
+      assert.equal(await featured.getAttribute('data-video-id'),ep01,'EP01 stays featured');
+      assert.match(await featured.innerText(),/第一集/);
+      const links=page.locator('#youtube .visitor-copy > a.visitor-link');
+      assert.equal(await links.filter({hasText:'在 YouTube 觀看第一集'}).getAttribute('href'),'https://www.youtube.com/watch?v='+ep01);
+      assert.equal(await links.filter({hasText:'在 Facebook 觀看第一集'}).getAttribute('href'),'https://www.facebook.com/reel/4543107105948850/');
+      assert.equal(await links.filter({hasText:'觀看原品牌影片'}).getAttribute('href'),'https://www.youtube.com/watch?v='+original);
       assert.equal(await page.locator('#latestVideo > a').getAttribute('href'),cached.url);
       assert.equal(await page.locator('#youtube iframe').count(),0,'reduced-motion profile never auto-loads an external frame');assert.ok(await page.locator('.brand-film .brand-film-play').isVisible());assert.equal(await page.locator('#latestVideo .latest-film-play').getAttribute('data-video-id'),cached.videoId);
       await page.waitForFunction(()=>document.querySelectorAll('.visitor-socials a').length===8);
@@ -1481,7 +1513,7 @@ async function verifyVisitorInfo(){
       for(const [id,name] of [['youtube','film'],['latestVideo','links'],['support','contact']]){
         await page.locator('#'+id).evaluate(el=>el.scrollIntoView({block:'start'}));await shot(page,`visitor-${name}-${layout}-${width}x${height}`);
       }
-      await page.locator('.brand-film .brand-film-play').click();await page.locator('.brand-film iframe').waitFor();assertVideoSource(await page.locator('.brand-film iframe').getAttribute('src'),'akp4K_uzJ28',base.origin);await page.locator('.brand-film[data-playback-state="playing"]').waitFor();assert.equal(await page.frameLocator('.brand-film iframe').locator('video').evaluate(v=>v.muted&&!v.paused),true,'native local media plays after muted manual activation');
+      await page.locator('.brand-film .brand-film-play').click();await page.locator('.brand-film iframe').waitFor();assertVideoSource(await page.locator('.brand-film iframe').getAttribute('src'),ep01,base.origin);await page.locator('.brand-film[data-playback-state="playing"]').waitFor();assert.equal(await page.frameLocator('.brand-film iframe').locator('video').evaluate(v=>v.muted&&!v.paused),true,'native local media plays after muted manual activation');
       await page.frameLocator('.brand-film iframe').getByText('LOCAL FIXTURE',{exact:false}).waitFor();await page.locator('.brand-film').evaluate(el=>el.scrollIntoView({block:'start'}));await shot(page,`visitor-film-loaded-${layout}-${width}x${height}`);
       await page.locator('#latestVideo .latest-film-play').scrollIntoViewIfNeeded();const latestButton=await reachable(page,'#latestVideo .latest-film-play');assert.ok(latestButton.hit&&latestButton.inView&&latestButton.width>=44&&latestButton.height>=44,'latest playback is a native reachable touch target');
       await page.locator('#latestVideo .latest-film-play').click();await page.locator('#latestVideo iframe').waitFor();assertVideoSource(await page.locator('#latestVideo iframe').getAttribute('src'),cached.videoId,base.origin);await page.locator('#latestVideo .latest-film[data-playback-state="playing"]').waitFor();assert.equal(await page.locator('#latestVideo iframe').count(),1);assert.equal(await page.locator('#latestVideo .latest-film-play').count(),1,'manual playback remains available');assert.equal(await page.locator('.brand-film iframe').count(),0,'switching removes the old player before latest plays');assert.equal(await page.locator('#youtube iframe').count(),1,'one connected video player maximum');
@@ -1499,7 +1531,24 @@ async function verifyVisitorInfo(){
         assertExactRoute(page.url(),target,'restored bookmark route '+hash);
         const box=await page.locator('#'+hash).boundingBox();assert.ok(box&&box.y>=-2&&box.y<height,'restored bookmark '+hash);
       }
-      videoState='alternate';await page.goto(base.href,{waitUntil:'networkidle'});await page.locator('#latestVideo[data-state="synced"]').waitFor();assert.equal(await page.locator('#youtube iframe').count(),0);assert.equal(await page.locator('#latestVideo .latest-film-play').getAttribute('data-video-id'),alternateId);await page.locator('#latestVideo .latest-film-play').click();await page.locator('#latestVideo iframe').waitFor();assertVideoSource(await page.locator('#latestVideo iframe').getAttribute('src'),alternateId,base.origin);await page.locator('#latestVideo .latest-film[data-playback-state="playing"]').waitFor();assert.equal(await page.locator('.brand-film iframe').count(),0,'updating latest never starts brand playback');
+      for(const [state,expectedId] of [['ep02',ep02],['alternate',alternateId]]){
+        videoState=state;
+        await page.goto(base.href,{waitUntil:'networkidle'});
+        await page.locator('#latestVideo[data-state="synced"]').waitFor();
+        assert.equal(await page.locator('#youtube iframe').count(),0);
+        assert.equal(await featured.getAttribute('data-video-id'),ep01,'latest refresh preserves EP01');
+        if(state==='ep02'){
+          const episode=page.locator('#latestVideo > a');
+          assert.equal(await episode.getAttribute('href'),ep02Url);
+          assert.ok((await episode.innerText()).includes(ep02Title));
+        }
+        assert.equal(await page.locator('#latestVideo .latest-film-play').getAttribute('data-video-id'),expectedId);
+        await page.locator('#latestVideo .latest-film-play').click();
+        await page.locator('#latestVideo iframe').waitFor();
+        assertVideoSource(await page.locator('#latestVideo iframe').getAttribute('src'),expectedId,base.origin);
+        await page.locator('#latestVideo .latest-film[data-playback-state="playing"]').waitFor();
+        assert.equal(await page.locator('.brand-film iframe').count(),0,'updating latest never starts brand playback');
+      }
       videoState='title';await page.goto(base.href,{waitUntil:'networkidle'});await page.locator('#latestVideo[data-state="synced"]').waitFor();assert.equal(await page.locator('#latestVideo img').count(),0,'README title cannot inject markup');
       for(const state of ['invalid','unavailable']){
         videoState=state;await page.reload({waitUntil:'networkidle'});await page.locator('#latestVideo[data-state="unavailable"]').waitFor();assert.equal(await page.locator('#latestVideo > a').getAttribute('href'),'https://www.youtube.com/@klineodyssey/videos');assert.ok(await page.locator('#primaryPlay').isVisible());assert.equal(await page.locator('#latestVideo .latest-film-play').count(),0);assert.equal(await page.locator('#latestVideo iframe').count(),0);assert.ok(await page.locator('.brand-film .brand-film-play').isVisible());
@@ -1510,6 +1559,7 @@ async function verifyVisitorInfo(){
     }finally{await context.close()}
   }
   await verifyViewportVideo(cached,videoFixture);
+  report.checks.push('KSTAR first-screen app link and six direct routes, EP01 featured player and backups, original brand link, EP02 Shorts playback via local fixture');
   report.checks.push('visitor-only: actual README updater snapshot, safe title/URL parsing, 503/invalid-source fallbacks, muted viewport and manual brand/latest players with one connected player, dynamic latest-ID refresh and unavailable-source exclusion, exchange-timezone clocks/DST boundaries, corrected regular sessions, six historic news/market providers, existing quote routes, eight canonical VERIFIED socials, contact, four cards, legacy88888 HTTP, restored anchors and local/Pages-prefix routes');
   report.externalVideo='NOT_VERIFIED: original YouTube read HOLD preserved; official API/frame requests fulfilled with an explicitly labeled local native-media fixture, never upstream. Controller behavior and local Chromium media playback do not verify real YouTube playback.';
   report.realPhone='NOT_TESTED';report.latestVideo={source:'existing README updater block',videoId:cached.videoId,currentChannelLatest:'NOT_VERIFIED'};
@@ -1528,6 +1578,7 @@ try{
     await page.goto(BASE+'/',{waitUntil:'networkidle'});await page.locator('#primaryPlay').waitFor();
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'Portal horizontal overflow');
     assert.equal((await audio(page)).contextState,'NOT_CREATED','no context before gesture');
+    await verifyKstarEntry(page);
     const primary=await reachable(page,'#primaryPlay');assert.ok(primary.hit&&primary.inView,'primary CTA must be reachable on first screen');assert.ok(primary.height>=44);
     const bankService=await reachable(page,'#bankEntryLink');assert.ok(bankService.hit&&bankService.inView&&bankService.height>=44,'bank service must be visible and reachable on first screen');
     assert.equal(await page.evaluate(()=>{const summary=document.querySelector('.portal-header .kaios-audio-summary').getBoundingClientRect(),bank=document.querySelector('#bankEntryLink').getBoundingClientRect();return !summary.height||summary.bottom<=bank.top||summary.top>=bank.bottom||summary.right<=bank.left||summary.left>=bank.right;}),true,'audio summary must not overlap the bank entry');
