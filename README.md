@@ -1157,8 +1157,8 @@ Where the Market Becomes the Myth.
 
 ## 🔥 Latest Video｜最新發布
 
-▶ 萬靈之源・火種源之戰 EP2｜聚寶盆引擎，一顆火種能救回母星嗎？  
-👉 https://www.youtube.com/shorts/TZ_M7e4WmCA
+▶ K線西遊記｜點亮花果山・靈霄寶殿神明銀行（倒數7天）18888  
+👉 https://www.youtube.com/shorts/4AqGQgwqLmg
 
 （本區由 GitHub Actions 自動更新；首頁 iframe 保持固定世界觀主軸影片）
 <!-- LATEST_VIDEO_END -->
