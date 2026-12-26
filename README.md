@@ -1157,8 +1157,8 @@ Where the Market Becomes the Myth.
 
 ## 🔥 Latest Video｜最新發布
 
-▶ K線西遊記｜點亮花果山・宇宙萬物交易所（倒數6天）11520  
-👉 https://www.youtube.com/shorts/4uuLrPrTdGE
+▶ K線西遊記｜點亮花果山・月老紅線殿（倒數5天）  
+👉 https://www.youtube.com/shorts/HS9470nIEVw
 
 （本區由 GitHub Actions 自動更新；首頁 iframe 保持固定世界觀主軸影片）
 <!-- LATEST_VIDEO_END -->
