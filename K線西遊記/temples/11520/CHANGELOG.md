@@ -1,4 +1,63 @@
+## 2026-12-20 — PR701 deployment review and Handbook v1.0
+
+- Continue the same Draft #701 and original manifest; add `K11520-PR701-DEPLOYMENT-REVIEW-20261220.1` under the existing continuation section. Official new Brain/Position/Trigger/adapter addresses and receipts remain null; no execution approval is granted.
+- Capture six existing oracle candidates and public role code presence at canonical BSC56 block 140463212. Explicitly separate dated USD source observations from an approved settlement oracle. RedStone ETH age was 576 seconds; constant-round/source-unit/independence and adapter gates remain open.
+- Make the role graph, immutable Trigger deployer-admin choice, governance envelope gap, gas/capital caps, original buttons and same-order receipt reconciliation reviewable. Reuse the prior 0.0025 BNB aggregate fee proposal; propose a 2M-gas trade/observation ceiling because an existing local fill used 1,242,122 gas. Neither cap is spend authorization.
+- Correct the existing offline Mainnet package builder to enforce V1 maximum 1C; add positive bounded-capability and high-C rejection checks in its existing test mode. Keep all historical chain97 and contract stress fixtures intact. The builder still cannot encode a contract-governance sender and never signs or broadcasts.
+- Consolidate current status/reproduction/links/blockers in the original `HANDOFF_CURRENT.md` as Handbook v1.0. Higgsfield native PNG/failed trial video and 3D, chess integration, Android and #701 each retain separate acceptance states; no parallel journal or public game deployment.
+- Exact-source validation and this revision's CI links are recorded in Handbook v1.0; historical results below are not relabeled as current mainnet/Android acceptance.
+
+## 2026-12-20 — PR524 authorized draft submission
+
+- Preserve candidate K11520-PR524-BINDING-QUOTE-20261220.1 runtime code and prior local evidence.
+- Human authorized independent branch / Draft PR / same-source CI only. No merge, deployment or funds.
+- Append purpose/version/source-hash/null-address/receipt checklist to the existing Mainnet manifest;
+  separate formal USD INDEX settlement from reference USDT and exclude legacy/bank/token/predicted deposit targets.
+- Bind every Trading Readiness checkout to the PR head or workflow commit for explicit evidence provenance.
+- Original DOT branch, production entry, old saves and Higgsfield/chess work remain outside this patch.
+
 # 11520 Changelog
+
+## 2026-12-20 · PR524 contract and quote binding continuation (local candidate)
+
+- Task: `K11520-PR524-BINDING-QUOTE-20261220`; author: ChatGPT / 自然1 / `chatgpt-01`.
+  Human direct request: handle #524 contract binding and quotations. This is bounded local engineering,
+  not an atomic workforce claim, remote push, main merge, deployment or wallet-owner transaction approval.
+- Base: `48c1a35f43838a543f74aaf06128d9985cbada8b`. Original PR524 head
+  `a678437d435e2b7f58704e81782b1db542716692` and DOT branch remain preserved.
+  The old PR is 347 commits behind this main; its custody protections already exist in main.
+- `runtime/real-trading-market-binding.mjs` now separates the preserved USDT reference/save IDs
+  from `BTC_USD_INDEX`, `ETH_USD_INDEX`, `BNB_USD_INDEX`. Contract indices remain 0/1/2.
+  Strict metadata checks reject zero/colliding addresses and truthy flags; metadata never enables execution.
+- `runtime/real-trading-feed-provenance.mjs` derives explicit USD units and reference identities from
+  that same binding. Original six feed settings and production-disabled quorum policy are unchanged.
+- `runtime/real-trading-order-intent.mjs` and `runtime/real-trading-preflight-ui.mjs` require/carry
+  explicit settlement identity into unsigned create/close reviews. Generic unsigned intent requires
+  explicit USD/source metadata. Pending and completed review text distinguish USD INDEX from USDT reference.
+  Wallet identity/chain mismatch stays blocked. No reference-to-USD conversion is introduced.
+- Existing `tests/11520-real-trading-market-binding.test.mjs`,
+  `tests/11520-real-trading-feed-provenance.test.mjs`,
+  `tests/11520-real-trading-order-intent.test.mjs`,
+  `tests/11520-real-trading-preflight-ui.test.mjs` cover the changed boundaries.
+  `tests/11520-kgen-margin-wallet-foundation.test.mjs` retains main's ledger/withdrawal/recovery tests
+  and adds the original PR524 identity-only probe plus a missing-source-pin rejection case.
+- `.github/workflows/11520-trading-readiness.yml` restores exact-head BSC56 read-only KGEN identity
+  evidence; public BSC97 becomes manual opt-in, default false. All original local EVM jobs and browser
+  runners are preserved. `docs/K11520_MAINNET_DEPLOYMENT_MANIFEST.json` cumulatively records the
+  original direction and token source pin. Brain/Position/Trigger remain null; approval remains NOT_GRANTED.
+- `tests/11520-browser-settlement.mjs` checks both open/close USD-versus-reference text and saves
+  a close-review screenshot when run. This browser test was syntax-checked but NOT EXECUTED here.
+  `tests/11520-ui-static.test.mjs` pins this exact order-intent body and its actual candidate metadata.
+- Functional evidence: six focused Node suites, 230 PASS / 0 FAIL / 1 explicit public-RPC SKIP;
+  one existing LAN test excluded after base and candidate both failed at unavailable networkInterfaces().
+  Exact source-pin test 1/1 PASS; independent scoped source/functional checks 7/7 PASS.
+  These numbers are local/synthetic evidence, not mainnet or Android acceptance.
+- FUNCTIONAL_QA: PASS_WITH_RECORDED_ENVIRONMENT_EXCLUSIONS. VISUAL_QA: NOT_TESTED / NOT_COMPLETE.
+  Android Chrome: NOT_TESTED. Public BSC56 identity RPC, live quote freshness, deployed trading contracts,
+  Solidity/EVM suites and GitHub Actions were not run in this session. No signing or broadcasting occurred.
+- Rollback: revert only this candidate's existing-file diff against the stated base. No save schema,
+  simulation ledger, financial formula, public quote generator or historical BSC97 adapter was migrated.
+
 
 ## V2.9.12 · 手機浮動搖桿與公開版號
 

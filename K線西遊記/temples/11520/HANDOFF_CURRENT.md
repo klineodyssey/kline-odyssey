@@ -1,3 +1,255 @@
+<!-- HANDBOOK_V1_CURRENT_BEGIN -->
+# 工程交接簿（Handbook）v1.0
+
+更新日：2026-12-20（Asia/Taipei）。唯一續作入口為本檔 `HANDOFF_CURRENT.md`；下方舊紀錄保留為歷史，不另開平行日誌。
+接續者：自然1／31號帥／chatgpt-01。本輪依英明指令由同一位執行，沒有另派代理。
+順序：先收尾 Higgsfield 原生產物驗證，再續作 Draft PR #701。兩者完成狀態獨立。
+
+| 欄位 | Higgsfield／魏車曹操 | #701／花果山正式真單 |
+|---|---|---|
+| 本輪狀態 | 原生 PNG 已取得並內嵌；原生影片與 3D 被試用拒絕；完整驗收未通過 | 同一 Draft 的部署方案已具體化；原工具 V1 上限修正及同程式提交六條 CI 通過；尚未部署、尚無真單 |
+| 現用版本 | `1.2.0-preview.3`／BUILD `20261220.3`，原 1.2.0 引擎與棋盤程式逐位元相同 | 程式提交 `f1868f4a4455b7bb9d7b289c8afcb8c9d9d27215`；收尾僅補原清單與本交接簿證據 |
+| 實際產物 | Higgsfield Seedream 5.5 原生 PNG；沒有 MP4、GLB、骨架或動作檔 | 原 Draft #701、原部署清單與原回執／訂單防護 |
+| 已通過 | 20 項模型／存檔邊界測試、8 項文件 stub 控制器測試；原圖內嵌 SHA256 一致 | 本輪程式提交六條 GitHub Actions 全綠；有本機 EVM、CI Chromium 與主網唯讀證據，均非本人主網真單 |
+| 未通過／未實測 | 原生步行動畫、可操作 3D；實際瀏覽器畫面及 Android 關閉重開未實測 | 新版主網地址／正式 USD feed 核准／手機／本人逐筆簽署及真實回執未完成 |
+| 尚未獲准 | 付費／升級／續訂／公開部署；不得手刻模型或自寫動畫冒充原生產物 | 合併、正式部署、廣播交易、代簽、動款、啟用正式交易 |
+
+## A. Higgsfield 原生證據與原棋局續作
+
+- 先查帳號：Ultra 方案的 `mcp_limited` 試用，開始與結束查詢餘額同為 160 點，trial credits 同為 150；本輪觀察扣點 **0**。這是前後餘額差，非平台逐筆發票。
+- 原生文字轉 3D：`tripo_3d`，1 個帶貼圖/PBR 模型，標準品質、20,000 面、auto_size，預估 **5 點**；已實際送出一次。平台拒絕：`This model isn't covered by the free trial. Choose a paid plan to continue.` 沒有產生 job 或模型，沒有付費重試。
+- 原生角色圖：`model:auto` 解析為 `seedream_5_5`，characters、3:4、1k、1 張，標價 **1 點**。job `a668e0d2-f233-45f5-8773-2b45f4d2ab2a` 已 completed；目視為普通成人比例全身曹操。PNG 並不是 3D 模型。
+- 原生圖轉影片：同角色圖 UUID 作 image reference；`model:auto` 解析為 `seedance_2_5`、omni_reference、6 秒、720p、3:4、無音訊，標價 **42 點**。已實際送出一次，得到同一試用拒絕，沒有 job/MP4。功能額度清單列為試用模型，實際執行仍拒絕；兩份回應保存在證據包，不能以清單推論已成功。
+- 未使用手製模型、自寫人物動畫、替代生成軟體、購買額度或升級。沒有取消／續訂操作；訂閱排程細節保存在帳號私有證據，接手不得宣稱自動續訂已取消。
+
+### 檔案、版本與取回
+
+所有 Library 連結須原帳號授權；沒有公開發布素材。
+
+| 檔案 | 原帳號 Library 位置 | SHA256 |
+|---|---|---|
+| `hf_20261220_140224_a668e0d2-f233-45f5-8773-2b45f4d2ab2a.png` | https://chatgpt.com/library?file_id=libfile_fde3_f-087edda9a3b08191a5f51ee4241fd937_539120bf58708191a3debfde89dbd050&account_id=personal | `bedac93cec0ab9ae53be2ad274985a83302888a257fc4490fafb8639bad97a05` |
+| `KLINE_Chess_1.2.0_WeiTrial.html`，Library 同檔第 1 版 | https://chatgpt.com/library?file_id=libfile_fde3_f-3310632258a48191b937516bfce2b0df_539120bf58708191a3debfde89dbd050&account_id=personal | `f26849aa5f74c378f974bebaa478ed2c67e78b0d2ac8225ef1caa4f8dc89bcee` |
+| `Higgsfield_Native_Evidence_20261220.zip` | https://chatgpt.com/library?file_id=libfile_fde3_f-28eb602a91f4819192fe59a57604082d_539120bf58708191a3debfde89dbd050&account_id=personal | `8416ae70360bac1e3e6592952767ac503145e7ae507ef2803cec7c3a0c4f473a` |
+
+證據包含原生 PNG、實際報價／拒絕／餘額 JSON、原 1.2.0 基底、既有增量 builder、UI／存檔擴充檔、成品 HTML 與測試程式／結果。原生 PNG 原始位元組直接嵌入 HTML；沒有重繪、裁切或偽造動作。
+
+### 操作與重跑
+
+1. 沿原來源開啟同一 `KLINE_Chess_1.2.0_WeiTrial.html`，用原玩家進入；先匯出舊局備份，不清除網站資料、不開無痕、不重建原局。儲存仍使用原 DB `kline-earth-chess-preview-1-2`。
+2. 按「曹操視角」。原生靜態角色圖顯示同一 #00，核對 KGEN 及 X/Y/Z。按「確認 AI 自駕兩步」後讀路線，再按「同意這條路線」。可用「人類接回」中斷。
+3. 新局示範為 `(0,0,0) → (0,1,0) → (0,2,0)`，#00／KGEN 25／局號不變；舊局按其當下合法路線，不重置至示範座標。完成後切「魏車棋盤」，原兩筆回執仍在，重送同一步 100 次不重走、不重扣資源。
+4. Android 待驗：先記錄重開驗收點，記下原局號／棋子／落格／資源／已走步數；關閉 Chrome 後，以同一來源及玩家重開，再核對。中途重開必須暫停，經本人再次確認只補剩餘步數。不能將新檔下載位置視為必然同源。
+5. 工程重跑：解壓證據包後在根目錄執行 `python build_wei_trial.py`、`node chess_trial_acceptance.cjs`、`node chess_trial_ui_smoke.cjs`。前兩者驗證原 reducer/BoardRules 未改與 20 項案例，第三者為 8 項 stub UI 流程；均不等於實際 IndexedDB、瀏覽器像素或 Android。
+
+本機僅有 Chromium 啟動腳本，`/usr/lib/chromium/chromium` 不存在；沒有 Android 裝置／adb。實際瀏覽器畫面與 Android 驗收 **NOT_TESTED / NOT_COMPLETE**；沒有用桌面模擬尺寸冒充 Android。下一步是由平台解釋試用功能／執行權限不一致；只有取得原生動態或模型與新授權後才續驗該部分。
+
+## B. #701 接續狀態（與 A 欄分開）
+
+原 Draft：https://github.com/klineodyssey/kline-odyssey/pull/701 。沿用分支 `chatgpt-handoff/K11520-PR524-BINDING-QUOTE-20261220`，原 #524 head `a678437d435e2b7f58704e81782b1db542716692` 保留。
+部署唯一清單：`docs/K11520_MAINNET_DEPLOYMENT_MANIFEST.json`。目前 Brain proxy／implementation、Position、Trigger 正式地址及部署回執均為 null；`MAINNET_EXECUTION_APPROVAL=NOT_GRANTED`，正式交易開關為 false。
+
+本輪程式提交 **`f1868f4a4455b7bb9d7b289c8afcb8c9d9d27215`** 的 CI（不是前次結果）：
+
+| Workflow | 實際結果 | 同提交 Run |
+|---|---|---|
+| KAIOS Portal Product QA | success | [50637062717](https://github.com/klineodyssey/kline-odyssey/actions/runs/50637062717) |
+| 11520 Trading Readiness | success | [50637062714](https://github.com/klineodyssey/kline-odyssey/actions/runs/50637062714) |
+| 11520 Oracle Provenance | success | [50637062710](https://github.com/klineodyssey/kline-odyssey/actions/runs/50637062710) |
+| 11520 Universal Exchange V2 | success | [50637062725](https://github.com/klineodyssey/kline-odyssey/actions/runs/50637062725) |
+| 11520 Responsive Product QA | success | [50637062709](https://github.com/klineodyssey/kline-odyssey/actions/runs/50637062709) |
+| 11520 Game Product QA | success | [50637062722](https://github.com/klineodyssey/kline-odyssey/actions/runs/50637062722) |
+
+Trading 既有 Node 組為 231 PASS／1 explicit public-RPC skip；Universal 既有主組 694 PASS／1 skip（重疊測試不累加）；BSC 身分唯讀 34 PASS。原離線 Mainnet builder 在本機與同提交 CI 均 PASS。Local EVM 是 Ganache chain 1337 的 mock token/feed；錢包瀏覽器是 CI Chromium 與本機測試帳號，legacyClose／legacyWithdraw PASS、newRisk BLOCKED、m1Writes=0。沒有主網寫入。
+
+部分原 artifact 檔名用 GitHub 暫時測試合併 SHA `d54195f7ed059e469db2e5001cd965cf1725aa22`；已核對其 tree 與程式提交相同：`4b45e90b29f7b26da53d2cef1abbdfbc630c827a`。這不是合併 main。收尾提交只補原清單／交接簿的證據，程式提交與實測 Run 始終明列，不把舊 CI 改名冒充較後提交。
+
+`FUNCTIONAL_QA`：CI 明列範圍內通過；`VISUAL_QA`：已目視本輪 390×844／844×390 錢包返回畫面、直向 USD 委託審查與橫向平倉審查，僅有限截圖檢視，完整正式視覺驗收 **NOT_COMPLETE**；`ANDROID_CHROME`：**NOT_TESTED**；`OWNER_MAINNET_REAL_ORDER`：**NOT_RUN**。
+
+本輪已把上述項目補到原清單 `continuation20261220.deploymentProposal`，方案號 `K11520-PR701-DEPLOYMENT-REVIEW-20261220.1`。這是一份可核對的方案，完整可簽封包仍因下列條件未齊而封鎖；沒有以工程授權當成部署授權。
+
+### B1. 本輪正式 USD 報價來源核對
+
+唯讀 BSC56 區塊 **140463212**，hash `0x75ce7bfe51b46f6c3685a078c2296aa9da714802b8eb4167f9d76400a54b8d12`，時間 **2026-12-20 22:15:02 台灣時間**。共 2 批、33 個唯讀 RPC，狀態讀取皆固定同一 canonical blockHash；沒有 signer 或交易廣播。
+
+| 市場／來源 | 原始值依 8 位小數解讀 | 距來源更新 | 本輪能證明的範圍 |
+|---|---:|---:|---|
+| BTC / Chainlink | 46499.39255488 USD | 5 秒 | description 明示 BTC / USD、完整正值輪次 |
+| ETH / Chainlink | 1538.48218138 USD | 13 秒 | description 明示 ETH / USD、完整正值輪次 |
+| BNB / Chainlink | 450.76652981 USD | 20 秒 | description 明示 BNB / USD、完整正值輪次 |
+| BTC / RedStone | 46484.04348363（原 registry 的 USD 候選） | 1 秒 | roundId=1；鏈上描述不足以單獨證明 USD，保留 UNKNOWN |
+| ETH / RedStone | 1535.285396（原 registry 的 USD 候選） | 576 秒 | roundId=1；鏈上描述連資產也未標明，須比對官方清單；官方 heartbeat 6 小時 |
+| BNB / RedStone | 450.519296（原 registry 的 USD 候選） | 45 秒 | roundId=1；須既有 timestamp adapter／官方單位映射核對 |
+
+這是有時間戳的來源快照，不是目前市價或已核准的結算報價。UNKNOWN 不代表已證明該 feed 幣別錯誤。沒有把不同時間的值平均後稱為正式價，沒有 USD=USDT 換算。正式指數用 USD，保證金／結算帳務資產仍為 KGEN。
+來源：[Chainlink API](https://docs.chain.link/data-feeds/api-reference)、[Chainlink 更新方式](https://docs.chain.link/data-feeds/overview)、[RedStone BNB 清單](https://app.redstone.finance/push-feeds?networks=bnb&testnets=true)、[ETH 詳頁](https://app.redstone.finance/push-feeds/ETH/bnbMultiFeed)。單次快照不證明來源獨立性、持續新鮮度、延遲或可開倉能力。
+
+### B2. 待英明核定的角色與費用
+
+沿用原案公開角色候選；本輪已補治理代理實作、角色與等待時間唯讀核對，沒有驗證本人持有簽署權，沒有授權角色變更。
+
+| 用途 | 原候選／約束 |
+|---|---|
+| 部署及資本來源 | `0xb3C54ca96De0dED4Ca0151F629ff9781506ba261`，仍待本人確認 |
+| Brain 管理／升級、Position 管理 | `0xa2792fBDCc8A8AaC364053431D44E0a8D335E166`，本輪讀到合約 code；不可當 EOA 發送者 |
+| 治理提案／另一核准者 | `0xCd60BF474e691F2484950a0276Eaf507616Ca4b9`／`0xc15E08834fCA9F2d3462a3f8f0BC30524D6dd756`；原路徑 propose → distinct approve → 3600 秒 → execute；本輪讀回角色分離、delay=3600 及歷史實作地址一致，完整封包仍待完成 |
+| 暫停權 | `0xEBEeAC6d09D2d28Db8010b0923442C9Eb2b702FE`；Brain 升級另有至少 24 小時延遲，不以一小時治理等待取代 |
+| Trigger 管理及 keeper | 原部署人候選；**Trigger admin 永久等於建構時部署人**，現有合約不能事後轉移此 admin，須明確核准 |
+| 結算／執行 | Brain.SETTLEMENT_ROLE 只給實際新版 Position；Position.executor 只綁實際新版 Trigger；不得給 EOA 或舊合約 |
+| 國庫／Brain keeper | `0x9EcAe137b3A307971EB77B4CDB3ba13aeeF5297C`／Brain keeper 為零地址，不啟用自動薪資 |
+| 玩家首單錢包 | 英明驗收時選擇的既有錢包；尚未指定，不擅自等同部署人 |
+
+費用提案：交易手續費 0 bps；gasPrice 上限 **0.05 gwei**；總 gas **50,000,000**；總 gas 費 **0.0025 BNB**；每筆原生 value **0**。這些是待核上限，不是實際 gas 估價，也沒有支出授權。每次簽署前必須以完整 calldata 重新估算，總額包含治理外層、轉接器、啟用與首單；超限即停，不自行加價。
+
+每筆 gas 上限提案：核心部署 8M、單一 oracle adapter 1.5M、治理外層／設定 350k、ERC20 授權 100k、資本入金或玩家存提／領款 400k、createOrder 600k、close／keeper observation 2M。舊 300k 驗收上限無法涵蓋本輪同程式提交本機 `observeOrder:2` 的 1,242,122 gas，所以 2M 為本輪**待核修正**，不是主網實測。付費報價服務預算 0；不得隱含支付 oracle update fee。
+
+原歷史資本候選為 settlement 20M KGEN＋insurance 5M KGEN；**本輪可移動金額仍為 0**，不得依舊候選直接撥款。首單提案為 BTC/USD INDEX、0.001C、1 lot、最多要求存入 1 KGEN；若轉帳稅使實收不足一 lot，就停止，不自動追加。限價與方向由本人於當時檢視新鮮正式 USD 價後選定，不能使用上表舊快照。
+
+### B2a. 治理唯讀補證（仍非新版入金地址）
+
+原 PR #135 head `2d6d152e0d3c885822745c43d4d96a0836bf4e0e` 保存 `KGEN-KAIOS/contracts/BankGovernance_Upgradeable.sol` 與 `KGEN-KAIOS/abi/BankGovernance_Upgradeable.json`。已依原檔讀取，沒有把舊銀行程式恢復到現行 runtime。
+
+在 BSC56 區塊 **140466555**（2026-12-20 **22:40:10 台灣時間**，hash `0xd4b67fd01c2e6d3d9ed93d2892f0b8c011b1e87ce23430644f89513d9b8522de`），以 2 批 33 個 allowlist 唯讀 RPC 固定同一 blockHash，核到：
+
+- 治理 proxy 的 EIP-1967 implementation 為歷史 `0x9d919E66AE2746D41D978e3d51DF594B2E5F5582`，version `1.0.0`、governanceDelay `3600`、governanceFinalized `true`。實作 runtime 7,255 bytes，keccak256 `0xbd53433b3e3025500b3488205e7d3db0be8637a26fe668960634b33e8f3bac20`。
+- `0xCd60…` 有 PROPOSER_ROLE、無 APPROVER_ROLE；`0xc15E…` 相反。治理 proxy 有 DEFAULT_ADMIN_ROLE／UPGRADER_ROLE；原部署人不持有本輪查的四種角色。完整地址在 B2 表及原始 JSON。
+- 已以原設定 solc 0.8.24／OZ 5.0.2、optimizer runs=1、viaIR、paris、metadata bytecodeHash=none 重編原始碼；只依 compiler 宣告的 UUPS `__self` immutable 綁實際 implementation，**7,255 bytes 全部對版、ABI 也完全相同**。這是離線功能／來源驗證，不證明本人控制錢包。外層 propose／approve／execute 的 calldata、nonce、gas 與權限封包仍未完成，不能用合約地址冒充 EOA。
+
+技術包內 `node verify_governance_runtime.cjs` 可離線重編對版；`node capture_governance_readonly.cjs --decode-saved` 可離線重解全部保存回應；不加此參數才重讀公用 RPC。兩種方式都不含 signer 或寫入方法。角色核對沒有寫入新 Brain／Position／Trigger 的正式地址欄。
+
+### B3. 原按鍵、部署順序及重開驗收
+
+1. 先凍結同一來源、編譯器 0.8.24／OZ 5.0.2、ABI／bytecode／儲存配置及公開角色。完成治理外層編碼、來源政策、nonce／gas／金額上限後，交英明核准**完整封包**。目前只有方案，沒有可簽封包。
+2. 核准後才依序部署 Brain implementation、原生 ERC1967Proxy＋原子 initialize、Position、Trigger、已核定 adapters。Position 對尚未部署 Trigger 的建構相依僅能留在 nonce 綁定的內部封包期望；必須逐筆與真實回執比對，絕不可填入正式地址欄。
+3. 暫停新風險，經真實治理路徑綁 Position／Trigger／角色及正式 USD feeds。維持 capability=0，直到來源、價格區間、age／skew／spread、效期及獨立性證據全部核定。未核前不放寬來源／freshness 來湊過關。
+4. 資本撥款、啟用與正式入口各需對應的明確授權。存款只核實收；Player Principal／Settlement Capital／Insurance／PlayerClaimable 各自分帳。
+5. 本人「入金」：必要時精確額度 approve 新 Brain，再 depositMargin，兩筆分別確認。核 MarginDeposited 的 requested/received、錢包及 principal 實際差額。
+6. 本人「開倉」：原 Trigger.createOrder；OrderCreated 只代表掛單，須真實 keeper.observeOrder 的 OrderFilled／PositionOpened／Brain 保證金回執才算成交。首單 keeper 動作也由核准的人本人確認，不啟用 AI 無人代送。
+7. 本人「平倉」：原 Trigger.closePosition；核 Position 與 Brain 同單結算、實際盈虧及未付債權；沒有把螢幕報價當成交價。本人「提領」：Brain.withdrawMargin；有真實剩餘債權才另確認 claimSettlement，核錢包實收。
+8. 重開沿用 account／chain56／原 orderId／positionId／nonce／txHash。已送未確認只查原 hash／nonce／canonical block，禁止自動重簽或重送；同一回執 `(chainId, contractAddress, txHash, logIndex)` 只入帳一次。**createOrder 本身沒有 clientId 去重；另簽第二筆就可能是新單，不能宣稱合約自動擋下。**
+
+必驗：錢包拒絕、雙擊、送出未挖礦關閉、已挖礦未落本機回執關閉、回執重播 100 次、切帳號／鏈、RPC 逾時、區塊 hash 改變。上述是驗收清單；本人 BSC56 真單及 Android 尚未實測。
+
+### B4. 本輪程式修正、重跑及明確卡點
+
+只修改原 `KGEN/scripts/rehearse_bsc_testnet.mjs` 的離線 Mainnet builder：`cMax=1`，capability 僅允許 0／0.001／0.01／0.1／1C；5C／100C 被拒絕且不產生交易。歷史 BSC97 及合約壓力測試仍保留 100C，沒有新建交易引擎或改合約原始碼。
+重跑：在同一 commit 安裝既有 CI 釘選相依 `solc@0.8.24`、`ethers@6.15.0`、`@openzeppelin/contracts@5.0.2`、`@openzeppelin/contracts-upgradeable@5.0.2`，執行 `node KGEN/scripts/rehearse_bsc_testnet.mjs --test-mainnet-package`。本輪已實際執行並回報 `MAINNET_UNSIGNED_PACKAGE_TEST_PASS; SYNTHETIC_ONLY; NO_PROVIDER_SIGNER_OR_BROADCAST`；含 0.001／0.01／0.1／1C 正例及 5C／100C 拒絕、來源／金額／幣別／重複欄位等原有反例。沒有 provider、signer 或廣播。腳本 SHA256 為 `667343b60602a21af450411d3015c598f8b8a8688213e17eeddb8ec3599a1a2d`；本輪同程式提交 CI 結果見下表。
+
+唯讀重跑程式及原始 JSON 會隨技術證據包保存：`capture_bsc56_usd.py` 預設只向上述公用 RPC 送兩批 allowlist 讀取；`--decode-saved` 完全離線重解原回應。code 的 SHA256 是檔案指紋，不冒稱 Ethereum keccak codeHash。
+
+尚卡：①第三來源及完整 USD 來源政策／效期／風險能力未核；②治理 ABI／實作 runtime 對版與角色／delay 唯讀已通過；本人控制權及外層封包仍待驗，現有 DIRECT_EOA builder 不可冒用；③費用與資本本人未核；④新版部署及回執不存在；⑤BSC56 真實簽署／回執橋與 Android 驗收未完成；⑥本人真單尚未跑。下一位先解①②並保留原防護，再交同一份完整封包核准。不能只把 executionReady 或 productionQuorumReady 改成 true。
+
+尚未獲准：合併、部署、付費訂閱、代簽、廣播、任何 KGEN／BNB 移轉、開正式入口。英明對本輪原生 Higgsfield 試用與草稿工程的授權，不是上述動作的授權。
+
+### B5. 技術證據取回與重跑（唯一敘事入口仍為本檔）
+
+| 交付物 | 原帳號 Library | 內容／版本 |
+|---|---|---|
+| `PR701_K11520_Deployment_Checklist.json` | https://chatgpt.com/library?file_id=libfile_fde3_f-b8232c9376448191a90d90a6d48d26e7_539120bf58708191a3debfde89dbd050&account_id=personal | 原 Library 同檔更新為第 1 版；與本 repo 原部署 manifest 逐位元相同 |
+| `PR701_Deployment_Proposal_Evidence_20261220.zip` | https://chatgpt.com/library?file_id=libfile_fde3_f-8d4afb09c8dc81919e2276cb412ff883_539120bf58708191a3debfde89dbd050&account_id=personal | 技術證據包第 0 版；36 項原始回應／來源／測試資料，不另建工作日誌 |
+
+清單 SHA256：`ffe89898e4b98395f0be138a62a1d01805e3375e433a596eada5b154f6090ddc`。技術包 SHA256：`2d4ccd0cca800545f697f49ffde10619f5cdb1d99ad6f0d019c8afe6b63da6b0`，13,119,587 bytes。包內 `evidence-index.json` 列出各成員的路徑、大小、SHA256 與重跑指令。原生 Higgsfield 圖／影片／模型的結果只在 A 欄及獨立 Higgsfield 技術包，不拿 #701 畫面或本機 3D 代替曹操產物。
+
+#701 程式重跑使用上列 **f1868f4a** 提交與既有 CI 釘選相依；封存包保留同版原腳本／合約／離線編譯結果。解壓後需離線重解時，在 `pr524_work/` 安裝相同釘選相依，再回到解壓根目錄：
+
+```sh
+python pr701_proposal_evidence/capture_bsc56_usd.py --decode-saved
+node pr701_proposal_evidence/capture_governance_readonly.cjs --decode-saved
+node pr701_proposal_evidence/verify_governance_runtime.cjs
+```
+
+這三條不送出交易；前兩條使用已保存回應，最後一條完全離線重編對版。完整工程單元／瀏覽器測試應在同一 Git commit 重跑原 workflow，不把手動改成測試通過。CI 原 ZIP 均先核對 GitHub 提供的 SHA256；其本機地址、mock 回執與 synthetic unsigned package 都不是正式新地址或本人真單回執。
+
+收尾只更新既有 manifest／本交接簿；所有程式維持 f1868f4a。較後的文件提交若觸發自動檢查，應從 [同一 PR 的 Checks](https://github.com/klineodyssey/kline-odyssey/pull/701/checks) 查其實際狀態，不把上述 f1868f4a 的 Run 改標成較後 head。
+
+<!-- HANDBOOK_V1_CURRENT_END -->
+
+---
+
+## 歷史紀錄：PR524 binding / quote continuation — 2026-12-20 (authorized draft submission)
+
+TASK_ID: K11520-PR524-BINDING-QUOTE-20261220
+AUTHOR: ChatGPT / 自然1 / chatgpt-01
+MODE: HUMAN_DIRECT_DRAFT_PR_CONTINUATION / MANUAL_DISPATCH_NON_ATOMIC
+BASE_FROM: 48c1a35f43838a543f74aaf06128d9985cbada8b
+ORIGINAL_PR: https://github.com/klineodyssey/kline-odyssey/pull/524
+ORIGINAL_PR_HEAD: a678437d435e2b7f58704e81782b1db542716692
+SUBMISSION_BRANCH: chatgpt-handoff/K11520-PR524-BINDING-QUOTE-20261220
+REMOTE_STATE: AUTHORIZED_DRAFT_SUBMISSION; OBSERVED_HEAD_AND_CI_IN_PR / ORIGINAL_PR_PRESERVED
+
+### BOOT / MUST READ
+
+Read fixed main Boot, active Physics CURRENT, universe map, root/local AGENTS, active worker registry,
+Canon/workspace/protected-path/lease/stale-handoff rules and current trading specification.
+Registry chatgpt-01 is ACTIVE/T5; no new registry record, identity substitution or atomic claim is asserted.
+The current Human instruction explicitly authorizes an independent branch, Draft PR and exact-candidate CI;
+no merge, deployment, signing or funds movement. The continuing worker is chatgpt-01 alone.
+The original candidate code is preserved; this submission adds the current deployment checklist. Prior #523 ordinary
+engineering HOLD was superseded by the existing PR673 direction; it is not a global blocker here.
+
+### PROTECTED PATH CHECK / TASK PLAN
+
+Keep the original DOT branch, all historical evidence, latest main custody/order protections and saved
+player/order identities. Modify existing binding, provenance, unsigned review, tests, manifest, CI and
+handoff/changelog owners only. Do not change token or settlement contracts, Boot, Physics, wallet signer,
+private keys, live capital, approved oracle state, original chess/battle/restaurant files or production site.
+
+### EXECUTION
+
+1. Main already contains the original PR524 custody snapshot/allowance/ABI/nonce/target safeguards,
+   plus later createOrder/closePosition reviews. Do not transplant the old whole files over main.
+2. Preserve BTCUSDT/ETHUSDT/BNBUSDT reference and save IDs; add explicit BTC_USD_INDEX/ETH_USD_INDEX/
+   BNB_USD_INDEX settlement identities with USD units and unchanged contract indices 0/1/2.
+3. Both unsigned order input and its digest-bound quote must declare the matching settlement identity.
+   USD unit, reviewed oracle source, quorum, timestamps, role routing, source/code/ABI hashes, margin
+   and admission checks remain required. Their input metadata is not live chain verification.
+4. metadataReady is only metadata readiness. eligible/orderSubmissionEnabled/signerRequestEnabled
+   remain false. All unsigned review and adapter execution flags remain disabled. Zero/colliding
+   addresses, nonboolean flags and inconsistent wallet chain do not grant authority.
+5. Preserve all six historical feed identities; make their USD unit and USDT reference relationship
+   explicit without conversion, parity assumptions or production activation.
+6. Restore the original PR524 exact-head KGEN identity-only CI probe and manifest source pin.
+   It uses two bounded read-only batches and the same canonical block hash, never unpinned fallback.
+   Public BSC97 is preserved as manual opt-in; existing local EVM/browser jobs remain intact.
+
+### FINAL REPORT / TEST / REVIEW
+
+| Check | Result and limit |
+|---|---|
+| Four binding/feed/order/preflight Node suites | 161 PASS, synthetic and local source tests |
+| Existing order-route suite | 37 PASS |
+| Foundation/probe scoped suite | 32 PASS; public BSC56 probe explicitly SKIP |
+| Existing LAN preview test | Excluded from scoped run; base and candidate both fail with unavailable networkInterfaces() |
+| Exact metadata/source-pin test | 1 PASS |
+| Independent scoped functional/source checks | 7 PASS; original core files and financial/testnet sections preserved |
+| YAML and existing job preservation | PASS |
+| Browser source | Syntax checked; new assertion/screenshot path NOT RUN |
+| Visual QA / Android Chrome | NOT_TESTED / NOT_COMPLETE |
+| Mainnet identity readback / live quote freshness / real orders | NOT_TESTED |
+| Solidity/EVM and GitHub Actions on this candidate | NOT_RUN |
+
+The combined six-suite run is 230 PASS / 0 FAIL / 1 explicit SKIP, with the separate LAN test excluded.
+Do not count that exclusion or public-RPC skip as PASS. Do not substitute these tests for real Android,
+deployed contract readback, owner signing, mainnet fills or settlement receipts.
+
+### Remaining exact blockers and next action
+
+- Manifest still has null Brain proxy/implementation, Position and Trigger addresses, and
+  MAINNET_EXECUTION_APPROVAL=NOT_GRANTED. Obtain approved deployment receipts and exact source/code/ABI/
+  routing/proxy readbacks for the same candidate; do not substitute old legacy or predicted addresses.
+- Approved per-market USD feed configuration, independent/fresh observations and unexpired trading
+  capability remain required. Public USDT references and this token identity probe cannot supply them.
+- Run same-candidate browser screenshots and Android Chrome acceptance, then assess any actual
+  action-specific deployment/transaction approval separately. No wallet owner action has been requested.
+- Root AGENTS commit/push approval is now satisfied by the explicit Human continuation order.
+  Submit the independent chatgpt-handoff Draft PR based on verified current main. Preserve the DOT
+  branch. CI completion and exact observed commit must be reported in the PR; do not infer PASS.
+- Same manifest continuation20261220 holds the new deployment checklist. New official addresses and
+  receipts remain null until separately authorized successful deployment; token/legacy/bank addresses
+  and historical predictions cannot substitute. Final owner-wallet UI acceptance is NOT_RUN.
+
+Previous handoffs below are retained cumulatively.
+
 ## PR672 market / 12682 / native-control continuation — 2026-11-17
 
 WORK_ID: K11520-MARKET-12682-20261117-01

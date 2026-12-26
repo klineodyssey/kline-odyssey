@@ -1,20 +1,20 @@
 /* KGEN_META
-VERSION: 1.0.0
-REVISION: 2026-10-06.SIMULATION-ORDER-PLAYABILITY
+VERSION: 1.2.0
+REVISION: 2026-12-20.BSC56-SETTLEMENT-IDENTITY
 PRODUCT_CONTEXT: V2.9.5
 STATUS: CANDIDATE
-LAST_UPDATED: 2026-10-06
-UPDATED_BY: dot / TEMPORARY_EXTERNAL_ENGINEERING_MAINTAINER / HUMAN_AUTHORIZED_2026_10_05
-REVIEWED_BY: dot / independent scoped metadata and provenance review / 2026-10-06; no registered Reviewer role or release approval
-SOURCE_COMMIT: 0ad0cffe33d23d1104baa963fedef25ad149a0ac
-TASK_ID: K11520-SIMULATION-TRADING-P0-20261006
-CHANGE_REASON: Isolate simulation source and recovery guards across the existing order lifecycle; reject synthetic provenance on REAL paths.
-ANCESTOR: K線西遊記/temples/11520/runtime/real-trading-order-intent.mjs @ e26f3a76ef0be7f43058225f46def3fbe123371e
-SOURCE_OF_TRUTH: TRUE
+LAST_UPDATED: 2026-12-20
+UPDATED_BY: ChatGPT / 自然1 / chatgpt-01 / HUMAN_DIRECT_ORDINARY_LOCAL_ENGINEERING
+REVIEWED_BY: ChatGPT / scoped independent source and Node review / 2026-12-20; browser and mainnet acceptance not performed; no release approval
+SOURCE_COMMIT: 48c1a35f43838a543f74aaf06128d9985cbada8b
+TASK_ID: K11520-PR524-BINDING-QUOTE-20261220
+CHANGE_REASON: Bind BSC56 unsigned reviews to explicit USD index identity while preserving USDT reference and historical order paths.
+ANCESTOR: K線西遊記/temples/11520/runtime/real-trading-order-intent.mjs @ 48c1a35f43838a543f74aaf06128d9985cbada8b
+SOURCE_OF_TRUTH: LOCAL_CANDIDATE_NOT_CANONICAL
 PURPOSE: Build unsigned, non-broadcast 11520 real-trading order intents from fixed axis/market bindings.
 CURRENT_ADDITION: 2026-11-18 / Codex Hengyao / K11520-SIMULATION-AUTOPILOT-20261118-01. Explicitly armed simulation controller only; original financial owner and protected UI remain unchanged.
 */
-import {assertRealTradingAxisMarket,realTradingEligibility} from './real-trading-market-binding.mjs';
+import {assertRealTradingAxisMarket,assertRealTradingSettlementMarket,realTradingEligibility} from './real-trading-market-binding.mjs';
 import {assertVerifiedPublicMarketObservation,deterministicSimulationObservation,FREE_ORACLE_MAX_AGE_MS,
   PUBLIC_MARKET_QUOTE_SOURCE,SIMULATION_PRICE_SOURCE} from './public-market-quotes.mjs';
 import {KGEN_TOKEN_ADDRESS,KGEN_CHAIN_ID} from './evm-wallet-runtime.mjs';
@@ -567,15 +567,21 @@ export function assertRealExecutionPriceSource({priceSource,source,simulationOnl
 }
 
 export function buildRealTradingOrderIntent({
-  axis,market,chainId=56,side,lots,c,price,
+  axis,market,settlementMarket,chainId=56,side,lots,c,price,priceUnit,
   walletAddress,brainAddress,positionEngineAddress,
   feedProvenanceVerified=false,humanMainnetAuthorization=false,priceSource,source,simulationOnly,quoteState
 }={}){
   assertRealExecutionPriceSource({priceSource,source,simulationOnly,quoteState});
   const binding=assertRealTradingAxisMarket({axis,market,chainId});
+  assertRealTradingSettlementMarket({axis,market:settlementMarket,chainId});
+  if(priceUnit!==binding.settlement.quoteCurrency)throw new Error('EXPLICIT_SETTLEMENT_PRICE_UNIT_REQUIRED');
+  if((priceSource??source)!=='ONCHAIN_USD_SETTLEMENT_ORACLE'||
+      (source!==undefined&&source!=='ONCHAIN_USD_SETTLEMENT_ORACLE')||quoteState!=='LIVE')throw new Error('BOUND_USD_SETTLEMENT_QUOTE_REQUIRED');
   const trader=normalizeAddress(walletAddress,'WALLET_ADDRESS');
+  if(/^0x0{40}$/i.test(trader))throw new Error('WALLET_ADDRESS_INVALID');
   const eligibility=realTradingEligibility({axis,market,chainId,feedProvenanceVerified,brainAddress,positionEngineAddress,humanMainnetAuthorization});
-  if(!eligibility.eligible)throw new Error(`REAL_TRADING_BLOCKED:${eligibility.blockers.join(',')}`);
+  if(!eligibility.metadataReady)throw new Error(`REAL_TRADING_BLOCKED:${eligibility.metadataBlockers.join(',')}`);
+  if([brainAddress,positionEngineAddress].some(value=>String(value).toLowerCase()===trader.toLowerCase()))throw new Error('ORDER_ROLE_ADDRESS_COLLISION');
   const normalizedLots=integerRange(lots,'LOTS',1,100);
   const signedC=requireV1TradingC(normalizeSignedC(c)),leverage=Math.abs(signedC);
   const observedPrice=finitePositive(price,'PRICE');
@@ -584,7 +590,9 @@ export function buildRealTradingOrderIntent({
     schema:'KAIOS_11520_REAL_TRADING_ORDER_INTENT_V1',
     axis:binding.axis,market:binding.market,contractMarket:binding.contractMarket,chainId:binding.chainId,
     trader,side:direction,lots:normalizedLots,c:signedC,leverage,
-    observedPrice,
+    observedPrice,priceUnit:binding.settlement.quoteCurrency,settlementMarket:binding.settlement.market,
+    referenceMarket:binding.reference.market,priceSource:'ONCHAIN_USD_SETTLEMENT_ORACLE',
+    bindingVerification:'INPUT_METADATA_ONLY_NOT_CHAIN_VERIFIED',
     brainAddress:normalizeAddress(brainAddress,'BRAIN_ADDRESS'),
     positionEngineAddress:normalizeAddress(positionEngineAddress,'POSITION_ENGINE_ADDRESS'),
     transactionPayload:null,calldata:null,executionReady:false,signerRequested:false,broadcast:false,
@@ -763,15 +771,17 @@ export function buildBsc56UnsignedCustodyReview(input={}, {ethers,expectedBindin
 // to a reviewed chain readback, including its market, observation and account.
 // The caller must obtain that digest independently of the proposed input.
 export function buildBsc56UnsignedOrderReview(input={}, {ethers,expectedBindingDigest,nowMs=Date.now()}={}){
-  input=snapshotBsc56ReviewInput(input,[...REVIEW_COMMON_FIELDS,'axis','market','cWad','lots','triggerPriceWad','triggerUnit','maximumMarginWei','positionId']);
+  input=snapshotBsc56ReviewInput(input,[...REVIEW_COMMON_FIELDS,'axis','market','settlementMarket','cWad','lots','triggerPriceWad','triggerUnit','maximumMarginWei','positionId']);
   const {uint,address,hash,canonical,freeze}=bsc56ReviewTools(ethers);
   if(input.chainId!==KGEN_CHAIN_ID)throw new Error('BSC56_CHAIN_REQUIRED');
   const creating=input.action==='createOrder';
   if(!creating&&input.action!=='closePosition')throw new Error('BSC56_ORDER_ACTION_NOT_SUPPORTED');
   const market=assertRealTradingAxisMarket(input);
+  assertRealTradingSettlementMarket({axis:input.axis,market:input.settlementMarket,chainId:input.chainId});
   const wallet=address(input.walletAddress,'WALLET');
   const fee=readBsc56Fees(input,uint);
-  const amount={market:market.market,axis:market.axis};
+  const amount={market:market.settlement.market,referenceMarket:market.reference.market,
+    settlementUnit:market.settlement.quoteCurrency,contractMarket:market.contractMarket,axis:market.axis};
   const exposure={nativeGasFeeWei:fee.gasExposure.toString(),approvedGasFeeCapWei:fee.gasCap.toString(),walletTokenDebitWei:'0'};
   const wad=10n**18n;
   const maxPriceWad=10n**36n;
@@ -828,7 +838,7 @@ export function buildBsc56UnsignedOrderReview(input={}, {ethers,expectedBindingD
   if(hash(identity.abiHash,'ORDER_ABI_HASH')!==ethers.keccak256(ethers.toUtf8Bytes(canonical(fragments))))throw new Error('ORDER_ABI_HASH_MISMATCH');
   if(creating&&input.triggerUnit!=='USD')throw new Error('EXPLICIT_SETTLEMENT_TRIGGER_UNIT_REQUIRED');
   const q=d.quote;
-  if(!q||q.axis!==market.axis||q.market!==market.market||q.contractMarket!==market.contractMarket||
+  if(!q||q.axis!==market.axis||q.market!==market.market||q.settlementMarket!==market.settlement.market||q.contractMarket!==market.contractMarket||
       q.source!=='ONCHAIN_USD_SETTLEMENT_ORACLE'||q.unit!=='USD'||q.validated!==true)throw new Error('BOUND_USD_SETTLEMENT_QUOTE_REQUIRED');
   hash(q.feedSetEvidenceHash,'FEED_SET_EVIDENCE');
   hash(q.usdUsdtBasisEvidenceHash,'USD_USDT_BASIS_EVIDENCE');
@@ -840,7 +850,8 @@ export function buildBsc56UnsignedOrderReview(input={}, {ethers,expectedBindingD
   const lower=uint(q.minPriceWad,'PRICE_FLOOR',{max:maxPriceWad}),upper=uint(q.maxPriceWad,'PRICE_CEILING',{max:maxPriceWad});
   if(lower>=upper||(creating&&(price<lower||price>upper||trigger<lower||trigger>upper)))throw new Error('ORDER_PRICE_OUT_OF_MARKET_BOUNDS');
   uint(q.sequence,'ORACLE_SEQUENCE');
-  review.OBSERVATION={priceWad:q.priceWad,unit:q.unit,source:q.source,observedAtMs:q.observedAtMs,blockHash:d.blockHash,sequence:q.sequence};
+  review.OBSERVATION={market:market.settlement.market,referenceMarket:market.reference.market,
+    priceWad:q.priceWad,unit:q.unit,source:q.source,observedAtMs:q.observedAtMs,blockHash:d.blockHash,sequence:q.sequence};
   if(creating){
     const risk=d.admission;
     if(!risk||risk.state!=='OPEN'||risk.settlementModel!=='FIXED_ENTRY_FLOOR'||risk.custodyEnabled!==true||risk.ordersEnabled!==true||
