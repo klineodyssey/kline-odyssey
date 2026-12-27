@@ -1157,8 +1157,8 @@ Where the Market Becomes the Myth.
 
 ## 🔥 Latest Video｜最新發布
 
-▶ 🪔【K線西遊記｜點亮花果山・一需求，一K線】倒數4天 #Shorts  
-👉 https://www.youtube.com/shorts/aaqkSplZQlk
+▶ 《KSTAR 火種源：一仙丹，一文明》跨年短片  
+👉 https://www.youtube.com/shorts/RRxxg9AaIHw
 
 （本區由 GitHub Actions 自動更新；首頁 iframe 保持固定世界觀主軸影片）
 <!-- LATEST_VIDEO_END -->
