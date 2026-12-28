@@ -8,6 +8,7 @@ import {
   getSecondaryFeedProvenance,
   inspectProductionOracleReadiness,
 } from '../K線西遊記/temples/11520/runtime/real-trading-feed-provenance.mjs';
+import {getRealTradingBinding,assertRealTradingSettlementMarket} from '../K線西遊記/temples/11520/runtime/real-trading-market-binding.mjs';
 
 test('primary Chainlink identities remain exact and axis-bound',()=>{
   assert.equal(PRIMARY_FEED_PROVENANCE.KX.address,'0x264990fbd0A4796A3E3d8E37C4d5F87a3aCa5Ebf');
@@ -27,6 +28,28 @@ test('secondary RedStone Push identities are exact, axis-bound and provider-dist
     assert.notEqual(primary.address.toLowerCase(),secondary.address.toLowerCase());
     assert.equal(secondary.chainId,56);
     assert.equal(secondary.interfaceCompatibility,'CHAINLINK_AGGREGATOR_V3_COMPATIBLE');
+  }
+});
+
+test('USD feed identities preserve legacy reference markets without gaining settlement authority',()=>{
+  for(const [axis,asset,contractMarket] of [['KX','BTC',0],['KY','ETH',1],['KZ','BNB',2]]){
+    const binding=getRealTradingBinding(axis);
+    for(const feed of [getPrimaryFeedProvenance(axis),getSecondaryFeedProvenance(axis)]){
+      assert.equal(feed.market,`${asset}USDT`);
+      assert.equal(feed.referenceMarket,binding.reference.market);
+      assert.equal(feed.referenceQuoteCurrency,'USDT');
+      assert.equal(feed.settlementMarket,`${asset}_USD_INDEX`);
+      assert.equal(feed.pair,`${asset}/USD`);
+      assert.equal(feed.quoteCurrency,'USD');
+      assert.equal(feed.contractMarket,contractMarket);
+      assert.equal(feed.chainId,56);
+      assert.equal(feed.settlementAuthority,false);
+      assert.equal(assertRealTradingSettlementMarket({axis,market:feed.settlementMarket,chainId:feed.chainId}),binding);
+      assert.throws(()=>assertRealTradingSettlementMarket({axis,market:feed.referenceMarket}),/SETTLEMENT_MARKET_MISMATCH/);
+      assert.throws(()=>{feed.quoteCurrency='USDT';},TypeError);
+      assert.throws(()=>{feed.settlementAuthority=true;},TypeError);
+    }
+    assert.equal(inspectProductionOracleReadiness(axis).ready,false);
   }
 });
 

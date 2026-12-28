@@ -15,6 +15,8 @@ const oneArgument = prefix => {const values=process.argv.filter(v=>v.startsWith(
 const successorId=oneArgument('--successor97=');
 const prepareId=oneArgument('--prepare-successor97=');
 // This mode is an offline compiler/transaction encoder, not an execution route.
+// Mainnet V1 is capped at 1C; the separate historical chain97/contract stress
+// fixtures retain their original range and never authorize production risk.
 const unsignedInput=oneArgument('--build-mainnet-unsigned=');
 const unsignedTest=process.argv.includes('--test-mainnet-package');
 const unsignedMode=Boolean(unsignedInput || unsignedTest);
@@ -161,7 +163,7 @@ function validateUnsignedInput(input) {
  shape(input,['chainId','transactionRoute','sourceHashes','reviewedCommit','deployer','startingNonces','roles','token','funding','gas','markets','nextPayrollAt','cMax','lotsMax','settlementAuthority','positionExecutor'],'INPUT');
  assert.equal(input.chainId,56,'WRONG_CHAIN');
  assert.equal(input.transactionRoute,'DIRECT_EOA_UNSIGNED','CONTRACT_WALLET_ENVELOPE_REQUIRES_SEPARATE_REVIEW');
- assert.equal(input.cMax,100,'C_MAX');assert.equal(input.lotsMax,100,'LOTS_MAX');
+ assert.equal(input.cMax,1,'V1_C_MAX');assert.equal(input.lotsMax,100,'LOTS_MAX');
  assert.equal(input.settlementAuthority,'POSITION_ENGINE_ONLY','SETTLEMENT_ROLE_FORBIDDEN');
  assert.equal(input.positionExecutor,'ORDER_TRIGGER_ENGINE_ONLY','EXECUTOR_ROLE_FORBIDDEN');
  assert.ok(/^[0-9a-f]{40}$/.test(input.reviewedCommit),'REVIEWED_COMMIT_REQUIRED');
@@ -188,19 +190,19 @@ function validateUnsignedInput(input) {
  input.markets.forEach((market,index)=>{
   shape(market,['axis','symbol','initialMarginBps','maintenanceMarginBps','maxOracleAge','minPriceWad','maxPriceWad','minValidSources','maxDeviationBps','feeds','tradingCapability'],'MARKET');
   assert.equal(market.axis,['KX','KY','KZ'][index],'MARKET_AXIS');assert.equal(market.symbol,['BTC/USD INDEX','ETH/USD INDEX','BNB/USD INDEX'][index],'EXPLICIT_USD_SETTLEMENT_INDEX_REQUIRED');
-  assert.ok(Number.isInteger(market.initialMarginBps) && market.initialMarginBps===100,'100C_REQUIRES_INITIAL_MARGIN_100BPS');
+  assert.ok(Number.isInteger(market.initialMarginBps) && market.initialMarginBps===100,'INITIAL_MARGIN_100BPS');
   assert.ok(Number.isInteger(market.maintenanceMarginBps) && market.maintenanceMarginBps>0 && market.maintenanceMarginBps<market.initialMarginBps,'MAINTENANCE_MARGIN');
   assert.ok(Number.isInteger(market.maxOracleAge) && market.maxOracleAge>0 && market.maxOracleAge<=4294967295,'ORACLE_MAX_AGE');
   const capability=market.tradingCapability;
   shape(capability,['maxCWad','validUntil','maxAge','maxTimeSkew','maxSpreadWad','evidenceHash'],'TRADING_CAPABILITY');
-  const maxC=uintString(capability.maxCWad,'CAPABILITY_C',{zero:true,max:100n*10n**18n});
+  const maxC=uintString(capability.maxCWad,'CAPABILITY_C',{zero:true,max:10n**18n});
   uintString(capability.validUntil,'CAPABILITY_EXPIRY',{zero:maxC===0n,max:(1n<<64n)-1n});
   uintString(capability.maxSpreadWad,'CAPABILITY_SPREAD',{zero:true,max:10n**36n});
   assert.ok(Number.isInteger(capability.maxAge) && capability.maxAge>=0 && capability.maxAge<=market.maxOracleAge,'CAPABILITY_AGE');
   assert.ok(Number.isInteger(capability.maxTimeSkew) && capability.maxTimeSkew>=0 && capability.maxTimeSkew<=4294967295,'CAPABILITY_SKEW');
   assert.ok(/^0x[0-9a-f]{64}$/i.test(capability.evidenceHash),'CAPABILITY_EVIDENCE_HASH');
   if(maxC>0n){
-   assert.ok([10n**15n,10n**16n,10n**17n,10n**18n].includes(maxC) || (maxC>=5n*10n**18n && maxC%(5n*10n**18n)===0n),'CAPABILITY_CANONICAL_C');
+   assert.ok([10n**15n,10n**16n,10n**17n,10n**18n].includes(maxC),'V1_CAPABILITY_CANONICAL_C');
    assert.ok(capability.maxAge>0 && capability.evidenceHash!==ZeroHash,'CAPABILITY_EVIDENCE_REQUIRED');
   }
   assert.ok(uintString(market.minPriceWad,'MIN_PRICE')<uintString(market.maxPriceWad,'MAX_PRICE',{max:10n**36n}),'PRICE_BOUNDS');
@@ -270,12 +272,19 @@ async function buildUnsignedPackage(input) {
 }
 if(unsignedMode) {
  if(unsignedTest){
-  const a=n=>'0x'+n.toString(16).padStart(40,'0'),deployer=a(1),fixture={chainId:56,sourceHashes:build.sourceHashes,reviewedCommit:'1'.repeat(40),deployer,startingNonces:{[deployer]:7,[a(2)]:10,[a(3)]:20},roles:{brainAdmin:a(2),positionAdmin:a(2),triggerAdmin:deployer,upgradeAuthority:a(4),pauser:a(2),triggerKeeper:a(5),brainKeeper:ZeroAddress,treasury:a(6)},token:{address:a(7),chainId:56,decimals:18,testOnly:false,codeHash:'0x'+'11'.repeat(32),provenance:'https://example.invalid/synthetic-fixture-not-production'},funding:{account:a(3),settlementCapitalWei:parseEther('1000').toString(),insuranceWei:parseEther('10').toString(),totalKgenWei:parseEther('1010').toString()},gas:{maximumGasPriceWei:'1000000000',totalGasCostCapWei:'1000000000000000000',nativeValuePerTransactionWei:'0',gasLimits:{deployment:'7000000',configuration:'500000',funding:'500000',approval:'100000'}},nextPayrollAt:'0',cMax:100,lotsMax:100,settlementAuthority:'POSITION_ENGINE_ONLY',positionExecutor:'ORDER_TRIGGER_ENGINE_ONLY',markets:['KX','KY','KZ'].map((axis,index)=>({axis,symbol:['BTC/USDT','ETH/USDT','BNB/USDT'][index],initialMarginBps:100,maintenanceMarginBps:10,maxOracleAge:60,minPriceWad:parseEther('1').toString(),maxPriceWad:parseEther('200000').toString(),minValidSources:2,maxDeviationBps:100,feeds:[0,1,2].map(n=>({address:a(100+index*3+n),provider:'Provider'+n,independenceGroup:'Independent'+n,chainId:56,quote:'USDT',decimals:8,testOnly:false,codeHash:'0x'+'22'.repeat(32),roundMode:'MONOTONIC_COMPLETE_ROUNDS',provenance:'https://example.invalid/synthetic-fixture-not-production'}))}))};
+  const a=n=>'0x'+n.toString(16).padStart(40,'0'),deployer=a(1),fixture={chainId:56,sourceHashes:build.sourceHashes,reviewedCommit:'1'.repeat(40),deployer,startingNonces:{[deployer]:7,[a(2)]:10,[a(3)]:20},roles:{brainAdmin:a(2),positionAdmin:a(2),triggerAdmin:deployer,upgradeAuthority:a(4),pauser:a(2),triggerKeeper:a(5),brainKeeper:ZeroAddress,treasury:a(6)},token:{address:a(7),chainId:56,decimals:18,testOnly:false,codeHash:'0x'+'11'.repeat(32),provenance:'https://example.invalid/synthetic-fixture-not-production'},funding:{account:a(3),settlementCapitalWei:parseEther('1000').toString(),insuranceWei:parseEther('10').toString(),totalKgenWei:parseEther('1010').toString()},gas:{maximumGasPriceWei:'1000000000',totalGasCostCapWei:'1000000000000000000',nativeValuePerTransactionWei:'0',gasLimits:{deployment:'7000000',configuration:'500000',funding:'500000',approval:'100000'}},nextPayrollAt:'0',cMax:1,lotsMax:100,settlementAuthority:'POSITION_ENGINE_ONLY',positionExecutor:'ORDER_TRIGGER_ENGINE_ONLY',markets:['KX','KY','KZ'].map((axis,index)=>({axis,symbol:['BTC/USDT','ETH/USDT','BNB/USDT'][index],initialMarginBps:100,maintenanceMarginBps:10,maxOracleAge:60,minPriceWad:parseEther('1').toString(),maxPriceWad:parseEther('200000').toString(),minValidSources:2,maxDeviationBps:100,feeds:[0,1,2].map(n=>({address:a(100+index*3+n),provider:'Provider'+n,independenceGroup:'Independent'+n,chainId:56,quote:'USDT',decimals:8,testOnly:false,codeHash:'0x'+'22'.repeat(32),roundMode:'MONOTONIC_COMPLETE_ROUNDS',provenance:'https://example.invalid/synthetic-fixture-not-production'}))}))};
   fixture.transactionRoute='DIRECT_EOA_UNSIGNED';
   fixture.markets.forEach((market,index)=>{market.symbol=['BTC/USD INDEX','ETH/USD INDEX','BNB/USD INDEX'][index];market.feeds.forEach(feed=>feed.quote='USD');market.tradingCapability={maxCWad:'0',validUntil:'0',maxAge:0,maxTimeSkew:0,maxSpreadWad:'0',evidenceHash:ZeroHash};});
   const packageValue=await buildUnsignedPackage(fixture);assert.equal(packageValue.status,'UNSIGNED_REQUIRES_HUMAN_APPROVAL',packageValue.blockers.join(','));
   assert.equal(packageValue.transactions.length,23);assert.equal(packageDigest(packageValue),packageValue.packageDigest);
   assert.deepEqual(await buildUnsignedPackage(fixture),packageValue,'DETERMINISTIC_PACKAGE');
+  for(const maxCWad of [parseEther('0.001'),parseEther('0.01'),parseEther('0.1'),parseEther('1')]){
+   const bounded=structuredClone(fixture);bounded.markets[0].tradingCapability={maxCWad:maxCWad.toString(),validUntil:'2000000000',maxAge:60,maxTimeSkew:10,maxSpreadWad:parseEther('10').toString(),evidenceHash:'0x'+'33'.repeat(32)};
+   const review=await buildUnsignedPackage(bounded);assert.equal(review.status,'UNSIGNED_REQUIRES_HUMAN_APPROVAL');assert.equal(review.broadcast,false);assert.equal(review.executionAuthorized,false);
+  }
+  for(const mutate of [v=>v.cMax=100,v=>v.markets[0].tradingCapability.maxCWad=parseEther('5').toString(),v=>v.markets[0].tradingCapability.maxCWad=parseEther('100').toString()]){
+   const tooHigh=structuredClone(fixture);mutate(tooHigh);const blocked=await buildUnsignedPackage(tooHigh);assert.equal(blocked.status,'BLOCKED_MISSING_OR_INVALID_INPUT');assert.equal(blocked.transactions.length,0);assert.equal(blocked.input,null);
+  }
   assert.notEqual(packageValue.artifactDigests.brainProxy,keccak256(artifacts.brainProxy.bytecode),'NEVER_TEST_PROXY');
   for(let index=0;index<4;index++)assert.equal(packageValue.transactions[index].expectedState.createdAddress,getCreateAddress({from:deployer,nonce:7+index}));
   const seen={...fixture.startingNonces};for(const tx of packageValue.transactions){assert.equal(tx.nonce,seen[tx.from.toLowerCase()]++);assert.equal(tx.value,'0');assert.equal(tx.calldataKeccak256,keccak256(tx.data));}

@@ -13,6 +13,7 @@ const BRAIN='0x1111111111111111111111111111111111111111';
 const ENGINE='0x2222222222222222222222222222222222222222';
 const base={
  axis:'KX',market:'BTCUSDT',chainId:56,side:'多',lots:2,c:1,price:65000,
+ settlementMarket:'BTC_USD_INDEX',priceUnit:'USD',priceSource:'ONCHAIN_USD_SETTLEMENT_ORACLE',quoteState:'LIVE',
  walletAddress:WALLET,brainAddress:BRAIN,positionEngineAddress:ENGINE,
  feedProvenanceVerified:true,humanMainnetAuthorization:true
 };
@@ -20,6 +21,8 @@ const base={
 test('V1 unsigned intent has 1C ceiling after all protected gates; 100C simulation is not production authority',()=>{
  const intent=buildRealTradingOrderIntent(base);
  assert.equal(intent.axis,'KX');assert.equal(intent.market,'BTCUSDT');assert.equal(intent.contractMarket,0);
+ assert.equal(intent.settlementMarket,'BTC_USD_INDEX');assert.equal(intent.referenceMarket,'BTCUSDT');assert.equal(intent.priceUnit,'USD');
+ assert.equal(intent.bindingVerification,'INPUT_METADATA_ONLY_NOT_CHAIN_VERIFIED');
  assert.equal(intent.c,1);assert.equal(intent.leverage,1);assert.equal(intent.side,'LONG');
  for(const c of [5,-5,100,-100])assert.throws(()=>buildRealTradingOrderIntent({...base,c}),/V1_HIGH_SPEED_PRODUCTION_LOCKED/);
  assert.equal(intent.lots,2);assert.equal(intent.transactionPayload,null);assert.equal(intent.calldata,null);
@@ -1461,7 +1464,7 @@ function bsc56OrderFixture(action='createOrder'){
   const deployment={schema:'K11520_BSC56_ORDER_BINDING_V1',status:'DEPLOYED_CONFIG_VERIFIED',chainId:56,testOnly:false,
     walletAddress:WALLET,pendingNonce:'7',tokenAddress:token,brainAddress:BRAIN,positionEngineAddress:ENGINE,
     orderTriggerAddress:target,reviewedCommit:'c'.repeat(40),blockHash:hash,blockNumber:'135',blockTimeMs:nowMs-500,identity,
-    quote:{axis:'KX',market:'BTCUSDT',contractMarket:0,source:'ONCHAIN_USD_SETTLEMENT_ORACLE',unit:'USD',validated:true,
+    quote:{axis:'KX',market:'BTCUSDT',settlementMarket:'BTC_USD_INDEX',contractMarket:0,source:'ONCHAIN_USD_SETTLEMENT_ORACLE',unit:'USD',validated:true,
       feedSetEvidenceHash:hash,usdUsdtBasisEvidenceHash:hash,priceWad:(75000n*10n**18n).toString(),minPriceWad:'1',
       maxPriceWad:(100000n*10n**18n).toString(),sequence:'13',observedAtMs:nowMs-1000,maxAgeMs:15000,minimumSources:2,validSources:3},
     admission:{state:'OPEN',settlementModel:'FIXED_ENTRY_FLOOR',custodyEnabled:true,ordersEnabled:true,
@@ -1470,7 +1473,7 @@ function bsc56OrderFixture(action='createOrder'){
   const input={chainId:56,action,walletAddress:WALLET,nonce:'7',gasLimit:'110000',gasPriceWei:'50000000',
     maximumGasFeeWei:'5500000000000',deployment,
     ...(action==='createOrder'?{cWad:'-10000000000000000',lots:'2',triggerPriceWad:(75000n*10n**18n+1n).toString(),
-      triggerUnit:'USD',maximumMarginWei:'2000000000000000000'}:{positionId:'3'}),axis:'KX',market:'BTCUSDT'};
+      triggerUnit:'USD',maximumMarginWei:'2000000000000000000'}:{positionId:'3'}),axis:'KX',market:'BTCUSDT',settlementMarket:'BTC_USD_INDEX'};
   // Independent expected digest input; refresh only in tests exercising another explicitly reviewed fixture.
   const options={ethers:codec,expectedBindingDigest:reviewDigest(deployment),nowMs};
   return {input,options};
@@ -1584,15 +1587,49 @@ test('BSC56 exit-only owner close preserves exit in frozen admissions and refuse
 });
 
 test('BSC56 pairs each reviewed market axis and raw-USD trigger with its contract market index',()=>{
-  for(const [axis,market,contractMarket] of [['KX','BTCUSDT',0],['KY','ETHUSDT',1],['KZ','BNBUSDT',2]]){
+  for(const [axis,market,settlementMarket,contractMarket] of [['KX','BTCUSDT','BTC_USD_INDEX',0],['KY','ETHUSDT','ETH_USD_INDEX',1],['KZ','BNBUSDT','BNB_USD_INDEX',2]]){
     const {input,options}=bsc56OrderFixture();
-    Object.assign(input,{axis,market,cWad:'1000000000000000000'});
-    Object.assign(input.deployment.quote,{axis,market,contractMarket});
+    Object.assign(input,{axis,market,settlementMarket,cWad:'1000000000000000000'});
+    Object.assign(input.deployment.quote,{axis,market,settlementMarket,contractMarket});
     options.expectedBindingDigest=reviewDigest(input.deployment);
     const review=buildBsc56UnsignedOrderReview(input,options);
     const decoded=new codec.Interface(orderFragments).parseTransaction(review.transaction);
     assert.equal(Number(decoded.args[0]),contractMarket);
     assert.equal(decoded.args[3].toString(),input.triggerPriceWad);
     assert.equal(review.review.OBSERVATION.priceWad,input.deployment.quote.priceWad);
+    assert.equal(review.review.AMOUNT.market,settlementMarket);
+    assert.equal(review.review.AMOUNT.referenceMarket,market);
+    assert.equal(review.review.AMOUNT.settlementUnit,'USD');
+    assert.equal(review.review.OBSERVATION.market,settlementMarket);
+    assert.equal(review.executionReady,false);
+  }
+});
+
+test('BSC56 generic unsigned intent requires explicit USD settlement identity and never promotes metadata to live proof',()=>{
+  for(const patch of [
+    {settlementMarket:undefined},{settlementMarket:'BTCUSDT'},{settlementMarket:'ETH_USD_INDEX'},
+    {priceUnit:undefined},{priceUnit:'USDT'},{priceSource:undefined},{priceSource:PUBLIC_MARKET_QUOTE_SOURCE.id},
+    {source:PUBLIC_MARKET_QUOTE_SOURCE.id},{quoteState:undefined},
+    {walletAddress:'0x'+'0'.repeat(40)},{walletAddress:BRAIN},
+  ])assert.throws(()=>buildRealTradingOrderIntent({...base,...patch}));
+  const result=buildRealTradingOrderIntent(base);
+  assert.equal(result.observedPrice,65000,'no unit conversion or quote substitution');
+  assert.equal(result.transactionPayload,null);assert.equal(result.calldata,null);
+  assert.equal(result.executionReady,false);assert.equal(result.signerRequested,false);assert.equal(result.broadcast,false);
+  assert.equal(result.bindingVerification,'INPUT_METADATA_ONLY_NOT_CHAIN_VERIFIED');
+});
+
+test('BSC56 USD review refuses missing or cross-market settlement identity even when the metadata digest is recomputed',()=>{
+  for(const action of ['createOrder','closePosition'])for(const patch of [
+    i=>delete i.settlementMarket,
+    i=>i.settlementMarket='BTCUSDT',
+    i=>i.settlementMarket='ETH_USD_INDEX',
+    i=>delete i.deployment.quote.settlementMarket,
+    i=>i.deployment.quote.settlementMarket='BTCUSDT',
+    i=>i.deployment.quote.settlementMarket='ETH_USD_INDEX',
+  ]){
+    const {input,options}=bsc56OrderFixture(action);patch(input);
+    options.expectedBindingDigest=reviewDigest(input.deployment);
+    assert.throws(()=>buildBsc56UnsignedOrderReview(input,options),/SETTLEMENT_MARKET_MISMATCH|BOUND_USD_SETTLEMENT_QUOTE_REQUIRED/);
   }
 });

@@ -1,4 +1,1069 @@
 {
+  "continuation20261220": {
+    "candidateId": "K11520-PR524-BINDING-QUOTE-20261220.1",
+    "submissionRevision": "2026-12-20.PR701_DEPLOYMENT_REVIEW_PROPOSAL",
+    "status": "DRAFT_ENGINEERING_ONLY_DEPLOYMENT_REQUIRES_SEPARATE_APPROVAL",
+    "sourceBaseMain": "48c1a35f43838a543f74aaf06128d9985cbada8b",
+    "originalPr": 524,
+    "originalPrHead": "a678437d435e2b7f58704e81782b1db542716692",
+    "humanScope": {
+      "independentBranchAndDraftPr": true,
+      "resolveConflictAgainstCurrentMain": true,
+      "exactCandidateCI": true,
+      "singleContinuingWorker": "chatgpt-01",
+      "merge": false,
+      "deployment": false,
+      "fundsMovement": false,
+      "walletSigning": false,
+      "higgsfieldIntegration": false
+    },
+    "precedence": "This current checklist requires USD INDEX settlement; USDT is reference only. Older USDT settlement templates, source snapshots, conditional address predictions and historical Testnet receipts below are retained as history and cannot populate this checklist or authorize execution.",
+    "network": {
+      "name": "BSC Mainnet",
+      "chainId": 56
+    },
+    "organs": [
+      {
+        "role": "BRAIN_IMPLEMENTATION",
+        "purpose": "Implementation only; never a player deposit target",
+        "sourcePath": "KGEN/contracts/KGEN_BrainExchange.sol",
+        "sourceVersion": "4.0.0",
+        "sourceSha256": "f11d8cc7aa221a3598deec323acd324f8b2a5625665f9646b566be0bf3d9ec61",
+        "status": "NO_VERIFIED_NEW_BSC56_DEPLOYMENT_RECEIPT",
+        "officialAddress": null,
+        "deploymentTransactionHash": null,
+        "deploymentBlockNumber": null,
+        "receiptStatus": null,
+        "deployedCodeHash": null,
+        "verifiedImplementationAddress": null,
+        "verifiedAt": null
+      },
+      {
+        "role": "BRAIN_PROXY",
+        "purpose": "New custody proxy; depositMargin/withdrawMargin; token approval only to verified new proxy",
+        "sourcePath": "KGEN/contracts/KGEN_BrainExchange.sol",
+        "sourceVersion": "4.0.0",
+        "sourceSha256": "f11d8cc7aa221a3598deec323acd324f8b2a5625665f9646b566be0bf3d9ec61",
+        "status": "NO_VERIFIED_NEW_BSC56_DEPLOYMENT_RECEIPT",
+        "officialAddress": null,
+        "deploymentTransactionHash": null,
+        "deploymentBlockNumber": null,
+        "receiptStatus": null,
+        "deployedCodeHash": null,
+        "verifiedImplementationAddress": null,
+        "verifiedAt": null
+      },
+      {
+        "role": "POSITION_ENGINE",
+        "purpose": "Position ownership, collateral, settlement and receipt state",
+        "sourcePath": "KGEN/contracts/KGEN_PositionEngine.sol",
+        "sourceVersion": "1.2.0",
+        "sourceSha256": "d5469cdf0b83d020244029b9654f542784f092678dcd374f6ea6b686e5c27cfd",
+        "status": "NO_VERIFIED_NEW_BSC56_DEPLOYMENT_RECEIPT",
+        "officialAddress": null,
+        "deploymentTransactionHash": null,
+        "deploymentBlockNumber": null,
+        "receiptStatus": null,
+        "deployedCodeHash": null,
+        "verifiedImplementationAddress": null,
+        "verifiedAt": null
+      },
+      {
+        "role": "ORDER_TRIGGER_ENGINE",
+        "purpose": "Owner create/cancel/close; keeper observes approved USD source; single fill per order",
+        "sourcePath": "KGEN/contracts/KGEN_OrderTriggerEngine.sol",
+        "sourceVersion": "1.0.0",
+        "sourceSha256": "a2eb6bc92036c10a5eb61dcfdfb4d07cecce2fa6f3a20462a4efb2b3e15ad12b",
+        "status": "NO_VERIFIED_NEW_BSC56_DEPLOYMENT_RECEIPT",
+        "officialAddress": null,
+        "deploymentTransactionHash": null,
+        "deploymentBlockNumber": null,
+        "receiptStatus": null,
+        "deployedCodeHash": null,
+        "verifiedImplementationAddress": null,
+        "verifiedAt": null
+      },
+      {
+        "role": "ORACLE_SOURCE_ADAPTER",
+        "purpose": "Reviewed per-source USD feed adapters; source/decimals/freshness and capability readback",
+        "sourcePath": "KGEN/contracts/KGEN_OracleSourceAdapter.sol",
+        "sourceVersion": null,
+        "sourceSha256": "64924566c4e93b61641b763f0baeb5d175b06bcaa4800249e83ca6f2ec2f7de6",
+        "status": "NO_VERIFIED_NEW_BSC56_DEPLOYMENT_RECEIPT",
+        "officialAddress": null,
+        "deploymentTransactionHash": null,
+        "deploymentBlockNumber": null,
+        "receiptStatus": null,
+        "deployedCodeHash": null,
+        "verifiedImplementationAddress": null,
+        "verifiedAt": null
+      }
+    ],
+    "depositTargetPolicy": {
+      "onlyTarget": "Verified newly deployed BRAIN_PROXY from this same approved checklist",
+      "forbiddenCategories": [
+        "Legacy Brain",
+        "Bank/11520 settlement contract",
+        "KGEN/KAIOS/KUFO/KSHIP token contracts",
+        "Brain implementation",
+        "Predicted addresses"
+      ],
+      "predictedAddressAllowed": false,
+      "tokenAddressIsAssetIdentityOnly": true,
+      "failClosedWhenTargetOrReceiptMissing": true
+    },
+    "marketBindings": [
+      {
+        "axis": "KX",
+        "contractMarket": 0,
+        "settlementMarket": "BTC_USD_INDEX",
+        "settlementQuoteCurrency": "USD",
+        "referenceMarket": "BTCUSDT"
+      },
+      {
+        "axis": "KY",
+        "contractMarket": 1,
+        "settlementMarket": "ETH_USD_INDEX",
+        "settlementQuoteCurrency": "USD",
+        "referenceMarket": "ETHUSDT"
+      },
+      {
+        "axis": "KZ",
+        "contractMarket": 2,
+        "settlementMarket": "BNB_USD_INDEX",
+        "settlementQuoteCurrency": "USD",
+        "referenceMarket": "BNBUSDT"
+      }
+    ],
+    "oracleActivation": {
+      "approved": false,
+      "providerConfiguration": null,
+      "approvedFeedAddresses": null,
+      "freshIndependentObservations": null,
+      "capabilityEvidence": null,
+      "unitPolicy": "Preserve USD denomination and source timestamps; never assume USD=USDT or accept reference prices as settlement authority"
+    },
+    "deploymentReviewBeforeApproval": [
+      "Exact reviewed source commit, reproducible compiler input/ABI/bytecode and storage layout",
+      "Human-confirmed signer public identities, constructor/initializer roles, proxy routing and governance route",
+      "Fresh BSC56 chain/token/code/nonce readbacks; approved finite gas/value/amount caps",
+      "Approved per-market USD feeds, independent quorum, decimals, timestamps, bounds and trading capability",
+      "Exact transaction sequence and calldata; old conditional address predictions are not deployment receipts",
+      "Separate Human deployment approval bound to the populated execution package"
+    ],
+    "receiptWritebackPolicy": "After separately authorized successful deployment only, append actual purpose/version/BSC56 address/transaction receipt/code hash to these same organs and verify equality to top-level bindings. A submitted or predicted transaction is not success. Preserve prior historical evidence.",
+    "finalOwnerAcceptance": {
+      "status": "NOT_RUN_REAL_ORDER_NOT_COMPLETED",
+      "entry": "Existing K11520 Huaguoshan controls",
+      "ownerWallet": "Human owner existing self-custody wallet; address to be selected by owner at acceptance",
+      "eachRealTransactionConfirmedAndSignedByOwner": true,
+      "steps": [
+        "Verify correct account and chain56 and new contract purposes",
+        "Deposit: compare wallet/token actual balance delta and Brain principal receipt",
+        "Create limit order: record original owner/order ID and confirmed Trigger receipt",
+        "Fill: require actual Position and Trigger receipts; crossing a displayed quote is not a fill",
+        "Close: reconcile Position settlement receipt and Brain principal/claimable balances",
+        "Withdraw: reconcile owner wallet actual received amount and Brain balance receipt",
+        "Reopen original order: replay known receipt IDs; no automatic signing, resubmission, allowance, duplicate debit or credit"
+      ],
+      "receiptIdentity": [
+        "chainId",
+        "account",
+        "transactionHash",
+        "logIndex"
+      ],
+      "localOrSimulatedTestsCountAsRealOrder": false
+    },
+    "mainnetExecutionApproved": false,
+    "deploymentProposal": {
+      "proposalId": "K11520-PR701-DEPLOYMENT-REVIEW-20261220.1",
+      "status": "REVIEWABLE_PROPOSAL_EXECUTION_BLOCKED",
+      "sourceHeadReviewed": "f1868f4a4455b7bb9d7b289c8afcb8c9d9d27215",
+      "canonicalHandbook": "K線西遊記/temples/11520/HANDOFF_CURRENT.md",
+      "canonicalManifest": "docs/K11520_MAINNET_DEPLOYMENT_MANIFEST.json",
+      "precedence": "Current proposal uses USD INDEX quotation and KGEN-denominated collateral/settlement accounting. USDT is reference only. Older top-level USDT/C100/conditional-address templates are historical engineering envelopes, not current production execution authority.",
+      "authorization": {
+        "engineeringDraft": true,
+        "deploy": false,
+        "activate": false,
+        "merge": false,
+        "sign": false,
+        "broadcast": false,
+        "moveFunds": false,
+        "purchaseOracleService": false,
+        "publishSite": false
+      },
+      "reviewScope": "Roles, bounded fees, USD observation evidence, symbolic deployment order and original-control acceptance. Not a ready-to-sign execution package; missing inputs stay null.",
+      "engineeringDelta": {
+        "path": "KGEN/scripts/rehearse_bsc_testnet.mjs",
+        "sha256": "667343b60602a21af450411d3015c598f8b8a8688213e17eeddb8ec3599a1a2d",
+        "localValidation": "MAINNET_UNSIGNED_PACKAGE_TEST_PASS; SYNTHETIC_ONLY; NO_PROVIDER_SIGNER_OR_BROADCAST",
+        "exactHeadCI": "PASS_SIX_WORKFLOWS_AT_CODE_COMMIT",
+        "contractSourcesChanged": false,
+        "codeCommit": "f1868f4a4455b7bb9d7b289c8afcb8c9d9d27215",
+        "ciRuns": [
+          {
+            "id": 50637062717,
+            "name": "KAIOS Portal Product QA",
+            "status": "completed",
+            "conclusion": "success",
+            "url": "https://github.com/klineodyssey/kline-odyssey/actions/runs/50637062717"
+          },
+          {
+            "id": 50637062714,
+            "name": "11520 Trading Readiness",
+            "status": "completed",
+            "conclusion": "success",
+            "url": "https://github.com/klineodyssey/kline-odyssey/actions/runs/50637062714"
+          },
+          {
+            "id": 50637062710,
+            "name": "11520 Oracle Provenance",
+            "status": "completed",
+            "conclusion": "success",
+            "url": "https://github.com/klineodyssey/kline-odyssey/actions/runs/50637062710"
+          },
+          {
+            "id": 50637062725,
+            "name": "11520 Universal Exchange V2",
+            "status": "completed",
+            "conclusion": "success",
+            "url": "https://github.com/klineodyssey/kline-odyssey/actions/runs/50637062725"
+          },
+          {
+            "id": 50637062709,
+            "name": "11520 Responsive Product QA",
+            "status": "completed",
+            "conclusion": "success",
+            "url": "https://github.com/klineodyssey/kline-odyssey/actions/runs/50637062709"
+          },
+          {
+            "id": 50637062722,
+            "name": "11520 Game Product QA",
+            "status": "completed",
+            "conclusion": "success",
+            "url": "https://github.com/klineodyssey/kline-odyssey/actions/runs/50637062722"
+          }
+        ],
+        "evidenceCloseoutScope": "Subsequent closeout changes only existing manifest/Handbook evidence. The tested source commit remains explicit; no old test is relabeled as a later head.",
+        "functionalQa": "PASS_WITHIN_NODE_LOCAL_EVM_AND_CI_CHROMIUM_SCOPE",
+        "visualQa": "LIMITED_SCREENSHOT_REVIEW_PRODUCTION_ACCEPTANCE_NOT_COMPLETE",
+        "androidChrome": "NOT_TESTED",
+        "ownerSignedMainnet": "NOT_RUN"
+      },
+      "network": {
+        "chainId": 56,
+        "chainIdHex": "0x38",
+        "nativeGasCurrency": "BNB",
+        "settlementIndexCurrency": "USD",
+        "custodyAsset": "KGEN",
+        "usdUsdtParityAssumed": false
+      },
+      "sourcePins": {
+        "BRAIN_IMPLEMENTATION": {
+          "path": "KGEN/contracts/KGEN_BrainExchange.sol",
+          "version": "4.0.0",
+          "sha256": "f11d8cc7aa221a3598deec323acd324f8b2a5625665f9646b566be0bf3d9ec61"
+        },
+        "BRAIN_PROXY": {
+          "path": "KGEN/contracts/KGEN_BrainExchange.sol",
+          "version": "4.0.0",
+          "sha256": "f11d8cc7aa221a3598deec323acd324f8b2a5625665f9646b566be0bf3d9ec61"
+        },
+        "POSITION_ENGINE": {
+          "path": "KGEN/contracts/KGEN_PositionEngine.sol",
+          "version": "1.2.0",
+          "sha256": "d5469cdf0b83d020244029b9654f542784f092678dcd374f6ea6b686e5c27cfd"
+        },
+        "ORDER_TRIGGER_ENGINE": {
+          "path": "KGEN/contracts/KGEN_OrderTriggerEngine.sol",
+          "version": "1.0.0",
+          "sha256": "a2eb6bc92036c10a5eb61dcfdfb4d07cecce2fa6f3a20462a4efb2b3e15ad12b"
+        },
+        "ORACLE_SOURCE_ADAPTER": {
+          "path": "KGEN/contracts/KGEN_OracleSourceAdapter.sol",
+          "version": null,
+          "sha256": "64924566c4e93b61641b763f0baeb5d175b06bcaa4800249e83ca6f2ec2f7de6"
+        }
+      },
+      "liveOracleEvidence": {
+        "class": "PUBLIC_READ_ONLY_SINGLE_CANONICAL_BLOCK_NOT_TRADING_AUTHORITY",
+        "fileName": "PR701_BSC56_USD_Readback_20261220.json",
+        "sha256": "075fd598cca14bb6af98b52bfcfe93045d9193dd7ef23d7d434101a7faa98e80",
+        "endpoint": "https://bsc-dataseed.bnbchain.org",
+        "blockNumber": 140463212,
+        "blockHash": "0x75ce7bfe51b46f6c3685a078c2296aa9da714802b8eb4167f9d76400a54b8d12",
+        "blockTimeUTC": "2026-12-20T14:15:02+00:00",
+        "blockTimeTaipei": "2026-12-20T22:15:02+08:00",
+        "batchCount": 2,
+        "methodCount": 33,
+        "pinnedStateReference": {
+          "blockHash": "0x75ce7bfe51b46f6c3685a078c2296aa9da714802b8eb4167f9d76400a54b8d12",
+          "requireCanonical": true
+        },
+        "writes": false,
+        "signerAccess": false,
+        "settlementAuthority": false,
+        "sources": [
+          {
+            "axis": "KX",
+            "asset": "BTC",
+            "provider": "CHAINLINK_DATA_FEEDS",
+            "address": "0x264990fbd0A4796A3E3d8E37C4d5F87a3aCa5Ebf",
+            "status": "READ_OK_NOT_APPROVED",
+            "description": "BTC / USD",
+            "decimals": 8,
+            "roundId": "55340232221129848715",
+            "answer": "4649939255488",
+            "normalizedAnswer": "46499.39255488",
+            "updatedAt": 1797776097,
+            "sourceTimeUTC": "2026-12-20T14:14:57+00:00",
+            "ageSeconds": 5,
+            "error": null
+          },
+          {
+            "axis": "KX",
+            "asset": "BTC",
+            "provider": "REDSTONE_PUSH",
+            "address": "0xa51738d1937FFc553d5070f43300B385AA2D9F55",
+            "status": "UNKNOWN",
+            "description": "RedStone Price Feed for BTC",
+            "decimals": 8,
+            "roundId": "1",
+            "answer": "4648404348363",
+            "normalizedAnswer": "46484.04348363",
+            "updatedAt": 1797776101,
+            "sourceTimeUTC": "2026-12-20T14:15:01+00:00",
+            "ageSeconds": 1,
+            "error": "USD_DESCRIPTION_MISMATCH"
+          },
+          {
+            "axis": "KY",
+            "asset": "ETH",
+            "provider": "CHAINLINK_DATA_FEEDS",
+            "address": "0x9ef1B8c0E4F7dc8bF5719Ea496883DC6401d5b2e",
+            "status": "READ_OK_NOT_APPROVED",
+            "description": "ETH / USD",
+            "decimals": 8,
+            "roundId": "55340232221129920413",
+            "answer": "153848218138",
+            "normalizedAnswer": "1538.48218138",
+            "updatedAt": 1797776089,
+            "sourceTimeUTC": "2026-12-20T14:14:49+00:00",
+            "ageSeconds": 13,
+            "error": null
+          },
+          {
+            "axis": "KY",
+            "asset": "ETH",
+            "provider": "REDSTONE_PUSH",
+            "address": "0x9cF19D284862A66378c304ACAcB0E857EBc3F856",
+            "status": "UNKNOWN",
+            "description": "Redstone Price Feed",
+            "decimals": 8,
+            "roundId": "1",
+            "answer": "153528539600",
+            "normalizedAnswer": "1535.285396",
+            "updatedAt": 1797775526,
+            "sourceTimeUTC": "2026-12-20T14:05:26+00:00",
+            "ageSeconds": 576,
+            "error": "USD_DESCRIPTION_MISMATCH"
+          },
+          {
+            "axis": "KZ",
+            "asset": "BNB",
+            "provider": "CHAINLINK_DATA_FEEDS",
+            "address": "0x0567F2323251f0Aab15c8dFb1967E4e8A7D42aeE",
+            "status": "READ_OK_NOT_APPROVED",
+            "description": "BNB / USD",
+            "decimals": 8,
+            "roundId": "55340232221132343918",
+            "answer": "45076652981",
+            "normalizedAnswer": "450.76652981",
+            "updatedAt": 1797776082,
+            "sourceTimeUTC": "2026-12-20T14:14:42+00:00",
+            "ageSeconds": 20,
+            "error": null
+          },
+          {
+            "axis": "KZ",
+            "asset": "BNB",
+            "provider": "REDSTONE_PUSH",
+            "address": "0x8dd2D85C7c28F43F965AE4d9545189C7D022ED0e",
+            "status": "UNKNOWN",
+            "description": "RedStone Price Feed for BNB",
+            "decimals": 8,
+            "roundId": "1",
+            "answer": "45051929600",
+            "normalizedAnswer": "450.519296",
+            "updatedAt": 1797776057,
+            "sourceTimeUTC": "2026-12-20T14:14:17+00:00",
+            "ageSeconds": 45,
+            "error": "USD_DESCRIPTION_MISMATCH"
+          }
+        ],
+        "interpretation": [
+          "Three Chainlink descriptions explicitly identify BTC/USD, ETH/USD and BNB/USD; eight decimals and complete positive rounds observed. These are dated source observations, not approved settlement prices.",
+          "RedStone raw answers/times decoded, but on-chain descriptions do not establish USD denomination (ETH description does not identify ETH). USD unit/asset mapping still depends on separately reviewed official catalog/provenance; UNKNOWN here does not prove wrong currency.",
+          "RedStone ETH age was 576 seconds at the pinned block; official heartbeat is 21600 seconds. Do not relax freshness merely to make the source pass.",
+          "All three RedStone observed round IDs equal 1; preserve the existing timestamp adapter and Position rollback/same-time mutation protections; no direct unreviewed integration.",
+          "One snapshot does not certify cross-provider independence, live latency, availability, nonzero C or future quotes. No mean/median from this evidence is promoted to formal settlement."
+        ],
+        "officialReferences": [
+          "https://docs.chain.link/data-feeds/overview",
+          "https://docs.chain.link/data-feeds/api-reference",
+          "https://app.redstone.finance/push-feeds?networks=bnb&testnets=true",
+          "https://app.redstone.finance/push-feeds/BTC/bnbMultiFeed",
+          "https://app.redstone.finance/push-feeds/ETH/bnbMultiFeed"
+        ]
+      },
+      "roleProposal": {
+        "approval": "PENDING_HUMAN_RECONFIRMATION_NO_ROLE_CHANGE",
+        "deployerAndFundingSource": "0xb3C54ca96De0dED4Ca0151F629ff9781506ba261",
+        "brainAdminPositionAdminUpgradeAuthority": "0xa2792fBDCc8A8AaC364053431D44E0a8D335E166",
+        "governanceProposer": "0xCd60BF474e691F2484950a0276Eaf507616Ca4b9",
+        "governanceDistinctApprover": "0xc15E08834fCA9F2d3462a3f8f0BC30524D6dd756",
+        "governanceDelaySecondsCandidate": 3600,
+        "governanceRoute": "Verified existing governance: propose(id,target,0,innerData) -> distinct approved actor approve(id) -> wait actual on-chain delay -> execute(id,innerData). Every outer wallet transaction must be reviewed and signed by its own human controller; include all outer fees/nonces. Do not treat contract admin as EOA.",
+        "governanceRouteStatus": "HISTORICAL_SOURCE_ABI_RUNTIME_EQUIVALENCE_AND_PROXY_ROLE_DELAY_READBACK_PASS; OWNER_CONTROL_AND_OUTER_ENVELOPE_PENDING",
+        "pauser": "0xEBEeAC6d09D2d28Db8010b0923442C9Eb2b702FE",
+        "triggerAdminAndKeeperCandidate": "0xb3C54ca96De0dED4Ca0151F629ff9781506ba261",
+        "triggerAdminConstraint": "Trigger.admin = constructor msg.sender and is immutable. Direct deployment permanently assigns this role to the deployer; no promised later revocation. Human must approve this explicit choice.",
+        "brainKeeper": "0x0000000000000000000000000000000000000000",
+        "treasuryCandidate": "0x9EcAe137b3A307971EB77B4CDB3ba13aeeF5297C",
+        "brainSettlementRole": {
+          "targetSymbol": "NEW_VERIFIED_POSITION_ENGINE",
+          "officialAddress": null,
+          "allowEoa": false
+        },
+        "positionExecutor": {
+          "targetSymbol": "NEW_VERIFIED_ORDER_TRIGGER_ENGINE",
+          "officialAddress": null,
+          "allowEoa": false
+        },
+        "ownerAcceptanceAccount": null,
+        "signerControlVerified": false,
+        "publicCodePresenceAtEvidenceBlock": [
+          {
+            "role": "deployerAndFundingSource",
+            "address": "0xb3C54ca96De0dED4Ca0151F629ff9781506ba261",
+            "codeBytes": 0,
+            "hasCode": false,
+            "codeSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "signerControlVerified": false
+          },
+          {
+            "role": "brainAdminPositionAdminUpgradeAuthority",
+            "address": "0xa2792fBDCc8A8AaC364053431D44E0a8D335E166",
+            "codeBytes": 92,
+            "hasCode": true,
+            "codeSha256": "85361cb9411e9752b95987780720bd7559bc87083fce4d435bfea6acd823d32d",
+            "signerControlVerified": false
+          },
+          {
+            "role": "governanceProposer",
+            "address": "0xCd60BF474e691F2484950a0276Eaf507616Ca4b9",
+            "codeBytes": 0,
+            "hasCode": false,
+            "codeSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "signerControlVerified": false
+          },
+          {
+            "role": "governanceDistinctApprover",
+            "address": "0xc15E08834fCA9F2d3462a3f8f0BC30524D6dd756",
+            "codeBytes": 0,
+            "hasCode": false,
+            "codeSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "signerControlVerified": false
+          },
+          {
+            "role": "pauser",
+            "address": "0xEBEeAC6d09D2d28Db8010b0923442C9Eb2b702FE",
+            "codeBytes": 0,
+            "hasCode": false,
+            "codeSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "signerControlVerified": false
+          },
+          {
+            "role": "treasuryCandidate",
+            "address": "0x9EcAe137b3A307971EB77B4CDB3ba13aeeF5297C",
+            "codeBytes": 92,
+            "hasCode": true,
+            "codeSha256": "85361cb9411e9752b95987780720bd7559bc87083fce4d435bfea6acd823d32d",
+            "signerControlVerified": false
+          }
+        ],
+        "brainUpgradeDelaySecondsMinimum": 86400,
+        "pauseAndExit": "Pause Brain deposits/new-risk paths, Position new-risk paths and Trigger orders via their respective existing authorities. Keep valid oracle-dependent owner exits/withdrawals available. Never disable/reconfigure a market with open positions to manufacture a pass.",
+        "governanceDelaySecondsObserved": 3600
+      },
+      "feeProposal": {
+        "approval": "PENDING_NOT_SPEND_AUTHORIZATION",
+        "tradingFeeBps": 0,
+        "maximumGasPriceWei": "50000000",
+        "maximumGasPriceGwei": "0.05",
+        "cumulativeGasUnits": "50000000",
+        "cumulativeGasCostCapWei": "2500000000000000",
+        "cumulativeGasCostCapBNB": "0.0025",
+        "maxNativeValueWei": "0",
+        "automaticCapIncreaseAllowed": false,
+        "currentObservedRpcGasPriceWei": "50000000",
+        "perTransactionGasCeilings": {
+          "coreDeployment": "8000000",
+          "oracleAdapterDeployment": "1500000",
+          "governanceOuterOrConfiguration": "350000",
+          "tokenApproval": "100000",
+          "capitalFunding": "400000",
+          "ownerDepositWithdrawClaim": "400000",
+          "ownerCreateOrder": "600000",
+          "ownerCloseOrKeeperObservation": "2000000"
+        },
+        "scope": "Proposal caps, not eth_estimateGas or guaranteed cost. Include all deployments, adapter instances, governance propose/approve/execute transactions, activation and first-order acceptance. Before each signature compare fresh estimate, gas price, value, nonce and aggregate spent+pending maximum; stop if any cap cannot be met.",
+        "legacySmokeCapCorrection": {
+          "oldGasUnits": "300000",
+          "newProposedGasUnits": "2000000",
+          "localObservedOrderGasUnits": "1242122",
+          "evidence": "CI f1868f4a4455b7bb9d7b289c8afcb8c9d9d27215 / PR701_f1868f4a_Local_EVM/settlement-local-evm.json observeOrder:2; same 1242122 local gas as prior candidate",
+          "mainnetEstimate": false,
+          "approved": false
+        },
+        "oracleSubscriptionSpendCapUsd": "0",
+        "oracleUpdateNativeValueCapWei": "0",
+        "paidProviderOrNonzeroUpdateFeeRequiresSeparateApproval": true,
+        "approvedSpendNowWei": "0"
+      },
+      "capitalAndFirstOrder": {
+        "approval": "NOT_GRANTED",
+        "capitalFundingApprovedNowKgen": "0",
+        "playerDepositApprovedNowKgen": "0",
+        "historicalCapitalCandidateOnly": {
+          "settlementCapitalKgen": "20000000",
+          "insuranceKgen": "5000000",
+          "totalKgen": "25000000",
+          "transferApproved": false
+        },
+        "accounting": "Player principal, settlement capital, insurance and PlayerClaimable stay separate. Credit only actual token balance delta; no game resources or USDT reference quote substitutes for funds.",
+        "firstOrderProposal": {
+          "axis": "KX",
+          "market": "BTC_USD_INDEX",
+          "cWad": "1000000000000000",
+          "cDisplay": "0.001",
+          "lots": "1",
+          "maximumPlayerDepositRequestKgen": "1",
+          "triggerPriceUsd": null,
+          "direction": "HUMAN_CHOICE_AT_REVIEW",
+          "approved": false
+        },
+        "firstOrderCaution": "Only after all source/contract/role/capital gates. Deposit maximum 1 KGEN proposal does not guarantee 1 KGEN net receipt when transfer taxes apply; stop rather than top up automatically. Fresh USD trigger is selected and confirmed by the owner, never copied from this dated snapshot.",
+        "v1MaximumC": "1",
+        "maximumCLockedUntilEvidence": true,
+        "initialCapability": {
+          "maxCWad": "0",
+          "validUntil": "0",
+          "maxAge": 0,
+          "maxTimeSkew": 0,
+          "maxSpreadWad": "0",
+          "evidenceHash": "0x0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "marketConfigurationPending": {
+        "marketIds": [
+          {
+            "axis": "KX",
+            "contractMarket": 0,
+            "settlementMarket": "BTC_USD_INDEX",
+            "settlementQuoteCurrency": "USD",
+            "referenceMarket": "BTCUSDT"
+          },
+          {
+            "axis": "KY",
+            "contractMarket": 1,
+            "settlementMarket": "ETH_USD_INDEX",
+            "settlementQuoteCurrency": "USD",
+            "referenceMarket": "ETHUSDT"
+          },
+          {
+            "axis": "KZ",
+            "contractMarket": 2,
+            "settlementMarket": "BNB_USD_INDEX",
+            "settlementQuoteCurrency": "USD",
+            "referenceMarket": "BNBUSDT"
+          }
+        ],
+        "settlementCurrency": "USD",
+        "referenceCurrency": "USDT",
+        "existingBuilderQuorum": "3 configured independent sources, at least 2 valid; contract supports 2 or 3 but no unilateral relaxation",
+        "thirdProviderApproved": false,
+        "providerConfiguration": null,
+        "freshnessMaxSeconds": null,
+        "maximumSourceSkewSeconds": null,
+        "maxSpreadWad": null,
+        "maxDeviationBps": null,
+        "admissionPriceBounds": null,
+        "maintenanceMarginBps": null,
+        "evidenceHash": null,
+        "validUntil": null,
+        "activation": "NO_NEW_RISK; never enable markets or nonzero capability with null policy/evidence."
+      },
+      "deploymentSequence": [
+        {
+          "step": "D0",
+          "action": "Freeze reviewed commit, solc 0.8.24/OZ 5.0.2 settings, full source/ABI/creation/runtime bytecode/storage-layout digests; select human public role identities; verify current BSC56 code, governance proxy and roles, wallet-control routes, pending nonces and capped gas. No private keys in files.",
+          "gate": "All missing source/Oracle/route/fee/owner inputs resolved; no unsigned or signed package exists yet."
+        },
+        {
+          "step": "D1",
+          "action": "Prepare exact unsigned multi-sender package, with symbolic dependencies resolved only inside the review package. Existing Position constructor needs Trigger identity before its deployment; nonce-bound internal expectations must be checked against later actual receipts. Never copy an expectation to officialAddress.",
+          "gate": "Existing DIRECT_EOA_UNSIGNED template cannot encode current governance admin. Review/governance envelope support must be completed first; V1<=1C is enforced in the updated offline builder; historical C100 and three-feed fixtures are not activation permission."
+        },
+        {
+          "step": "D2",
+          "action": "Human approves the exact package digest, source version, role graph, all outer calls, expenditure cap and stage. No reuse of this engineering instruction as deployment approval.",
+          "gate": "Specific owner deployment authorization currently NOT_GRANTED."
+        },
+        {
+          "step": "D3",
+          "action": "After approval only: deploy Brain implementation; ordinary ERC1967Proxy with atomic initialize; Position; Trigger. Verify each actual receipt before advancing. Pause new-risk/deposit paths and leave all markets/capabilities disabled; do not expose a playable live-funds entry.",
+          "gate": "Per-transaction owner confirmation. Record actual addresses only after status=1, canonical block, code/proxy/initializer readbacks."
+        },
+        {
+          "step": "D4",
+          "action": "Deploy only the specifically reviewed source adapters; governance-route setExecutor(actual Trigger), grant Brain SETTLEMENT_ROLE only to actual Position, configure approved USD sources/risk. Verify no EOA settlement/executor and no old Brain/token/bank substituted. Keep capability zero until certification.",
+          "gate": "Approval and actual adapter/source/role receipts; halt on any difference."
+        },
+        {
+          "step": "D5",
+          "action": "Separately authorized capital funding: reset allowance if needed, approve finite exact amount to actual new Brain proxy, fundSettlementCapital/fundInsurance separately, reconcile actual received deltas, revoke residue. Do not silently use historical 25M candidate.",
+          "gate": "Explicit capital and token approval, transfer-tax readback, solvency and isolated ledger checks."
+        },
+        {
+          "step": "D6",
+          "action": "After attested USD-source evidence, exact-head CI, phone validation and owner approval, set expiring capability capped at V1<=1C, verify intended state, then enable the reviewed original entry. The separate first-order proposal is 0.001C/1 lot; no unattended keeper.",
+          "gate": "Specific activation/entry authorization; not granted."
+        },
+        {
+          "step": "D7",
+          "action": "Owner uses existing wallet to deposit, create order, personally confirm the permitted keeper observation for the first fill, close, claim if needed, withdraw; compare real receipts and balances; close/reopen the same order and verify no auto-sign/rebroadcast/debit.",
+          "gate": "All acceptance evidence must be real BSC56, canonical, owner-matched; local/CI tests never substitute."
+        }
+      ],
+      "originalButtons": [
+        {
+          "button": "連接錢包",
+          "action": "Explicit account connection; eth_chainId must equal 0x38; owner verifies full account. Account/chain changes invalidate pending review. Connection alone grants no approval, transfer or signer authority.",
+          "status": "Existing connection/review path; real mainnet trade path remains disabled."
+        },
+        {
+          "button": "入金",
+          "targetSymbol": "NEW_VERIFIED_BRAIN_PROXY",
+          "calls": [
+            "KGEN.approve(newBrainProxy,exactAmount) when needed",
+            "newBrainProxy.depositMargin(amountWei)"
+          ],
+          "ownerSignsEach": true,
+          "valueWei": "0",
+          "proof": [
+            "MarginDeposited(owner,requestedWei,receivedWei)",
+            "token Transfer logs and actual wallet/Brain deltas",
+            "principalOf and availablePrincipal at same confirmed block"
+          ],
+          "duplicateRule": "Persist intent/account/chain/from/nonce/txHash before waiting; a timeout is unresolved, never automatic resend."
+        },
+        {
+          "button": "開倉／下限價委託",
+          "targetSymbol": "NEW_VERIFIED_ORDER_TRIGGER_ENGINE",
+          "calls": [
+            "createOrder(contractMarket,cWad,lots,triggerPriceUsdWad)"
+          ],
+          "ownerSignsEach": true,
+          "valueWei": "0",
+          "proof": [
+            "OrderCreated is pending only",
+            "Actual keeper observeOrder receipt: OrderFilled + PositionOpened + Brain collateral/risk reservation",
+            "Same trader/orderId/positionId/USD-source observation and available-principal delta"
+          ],
+          "duplicateRule": "createOrder has no client-id idempotency key; preserve original pending request and reconcile sender nonce/hash/logs before any deliberate new order. Do not claim a second freshly signed call is deduplicated on chain."
+        },
+        {
+          "button": "平倉",
+          "targetSymbol": "NEW_VERIFIED_ORDER_TRIGGER_ENGINE",
+          "calls": [
+            "closePosition(originalPositionId)"
+          ],
+          "ownerSignsEach": true,
+          "valueWei": "0",
+          "proof": [
+            "PositionClosed or boundary PositionLiquidated",
+            "PositionCollateralSettled",
+            "SettlementClaimRecorded/Paid and principal/claimable changes"
+          ],
+          "duplicateRule": "Read original position status and canonical receipt; closed/liquidated is terminal. Receipt application deduplicates chain+txHash+logIndex; never settle a screen-only price."
+        },
+        {
+          "button": "提領",
+          "targetSymbol": "NEW_VERIFIED_BRAIN_PROXY",
+          "calls": [
+            "withdrawMargin(availableAmountWei)",
+            "claimSettlement(originalPositionKey) only for actual remaining claim, separately confirmed"
+          ],
+          "ownerSignsEach": true,
+          "valueWei": "0",
+          "proof": [
+            "MarginWithdrawn or SettlementClaimPaid",
+            "actual owner token receipt and Brain ledger deltas",
+            "locked principal not withdrawn; claimed profit not counted twice"
+          ],
+          "duplicateRule": "Pending same intent is locked; reconcile canonical original receipt first. Network timeout/reopen never triggers a new transaction."
+        }
+      ],
+      "reopenAcceptance": {
+        "status": "NOT_RUN_MAINNET_ADAPTER_DISABLED",
+        "scope": "Same original account/chain/order/position/receipts; no save migration or new order replacement.",
+        "receiptKey": [
+          "chainId",
+          "contractAddress",
+          "transactionHash",
+          "logIndex"
+        ],
+        "intentKey": [
+          "chainId",
+          "account",
+          "action",
+          "originalOrderOrPositionId",
+          "intentId",
+          "senderNonce"
+        ],
+        "cases": [
+          "double-click before wallet dialog",
+          "wallet rejection",
+          "close after submission before mining",
+          "close after mining before local receipt write",
+          "replay same receipt 100 times",
+          "account/chain change",
+          "RPC timeout followed by original hash recovery",
+          "confirmed block hash changed/reorg"
+        ],
+        "expected": "No automatic signature, send, allowance increase or duplicate ledger application; missing proof stays pending/unknown, never completed."
+      },
+      "blockingItems": [
+        {
+          "id": "ORACLE_CAPABILITY",
+          "status": "OPEN",
+          "detail": "No approved full USD source set, third provider, independence/latency evidence, freshness/skew/spread/bounds/expiry or nonzero-C capability. ETH secondary observed 576s old; constant-round adapters not deployed."
+        },
+        {
+          "id": "GOVERNANCE_ENVELOPE",
+          "status": "OPEN",
+          "detail": "Original PR135 source/ABI recovered and compiled with original solc0.8.24/OZ5.0.2, optimizer1, viaIR, paris, no metadata hash. After binding the compiler-declared UUPS __self to the actual implementation, all7255 runtime bytes and ABI match. At BSC56 block140466555 version=1.0.0, delay=3600s, governanceFinalized=true; proposer/approver roles separated, proxy retains admin/upgrader, deployer has none of those four roles. Human key control not established. DIRECT_EOA_UNSIGNED still cannot encode propose/approve/wait/execute; exact bounded outer envelope remains required."
+        },
+        {
+          "id": "V1_PACKAGE_ALIGNMENT",
+          "status": "IMPLEMENTED_AND_EXACT_CODE_COMMIT_CI_PASS",
+          "detail": "The existing offline Mainnet builder requires cMax=1 and capabilities in 0/0.001/0.01/0.1/1C; 5C/100C requests fail closed with no transactions. Historical contract/testnet stress remains100C. Code commit f1868f4a4455b7bb9d7b289c8afcb8c9d9d27215 passed all six workflows; this is not activation."
+        },
+        {
+          "id": "FEE_AND_CAPITAL_APPROVAL",
+          "status": "OPEN",
+          "detail": "Fee caps proposed only; 300k legacy smoke cap insufficient for observed local1.242122M gas fill. Actual pending-nonce estimates, per-tx/cumulative limits, token tax/net receipt and capital amounts require approval."
+        },
+        {
+          "id": "NEW_DEPLOYMENT_RECEIPTS",
+          "status": "OPEN",
+          "detail": "No new verified BSC56 Brain/Position/Trigger/adapter addresses or receipts. Official fields remain null."
+        },
+        {
+          "id": "MAINNET_CONTROL_AND_PHONE_ACCEPTANCE",
+          "status": "OPEN",
+          "detail": "Existing unsigned review deliberately never requests signer. Approved mainnet readback/execution bridge and Android owner-wallet acceptance not run. Do not flip metadata flags to activate."
+        },
+        {
+          "id": "OWNER_TRUE_ORDER",
+          "status": "NOT_RUN",
+          "detail": "No owner-signed BSC56 deposit/open/fill/close/withdraw receipts or same-order reopening evidence."
+        }
+      ],
+      "receiptWriteback": {
+        "approvedNow": false,
+        "successRequired": true,
+        "expectedAddressIsReceipt": false,
+        "fields": [
+          "purpose",
+          "version",
+          "chainId56",
+          "officialAddress",
+          "deploymentTransactionHash",
+          "deploymentBlockNumber",
+          "receiptStatus",
+          "deployedCodeHash",
+          "proxyImplementationReadback",
+          "roleReadback",
+          "verifiedAt"
+        ],
+        "destination": "continuation20261220.organs and corresponding top-level binding only after authorized successful deployment; append evidence to this same Handbook; never fabricate nulls."
+      },
+      "nextEngineeringAction": "Resolve Oracle policy and exact governance envelope on this same draft. Before enabling any public execution, finish governance envelope and mainnet receipt bridge tests; preserve the new V1 cap. Present only a complete populated exact-head package for separate deployment approval.",
+      "mainnetReady": false,
+      "realOrderComplete": false,
+      "liveGovernanceEvidence": {
+        "fileName": "PR701_Governance_Readback_20261220.json",
+        "sha256": "32a9e89181dc838b94e79aec17a1f9fce47b7fe3cb0f50b5707ac1ee72406ff4",
+        "sourceRef": "2d6d152e0d3c885822745c43d4d96a0836bf4e0e",
+        "sourcePath": "KGEN-KAIOS/contracts/BankGovernance_Upgradeable.sol",
+        "sourceBlobSha": "f80a136031a93af604f04bf4aa6d7c50b6ab5e22",
+        "sourceSha256": "0887f5305a1bdceba73ca885a4968d3a0ee8fbd5c7b3053647fd6a67d10b96c1",
+        "abiPath": "KGEN-KAIOS/abi/BankGovernance_Upgradeable.json",
+        "abiBlobSha": "f427216b00b2de3b8227143cf6d2a25dce5f999b",
+        "abiSha256": "c27ea950b0f28cec1c78b6f45dc79fdf743188c61c19bc1baa30c050382ba14d",
+        "methodCount": 33,
+        "batches": 2,
+        "pin": {
+          "blockHash": "0xd4b67fd01c2e6d3d9ed93d2892f0b8c011b1e87ce23430644f89513d9b8522de",
+          "requireCanonical": true
+        },
+        "evidenceClass": "BSC56_PUBLIC_READ_ONLY_NOT_SIGNER_CONTROL_OR_DEPLOYMENT_AUTHORITY",
+        "blockNumber": 140466555,
+        "blockHash": "0xd4b67fd01c2e6d3d9ed93d2892f0b8c011b1e87ce23430644f89513d9b8522de",
+        "blockTimeUTC": "2026-12-20T14:40:10.000Z",
+        "proxy": "0xa2792fBDCc8A8AaC364053431D44E0a8D335E166",
+        "implementation": "0x9d919E66AE2746D41D978e3d51DF594B2E5F5582",
+        "expectedHistoricalImplementation": "0x9d919E66AE2746D41D978e3d51DF594B2E5F5582",
+        "historicalImplementationMatches": true,
+        "proxyCodeBytes": 92,
+        "historicalImplementationCodeBytes": 7255,
+        "historicalImplementationRuntimeKeccak256": "0xbd53433b3e3025500b3488205e7d3db0be8637a26fe668960634b33e8f3bac20",
+        "readbacks": {
+          "version": {
+            "status": "READ_OK",
+            "value": "1.0.0"
+          },
+          "MODULE_ID": {
+            "status": "READ_OK",
+            "value": "0x408269e9739994f2f410704684700c1f0c29b98f7210d29834da2c315b4dd2ce"
+          },
+          "moduleId": {
+            "status": "READ_OK",
+            "value": "0x408269e9739994f2f410704684700c1f0c29b98f7210d29834da2c315b4dd2ce"
+          },
+          "governanceDelay": {
+            "status": "READ_OK",
+            "value": "3600"
+          },
+          "governanceFinalized": {
+            "status": "READ_OK",
+            "value": true
+          },
+          "bootstrapUpgrader": {
+            "status": "READ_OK",
+            "value": "0xCd60BF474e691F2484950a0276Eaf507616Ca4b9"
+          },
+          "bank": {
+            "status": "READ_OK",
+            "value": "0x11d34c0F723aCd334B8F95076f73F07f06202aab"
+          },
+          "PROPOSER_ROLE": {
+            "status": "READ_OK",
+            "value": "0xb09aa5aeb3702cfd50b6b62bc4532604938f21248a27a1d5ca736082b6819cc1"
+          },
+          "APPROVER_ROLE": {
+            "status": "READ_OK",
+            "value": "0x408a36151f841709116a4e8aca4e0202874f7f54687dcb863b1ea4672dc9d8cf"
+          },
+          "DEFAULT_ADMIN_ROLE": {
+            "status": "READ_OK",
+            "value": "0x0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          "GOVERNANCE_ROLE": {
+            "status": "READ_OK",
+            "value": "0x71840dc4906352362b0cdaf79870196c8e42acafade72d5d5a6d59291253ceb1"
+          },
+          "UPGRADER_ROLE": {
+            "status": "READ_OK",
+            "value": "0x189ab7a9244df0848122154315af71fe140f3db0fe014031783b0946b8c9d2e3"
+          }
+        },
+        "roles": [
+          {
+            "role": "PROPOSER_ROLE",
+            "actor": "proposer",
+            "address": "0xCd60BF474e691F2484950a0276Eaf507616Ca4b9",
+            "hasRole": true
+          },
+          {
+            "role": "PROPOSER_ROLE",
+            "actor": "approver",
+            "address": "0xc15E08834fCA9F2d3462a3f8f0BC30524D6dd756",
+            "hasRole": false
+          },
+          {
+            "role": "PROPOSER_ROLE",
+            "actor": "governance",
+            "address": "0xa2792fBDCc8A8AaC364053431D44E0a8D335E166",
+            "hasRole": false
+          },
+          {
+            "role": "PROPOSER_ROLE",
+            "actor": "deployer",
+            "address": "0xb3C54ca96De0dED4Ca0151F629ff9781506ba261",
+            "hasRole": false
+          },
+          {
+            "role": "APPROVER_ROLE",
+            "actor": "proposer",
+            "address": "0xCd60BF474e691F2484950a0276Eaf507616Ca4b9",
+            "hasRole": false
+          },
+          {
+            "role": "APPROVER_ROLE",
+            "actor": "approver",
+            "address": "0xc15E08834fCA9F2d3462a3f8f0BC30524D6dd756",
+            "hasRole": true
+          },
+          {
+            "role": "APPROVER_ROLE",
+            "actor": "governance",
+            "address": "0xa2792fBDCc8A8AaC364053431D44E0a8D335E166",
+            "hasRole": false
+          },
+          {
+            "role": "APPROVER_ROLE",
+            "actor": "deployer",
+            "address": "0xb3C54ca96De0dED4Ca0151F629ff9781506ba261",
+            "hasRole": false
+          },
+          {
+            "role": "DEFAULT_ADMIN_ROLE",
+            "actor": "proposer",
+            "address": "0xCd60BF474e691F2484950a0276Eaf507616Ca4b9",
+            "hasRole": false
+          },
+          {
+            "role": "DEFAULT_ADMIN_ROLE",
+            "actor": "approver",
+            "address": "0xc15E08834fCA9F2d3462a3f8f0BC30524D6dd756",
+            "hasRole": false
+          },
+          {
+            "role": "DEFAULT_ADMIN_ROLE",
+            "actor": "governance",
+            "address": "0xa2792fBDCc8A8AaC364053431D44E0a8D335E166",
+            "hasRole": true
+          },
+          {
+            "role": "DEFAULT_ADMIN_ROLE",
+            "actor": "deployer",
+            "address": "0xb3C54ca96De0dED4Ca0151F629ff9781506ba261",
+            "hasRole": false
+          },
+          {
+            "role": "UPGRADER_ROLE",
+            "actor": "proposer",
+            "address": "0xCd60BF474e691F2484950a0276Eaf507616Ca4b9",
+            "hasRole": false
+          },
+          {
+            "role": "UPGRADER_ROLE",
+            "actor": "approver",
+            "address": "0xc15E08834fCA9F2d3462a3f8f0BC30524D6dd756",
+            "hasRole": false
+          },
+          {
+            "role": "UPGRADER_ROLE",
+            "actor": "governance",
+            "address": "0xa2792fBDCc8A8AaC364053431D44E0a8D335E166",
+            "hasRole": true
+          },
+          {
+            "role": "UPGRADER_ROLE",
+            "actor": "deployer",
+            "address": "0xb3C54ca96De0dED4Ca0151F629ff9781506ba261",
+            "hasRole": false
+          }
+        ],
+        "abiRuntimeEquivalenceProven": true,
+        "signerControlVerified": false,
+        "writes": 0,
+        "limitations": [
+          "Runtime source and ABI verified only for the existing governance implementation at the saved block; no new custody deployment implied.",
+          "Current human wallet control and exact governance outer-call envelope remain unverified; no signing or execution authorization."
+        ],
+        "blockTimeTaipei": "2026-12-20T22:40:10+08:00",
+        "runtimeVerification": {
+          "fileName": "PR701_Governance_Runtime_Verification_20261220.json",
+          "sha256": "dd3c7bbdba5f6aee2cf2868ad29e8829418fb363b4de8fa40421943f72ebb539",
+          "status": "PASS",
+          "compiler": "0.8.24+commit.e11b9ed9.Emscripten.clang",
+          "runtimeByteForByteEqual": true,
+          "abiEqual": true,
+          "keccak256": "0xbd53433b3e3025500b3488205e7d3db0be8637a26fe668960634b33e8f3bac20",
+          "scope": "Existing historical governance implementation at the saved block; explicit compiler immutable __self bound to the actual implementation; no network or chain writes."
+        },
+        "purpose": "Existing governance authority readback only; never a new Brain/Position/Trigger deployment or deposit binding."
+      },
+      "technicalEvidence": {
+        "fileName": "PR701_Deployment_Proposal_Evidence_20261220.zip",
+        "canonicalHandbook": "K線西遊記/temples/11520/HANDOFF_CURRENT.md",
+        "purpose": "Raw readbacks, source/ABI provenance, exact-code CI records, original artifacts, offline build output and replay scripts. Not a second narrative work log.",
+        "codeCommit": "f1868f4a4455b7bb9d7b289c8afcb8c9d9d27215",
+        "historicalTestMergeCommit": "d54195f7ed059e469db2e5001cd965cf1725aa22",
+        "candidateAndTestMergeTree": "4b45e90b29f7b26da53d2cef1abbdfbc630c827a",
+        "newOfficialAddresses": null,
+        "ownerMainnetReceipts": null
+      }
+    }
+  },
+  "productDecision20261007": {
+    "authority": "Human BSC56_ONLY_FOR_K11520_REAL_TRADING, 2026-10-07T03:32:30Z",
+    "productNetwork": "BNB Smart Chain Mainnet",
+    "chainId": 56,
+    "precedence": "Current product direction: supersedes all historical requirements for new BSC97 development, trading features, rehearsal milestones or Testnet product-completion gates. Historical tests and receipts remain preserved. Existing productV1Decision20260930 (maximum magnitude 1C, zero trading fee, no required paid Data Streams) and active USD INDEX trading Canon remain in force.",
+    "bsc97NewProductDevelopment": "STOP",
+    "bsc97NewTradingFeatures": "STOP",
+    "bsc97NewRehearsalMilestones": "STOP",
+    "bsc97AsProductCompletionGate": "FORBIDDEN",
+    "preserveBsc97HistoricalEvidence": true,
+    "buildDoesNotRequireLiveExecutionApproval": true,
+    "firstIrreversibleAction": {
+      "confirmation": "Human / wallet owner confirms in wallet interface",
+      "requiredDisplay": [
+        "CHAIN",
+        "WALLET",
+        "CONTRACT",
+        "FUNCTION",
+        "TOKEN",
+        "AMOUNT",
+        "EXPECTED_EFFECT",
+        "MAXIMUM_EXPOSURE"
+      ],
+      "assistantBroadcast": false
+    },
+    "readOnlyIdentityGate": {
+      "scope": "BSC56_CANONICAL_KGEN_IDENTITY_ONLY_NOT_TRADING_READINESS",
+      "sourceBase": "3ae14f034947bc1b519bcba97d4126ba7618034f",
+      "tokenSourcePath": "KGEN/contracts/KGEN_Token_V7_5_2.sol",
+      "tokenSourceSha256": "9e31be9d480834d1c87912ea5fbfef1309b136de728f75810f97cb4eaa24e19b",
+      "codeHashSource": "nonOraclePreparation20260930.publicReadback.tokenCodeHash",
+      "tokenSourceToDeployedBytecodeRecompilation": "NOT_PERFORMED_BY_THIS_PROBE",
+      "endpoint": "https://bsc-dataseed.bnbchain.org",
+      "rpcBudget": {
+        "httpBatches": 2,
+        "totalMethods": 12,
+        "stateReadBlockReference": "EIP1898_BLOCK_HASH_REQUIRE_CANONICAL",
+        "fallbackToLatest": false,
+        "automaticRetry": false
+      },
+      "failurePolicy": "UNKNOWN or identity conflict fails required job; no readiness, signing or broadcast claim",
+      "historicalBsc97Job": "MANUAL_OPT_IN_PRESERVED_EVIDENCE_ONLY_NOT_PRODUCT_GATE",
+      "proxyInspection": "EIP1967 implementation/admin/beacon slots pinned to the same blockHash; nonzero unexpected slot fails, zero slots do not prove every proxy design absent"
+    },
+    "continuation": {
+      "source": "https://github.com/klineodyssey/kline-odyssey/pull/524",
+      "sourceHead": "a678437d435e2b7f58704e81782b1db542716692",
+      "baseFrom": "48c1a35f43838a543f74aaf06128d9985cbada8b",
+      "taskId": "K11520-PR524-BINDING-QUOTE-20261220",
+      "scope": "Preserve original BSC56 engineering direction and identity-only gate; original gap matrix remains on PR524. No old test count, transaction or deployment claim is promoted.",
+      "protectedWorklines": "Original DOT branch and historical evidence retained. Ordinary #523 HOLD was superseded by the existing Human-approved PR673 continuation; no global HOLD is reinstated."
+    }
+  },
   "documentType": "K11520_MAINNET_DEPLOYMENT_MANIFEST",
   "status": "BLOCKED_NOT_EXECUTABLE",
   "productV1Decision20260930": {
@@ -36,11 +1101,33 @@
       "openzeppelinUpgradeable": "5.0.2",
       "compileAndBytecodeMatch": "PASS",
       "storageLayout": "EXPORTED; fresh candidate stack, no upgrade of existing proxy",
-      "eip170RuntimeBytes": {"brain": 21523, "position": 20795, "trigger": 6730},
+      "eip170RuntimeBytes": {
+        "brain": 21523,
+        "position": 20795,
+        "trigger": 6730
+      },
       "unsignedBuilderRegression": "PASS_SYNTHETIC_ONLY",
       "localForkNonOracleGasUsed": "12191298",
-      "tests": ["Four exact candidate contracts deployed on local fork", "Actual deployed Governance code and role readbacks", "Distinct proposer/approver", "Early execute rejected", "Governance replay rejected", "Position executor is Trigger", "Brain SETTLEMENT_ROLE is Position, not EOA", "No Brain payroll keeper", "Brain/Position/Trigger paused", "Allowance reset/exact25M/revoke", "Actual local token deltas20M/5M", "Player principal and claimable remain zero"],
-      "artifactPaths": ["artifacts/mainnet-preflight-20260930/nonoracle-readback.json", "artifacts/mainnet-preflight-20260930/nonoracle-package.json", "artifacts/mainnet-preflight-20260930/storage-layout.json", "artifacts/mainnet-unsigned/build.json"],
+      "tests": [
+        "Four exact candidate contracts deployed on local fork",
+        "Actual deployed Governance code and role readbacks",
+        "Distinct proposer/approver",
+        "Early execute rejected",
+        "Governance replay rejected",
+        "Position executor is Trigger",
+        "Brain SETTLEMENT_ROLE is Position, not EOA",
+        "No Brain payroll keeper",
+        "Brain/Position/Trigger paused",
+        "Allowance reset/exact25M/revoke",
+        "Actual local token deltas20M/5M",
+        "Player principal and claimable remain zero"
+      ],
+      "artifactPaths": [
+        "artifacts/mainnet-preflight-20260930/nonoracle-readback.json",
+        "artifacts/mainnet-preflight-20260930/nonoracle-package.json",
+        "artifacts/mainnet-preflight-20260930/storage-layout.json",
+        "artifacts/mainnet-unsigned/build.json"
+      ],
       "interpretation": "Fork account impersonation is local testing only, not access to real signer secrets, signature approval, public receipts or evidence of authorized real writes. Artifacts are in the local offline backup, not hosted at these GitHub paths."
     },
     "publicReadback": {
@@ -86,7 +1173,10 @@
       "insuranceReserveKgen": "5000000",
       "maximumTotalKgen": "25000000",
       "transferApproved": false,
-      "fundingMethods": ["fundSettlementCapital", "fundInsurance"],
+      "fundingMethods": [
+        "fundSettlementCapital",
+        "fundInsurance"
+      ],
       "playerDepositForbidden": true,
       "accounting": "Credit only actual token balance delta; require expected20M/5M readbacks. No automatic tax gross-up beyond25M. No Player Principal/Claimable offset. Capital admission remains mandatory; finite capital does not guarantee unlimited gaps.",
       "allowance": "reset0 -> exact25M -> separate20M/5M funding -> revoke0; not unlimited allowance",
@@ -122,7 +1212,12 @@
       "verify": "pwsh -File artifacts/verify-offline.ps1 -ArchivePath <explicit-artifacts-zip>",
       "contents": "Allowlisted tracked source, ABI/compiler standard input, pinned solc WASM/licenses, source hashes, storage layout, read-only/fork evidence, unsigned calldata and governance envelopes. Never env/signers/Gmail/provider secrets.",
       "status": "LOCAL_ARCHIVE_HASHES_AND_OFFLINE_BYTECODE_PASS; final archived commit/digest recorded in PR closeout; regenerate after Oracle integration",
-      "verifiedSnapshot": {"commit":"443b2b16de4b93161cb1b6789db178a6002a7a82","files":526,"archiveSha256":"8c785f8b359b4222858face73f0e19c183a3dba6718778a26eb6977f14605b5d","offlineRecompilation":"PASS_BYTECODE_MATCH"}
+      "verifiedSnapshot": {
+        "commit": "443b2b16de4b93161cb1b6789db178a6002a7a82",
+        "files": 526,
+        "archiveSha256": "8c785f8b359b4222858face73f0e19c183a3dba6718778a26eb6977f14605b5d",
+        "offlineRecompilation": "PASS_BYTECODE_MATCH"
+      }
     },
     "remainingEngineeringDependency": "Production Oracle entitlement/credentials, authenticated observations, signed-report adapter integration, time alignment/independence/100C capability and Oracle-dependent full gas/transaction envelope",
     "notAnEngineeringWaiver": "ORACLE_ONLY_BLOCKED describes the prepared non-Oracle candidate, not signature readiness. Final role/cap approval, safe signer access, fresh nonces/readbacks, full exact-head CI and Human Mainnet execution approval remain mandatory.",
@@ -145,7 +1240,11 @@
       "priceSelection": "One authenticated Chainlink execution observation, independently validated by time-aligned source evidence; no arithmetic averaging of asynchronous prices",
       "quorum": "Retain at least 2-of-3 independent providers and mandatory primary; stricter safety veto/third-source availability policy must be tested and pinned before activation. No silent provider failover.",
       "settlementIndex": "USD_INDEX",
-      "symbols": ["BTC/USD INDEX", "ETH/USD INDEX", "BNB/USD INDEX"],
+      "symbols": [
+        "BTC/USD INDEX",
+        "ETH/USD INDEX",
+        "BNB/USD INDEX"
+      ],
       "usdUsdtParityAssumed": false,
       "basisSource": null,
       "basisPolicy": "No conversion in USD-index settlement. USDT browser quotes are display-only and cannot enter settlement. Any later conversion requires a separately validated basis policy.",
@@ -163,7 +1262,11 @@
         "BNB": "0x000335fd3f3ffa06cfd9297b97367f77145d7a5f132e84c736cc471dd98621fe"
       },
       "catalogStatus": "All three live/mainnet/V3; public metadata is not subscription entitlement",
-      "catalogPriceDecimals": {"BTC":18,"ETH":18,"BNB":18},
+      "catalogPriceDecimals": {
+        "BTC": 18,
+        "ETH": 18,
+        "BNB": 18
+      },
       "decimalEvidence": "Official crypto-streams page embedded per-feed metadata; must recheck against authenticated report decode",
       "bsc56VerifierProxy": "0xF276a4BC8Da323EA3E8c3c195a4E2E7615a898d1",
       "credentials": "Self-serve app.chain.link account, entitled feed subscription, API key and HMAC secret held server-side only",
@@ -171,7 +1274,14 @@
       "billing": "Subscription; legacy pay-per-verification deprecated. No current total dollar quote obtained. BSC gas remains additional.",
       "timing": "Sub-second delivery positioning is not measured latency. V3 validFromTimestamp/observationsTimestamp/expiresAt use seconds; assess this timestamp granularity explicitly at 100C.",
       "precision": "18-decimal representation is not 18-decimal accuracy; liquidity-weighted bid/ask is not a statistical confidence guarantee",
-      "failureModes": ["Authentication/subscription failure", "Expired or replayed report", "Wrong feed/schema", "Invalid signature/verifier", "Timestamp skew", "Source outage or correlated upstream data"],
+      "failureModes": [
+        "Authentication/subscription failure",
+        "Expired or replayed report",
+        "Wrong feed/schema",
+        "Invalid signature/verifier",
+        "Timestamp skew",
+        "Source outage or correlated upstream data"
+      ],
       "sources": [
         "https://docs.chain.link/data-streams/reference/data-streams-api/discovery-endpoint",
         "https://docs.chain.link/data-streams/crypto-streams",
@@ -187,20 +1297,63 @@
       "product": "Pyth Pro / Lazer, not Pyth Core",
       "symbology": "https://pyth.dourolabs.app/v1/symbols",
       "feeds": {
-        "BTC": {"id":1,"symbol":"Crypto.BTC/USD","exponent":-8,"minPublishers":3,"minChannel":"real_time","state":"stable"},
-        "ETH": {"id":2,"symbol":"Crypto.ETH/USD","exponent":-8,"minPublishers":3,"minChannel":"real_time","state":"stable"},
-        "BNB": {"id":15,"symbol":"Crypto.BNB/USD","exponent":-8,"minPublishers":3,"minChannel":"real_time","state":"stable"}
+        "BTC": {
+          "id": 1,
+          "symbol": "Crypto.BTC/USD",
+          "exponent": -8,
+          "minPublishers": 3,
+          "minChannel": "real_time",
+          "state": "stable"
+        },
+        "ETH": {
+          "id": 2,
+          "symbol": "Crypto.ETH/USD",
+          "exponent": -8,
+          "minPublishers": 3,
+          "minChannel": "real_time",
+          "state": "stable"
+        },
+        "BNB": {
+          "id": 15,
+          "symbol": "Crypto.BNB/USD",
+          "exponent": -8,
+          "minPublishers": 3,
+          "minChannel": "real_time",
+          "state": "stable"
+        }
       },
-      "channels": ["real_time","fixed_rate@1ms","fixed_rate@50ms","fixed_rate@200ms","fixed_rate@1000ms"],
-      "wsEndpoints": ["wss://pyth-lazer-0.dourolabs.app/v1/stream","wss://pyth-lazer-1.dourolabs.app/v1/stream","wss://pyth-lazer-2.dourolabs.app/v1/stream"],
+      "channels": [
+        "real_time",
+        "fixed_rate@1ms",
+        "fixed_rate@50ms",
+        "fixed_rate@200ms",
+        "fixed_rate@1000ms"
+      ],
+      "wsEndpoints": [
+        "wss://pyth-lazer-0.dourolabs.app/v1/stream",
+        "wss://pyth-lazer-1.dourolabs.app/v1/stream",
+        "wss://pyth-lazer-2.dourolabs.app/v1/stream"
+      ],
       "credentials": "Douro/Pyth API plan and Bearer key; confirm non-display derivatives and onchain signed-payload rights, symbol/channel entitlement and redistribution before purchase",
       "bsc56Verifier": "0xACeA761c27A909d4D3895128EBe6370FDE2dF481",
       "verification": "EVM signed payload via PythLazer verifyUpdate; read verification_fee immediately before constructing capped calldata; unsigned JSON/leUnsigned is not settlement evidence",
       "timing": "Documented real_time delivery interval 1-50ms; fixed channels per subscription. Measure per-feed feedUpdateTimestamp separately from envelope timestampUs; delivery cadence is not guaranteed observation freshness or BSC inclusion latency.",
       "precision": "Exponent -8 from live symbology; not a proof of accuracy. Per-feed timestamp and bid/ask availability must be verified with signed payloads.",
-      "pricingUsdMonthly": {"starter":500,"proStartingAt":2500,"taxIncluded":false},
+      "pricingUsdMonthly": {
+        "starter": 500,
+        "proStartingAt": 2500,
+        "taxIncluded": false
+      },
       "pricingScope": "Starter publicly lists up-to-1-second, display-only/no redistribution. Pro lists up-to-1ms and non-display rights. Starting price is not a binding quote for this integration.",
-      "failureModes": ["Unauthorized channel", "Stale carried-forward feed", "Wrong numeric feed ID", "Invalid signature", "Timestamp replay/skew", "Fee change", "Publisher common-mode outage"],
+      "failureModes": [
+        "Unauthorized channel",
+        "Stale carried-forward feed",
+        "Wrong numeric feed ID",
+        "Invalid signature",
+        "Timestamp replay/skew",
+        "Fee change",
+        "Publisher common-mode outage"
+      ],
       "sources": [
         "https://docs.pyth.network/price-feeds/pro/price-feed-ids",
         "https://docs.pyth.network/price-feeds/pro/subscribe-to-prices",
@@ -212,7 +1365,11 @@
     "redstone": {
       "product": "Production Pull; not Push or Live",
       "dataService": "redstone-primary-prod",
-      "requestedDataPackageIds": ["BTC","ETH","BNB"],
+      "requestedDataPackageIds": [
+        "BTC",
+        "ETH",
+        "BNB"
+      ],
       "coverageStatus": "Specific production package coverage, precision, timing and BSC56 license still require provider confirmation and authenticated payloads; public linked catalog redirected to Push, which is not proof of Pull coverage",
       "verification": "Consumer extracts appended signed packages, verifies authorized signer set and unique-signature threshold; not a universal BSC feed contract address",
       "referenceSourceCommit": "5280f657637eaa8e7fcfba6fcf51ae7a0ff15e93",
@@ -222,7 +1379,15 @@
       "license": "Reference consumer SPDX BUSL-1.1; confirm applicable production use/license before incorporating source; no source copied in this change",
       "access": "Provider-issued authenticated gateway pairs and x-api-key; server-side proxy/relayer required for public frontend",
       "documentedGatewayLimit": "1 request/second per key; does not establish source update latency. Do not bypass rate limits or assume this supports sub-second three-provider validation.",
-      "pending": ["Production BTC/ETH/BNB IDs and decimals", "Signed timestamp units/update cadence", "Signer rotation policy", "BSC56 consumer integration approval", "Underlying source overlap", "SLA", "Commercial quote and rights"],
+      "pending": [
+        "Production BTC/ETH/BNB IDs and decimals",
+        "Signed timestamp units/update cadence",
+        "Signer rotation policy",
+        "BSC56 consumer integration approval",
+        "Underlying source overlap",
+        "SLA",
+        "Commercial quote and rights"
+      ],
       "sources": [
         "https://docs.redstone.finance/docs/stage1-market-data/price-feeds/pull-model/",
         "https://github.com/redstone-finance/redstone-oracles-monorepo/blob/5280f657637eaa8e7fcfba6fcf51ae7a0ff15e93/packages/evm-connector/contracts/data-services/PrimaryProdDataServiceConsumerBase.sol",
@@ -230,28 +1395,38 @@
       ]
     },
     "readOnlyChainEvidence": {
-      "chainId":56,"block":124859099,"timestamp":1790749029,
-      "chainlinkProxyCodeBytes":7009,
-      "chainlinkProxyCodeHash":"0x4bd86e898b2952f6f0d20fee037accf52490dbdd9279345cd4b0a7161b5c022b",
-      "pythVerifierCodeBytes":183,
-      "pythVerifierCodeHash":"0xef41b6fae0a92ef125e99f23cab7dd4bbd4a29d9a16e6de418dd5851bb03b77e",
-      "pythVerificationFeeWei":"1",
-      "limits":"Code existence and fee getter only; no signed-report verification, implementation audit, latency certification or deployment readiness claim",
-      "transactionsSent":0
+      "chainId": 56,
+      "block": 124859099,
+      "timestamp": 1790749029,
+      "chainlinkProxyCodeBytes": 7009,
+      "chainlinkProxyCodeHash": "0x4bd86e898b2952f6f0d20fee037accf52490dbdd9279345cd4b0a7161b5c022b",
+      "pythVerifierCodeBytes": 183,
+      "pythVerifierCodeHash": "0xef41b6fae0a92ef125e99f23cab7dd4bbd4a29d9a16e6de418dd5851bb03b77e",
+      "pythVerificationFeeWei": "1",
+      "limits": "Code existence and fee getter only; no signed-report verification, implementation audit, latency certification or deployment readiness claim",
+      "transactionsSent": 0
     },
     "independence": {
-      "status":"NOT_VERIFIED",
-      "required":"Per-asset underlying exchange/publisher overlap, aggregation weights, operator ownership, delivery infrastructure and outage correlation; three brands or multiple signers do not prove independent observations",
-      "comparison":"Chainlink DON/report providers, Pyth publishers and RedStone signers are different verification models; internal provider quorum is not the K11520 cross-provider quorum"
+      "status": "NOT_VERIFIED",
+      "required": "Per-asset underlying exchange/publisher overlap, aggregation weights, operator ownership, delivery infrastructure and outage correlation; three brands or multiple signers do not prove independent observations",
+      "comparison": "Chainlink DON/report providers, Pyth publishers and RedStone signers are different verification models; internal provider quorum is not the K11520 cross-provider quorum"
     },
     "budgetAndHumanAccess": {
-      "minimumKnownSubscriptionFloorUsdMonthly":2500,
-      "allInMonthlyBudgetUsd":null,
-      "formula":"Confirmed Pyth Pro quote + Chainlink three-stream subscription + RedStone Pull quote + secure relayer/RPC/monitoring + BSC verification gas + tax",
-      "notClaimed":"USD 2500 is a published starting floor, not a sufficient all-in budget or guaranteed 100C service",
-      "proposedApprovalLimits":{"pythFirstMonthBaseUsd":2500,"pythTaxCapUsd":null,"chainlinkUsd":null,"redstoneUsd":null,"infrastructureUsd":null,"automaticOverageUsd":0,"annualCommitmentAllowed":false},
-      "proposalOnly":"Human must approve actual quotes, tax and aggregate ceiling before any purchase. Null caps prohibit spend. No subscription ordered.",
-      "humanActions":[
+      "minimumKnownSubscriptionFloorUsdMonthly": 2500,
+      "allInMonthlyBudgetUsd": null,
+      "formula": "Confirmed Pyth Pro quote + Chainlink three-stream subscription + RedStone Pull quote + secure relayer/RPC/monitoring + BSC verification gas + tax",
+      "notClaimed": "USD 2500 is a published starting floor, not a sufficient all-in budget or guaranteed 100C service",
+      "proposedApprovalLimits": {
+        "pythFirstMonthBaseUsd": 2500,
+        "pythTaxCapUsd": null,
+        "chainlinkUsd": null,
+        "redstoneUsd": null,
+        "infrastructureUsd": null,
+        "automaticOverageUsd": 0,
+        "annualCommitmentAllowed": false
+      },
+      "proposalOnly": "Human must approve actual quotes, tax and aggregate ceiling before any purchase. Null caps prohibit spend. No subscription ordered.",
+      "humanActions": [
         "Chainlink account: obtain BTC/ETH/BNB V3 subscriptions, BSC56 verifier entitlement, allowed report rate and quote; approve exact one-month spend cap",
         "Pyth/Douro account: obtain Pro quote for IDs 1/2/15, real_time and EVM signed payload, non-display derivatives/limited public display rights; approve actual one-month cap",
         "RedStone production access form: request BTC/ETH/BNB Pull packages, gateway pairs, BSC56 verification/precision/SLA/source provenance and quote; approve exact cap",
@@ -260,16 +1435,16 @@
       ]
     },
     "liveEvidenceAcceptancePlan": {
-      "status":"NOT_RUN_NO_AUTHENTICATED_PROVIDER_ACCESS_USED",
-      "capture":"After access: collect synchronized signed reports for all assets, provider/feed/config IDs, per-feed observation times, local monotonic receive time, UTC clock error, expiry, verified sequence and payload hashes; preserve licensed payloads privately if redistribution disallowed",
-      "measure":"p50/p95/p99/max source-to-receive and receive-to-BSC-verification age, inter-provider skew, bid/ask/dispersion and missing/stale rates across normal and volatile periods; report sample duration and gaps without treating a finite sample as guarantee",
-      "verify":"Read-only eth_call/fork verification against pinned chain56 contracts, wrong-feed/signature/replay/expired/future/out-of-order cases, scale decoding and provider-specific round completeness",
-      "risk":"Translate observed index error and delay into C*lots PnL exposure using current model; retain zero new-risk capability until justified bounded tolerances and adversarial tests pass. RedStone rate limitations cannot be solved by relaxing freshness.",
-      "finalize":"Implement and test reviewed signed-report adapters, primary selection, cross-source safety and exit paths; bind evidence/config/source hashes to fresh main, then regenerate exact-head manifest. Mainnet approval remains separate."
+      "status": "NOT_RUN_NO_AUTHENTICATED_PROVIDER_ACCESS_USED",
+      "capture": "After access: collect synchronized signed reports for all assets, provider/feed/config IDs, per-feed observation times, local monotonic receive time, UTC clock error, expiry, verified sequence and payload hashes; preserve licensed payloads privately if redistribution disallowed",
+      "measure": "p50/p95/p99/max source-to-receive and receive-to-BSC-verification age, inter-provider skew, bid/ask/dispersion and missing/stale rates across normal and volatile periods; report sample duration and gaps without treating a finite sample as guarantee",
+      "verify": "Read-only eth_call/fork verification against pinned chain56 contracts, wrong-feed/signature/replay/expired/future/out-of-order cases, scale decoding and provider-specific round completeness",
+      "risk": "Translate observed index error and delay into C*lots PnL exposure using current model; retain zero new-risk capability until justified bounded tolerances and adversarial tests pass. RedStone rate limitations cannot be solved by relaxing freshness.",
+      "finalize": "Implement and test reviewed signed-report adapters, primary selection, cross-source safety and exit paths; bind evidence/config/source hashes to fresh main, then regenerate exact-head manifest. Mainnet approval remains separate."
     },
-    "mainnetExecutionReady":false,
-    "mainnetBroadcastApproved":false,
-    "productionOracleReady":false
+    "mainnetExecutionReady": false,
+    "mainnetBroadcastApproved": false,
+    "productionOracleReady": false
   },
   "p0Resolution20260930": {
     "authority": "Human KAIOS_K11520_P0_BLOCKER_RESOLUTION_DECISION_V1",
@@ -285,39 +1460,119 @@
     "liabilityPolicy": "Gross reserve remains admission-envelope based, NOT a maximum payout. Additional actual profit remains owed; unpaid amount uses existing PlayerClaimable. Principal and Insurance remain isolated.",
     "oracleCapability": {
       "contractMethod": "configureTradingCapability(uint8,(uint256,uint64,uint32,uint32,uint256,bytes32))",
-      "markets": ["KX", "KY", "KZ"],
+      "markets": [
+        "KX",
+        "KY",
+        "KZ"
+      ],
       "state": "NO_NEW_RISK",
-      "tuple": {"maxCWad":"0","validUntil":"0","maxAge":0,"maxTimeSkew":0,"maxSpreadWad":"0","evidenceHash":"0x0000000000000000000000000000000000000000000000000000000000000000"},
+      "tuple": {
+        "maxCWad": "0",
+        "validUntil": "0",
+        "maxAge": 0,
+        "maxTimeSkew": 0,
+        "maxSpreadWad": "0",
+        "evidenceHash": "0x0000000000000000000000000000000000000000000000000000000000000000"
+      },
       "meaning": "Executable fail-closed configuration tuple, not verified live trading capability or authorization to submit it",
       "scope": "Applies to order creation, pending fill, C entry and legacy size entry; not to existing valid exits",
-      "activationRequirements": ["Verified independent source sets", "Latency, precision/confidence and adversarial-selection evidence at proposed C", "Source/config-bound evidence digest and expiry", "Strict admission age/spread/time-skew thresholds", "Exact-head configuration review and Human Mainnet approval"],
+      "activationRequirements": [
+        "Verified independent source sets",
+        "Latency, precision/confidence and adversarial-selection evidence at proposed C",
+        "Source/config-bound evidence digest and expiry",
+        "Strict admission age/spread/time-skew thresholds",
+        "Exact-head configuration review and Human Mainnet approval"
+      ],
       "sourceOrRiskReconfiguration": "Invalidates capability; must re-attest",
       "exitSafety": "Original source authentication, quorum, freshness, complete rounds, timestamp/sequence and deviation remain mandatory"
     },
-    "quotePolicy": {"settlement":"USD_INDEX","symbols":["BTC/USD INDEX","ETH/USD INDEX","BNB/USD INDEX"],"basisSource":null,"implicitUsdUsdtParity":false,"liveUiActivated":false},
-    "capitalCandidateKgen": {"settlementCapital":"20000000","insurance":"5000000","total":"25000000","transferApproved":false},
+    "quotePolicy": {
+      "settlement": "USD_INDEX",
+      "symbols": [
+        "BTC/USD INDEX",
+        "ETH/USD INDEX",
+        "BNB/USD INDEX"
+      ],
+      "basisSource": null,
+      "implicitUsdUsdtParity": false,
+      "liveUiActivated": false
+    },
+    "capitalCandidateKgen": {
+      "settlementCapital": "20000000",
+      "insurance": "5000000",
+      "total": "25000000",
+      "transferApproved": false
+    },
     "sourceResearch": {
-      "observedBlocks": [124819171,124819219,124819267],
-      "observationTimestamps": [1790731054,1790731076,1790731098],
+      "observedBlocks": [
+        124819171,
+        124819219,
+        124819267
+      ],
+      "observationTimestamps": [
+        1790731054,
+        1790731076,
+        1790731098
+      ],
       "localRawEvidence": "artifacts/oracle-quality-observations.json",
       "rawEvidenceSha256": "6bf2cb31a6eed7bcd7d2dcd455dae445b603ec46733cbf2ac4dca3a93c550f33",
-      "chainlinkDecimals":8,"redstoneDecimals":8,
-      "chainlinkAgeRangesSeconds":{"BTC":[12,55],"ETH":[0,44],"BNB":[7,28]},
-      "redstoneAgeRangesSeconds":{"BTC":[15,59],"ETH":[3990,4034],"BNB":[15,59]},
-      "configuredPythBtcAgeRangeSeconds":[391137,391181],
-      "configuredPythBtcConfidenceUsd":"13.73771843",
-      "btcCrossSourceSpreadsUsd":["11.14464833","16.52947365","16.52947365"],
-      "interpretation":"Observed update age and spread, not a certified latency bound or accuracy guarantee. Provider-level identities differ; actual upstream independence not established. Do not infer all Pyth services are stale from this configured core.",
-      "officialSources":["https://docs.chain.link/data-feeds/overview","https://docs.chain.link/data-streams/overview","https://docs.chain.link/data-streams/tutorials/ts-sdk-fetch","https://docs.pyth.network/price-feeds/core/best-practices","https://docs.redstone.finance/"],
-      "researchConclusion":"Push feeds are not streaming guarantees; pull feeds require authenticated update verification and latency/adversarial-selection defenses. Pyth confidence is an uncertainty indicator, not zero error. Short read-only samples and three provider names cannot certify a safe nonzero C.",
-      "productionCapabilityVerified":false
+      "chainlinkDecimals": 8,
+      "redstoneDecimals": 8,
+      "chainlinkAgeRangesSeconds": {
+        "BTC": [
+          12,
+          55
+        ],
+        "ETH": [
+          0,
+          44
+        ],
+        "BNB": [
+          7,
+          28
+        ]
+      },
+      "redstoneAgeRangesSeconds": {
+        "BTC": [
+          15,
+          59
+        ],
+        "ETH": [
+          3990,
+          4034
+        ],
+        "BNB": [
+          15,
+          59
+        ]
+      },
+      "configuredPythBtcAgeRangeSeconds": [
+        391137,
+        391181
+      ],
+      "configuredPythBtcConfidenceUsd": "13.73771843",
+      "btcCrossSourceSpreadsUsd": [
+        "11.14464833",
+        "16.52947365",
+        "16.52947365"
+      ],
+      "interpretation": "Observed update age and spread, not a certified latency bound or accuracy guarantee. Provider-level identities differ; actual upstream independence not established. Do not infer all Pyth services are stale from this configured core.",
+      "officialSources": [
+        "https://docs.chain.link/data-feeds/overview",
+        "https://docs.chain.link/data-streams/overview",
+        "https://docs.chain.link/data-streams/tutorials/ts-sdk-fetch",
+        "https://docs.pyth.network/price-feeds/core/best-practices",
+        "https://docs.redstone.finance/"
+      ],
+      "researchConclusion": "Push feeds are not streaming guarantees; pull feeds require authenticated update verification and latency/adversarial-selection defenses. Pyth confidence is an uncertainty indicator, not zero error. Short read-only samples and three provider names cannot certify a safe nonzero C.",
+      "productionCapabilityVerified": false
     },
-    "knownRemainingBlocker":"PRODUCTION_ORACLE_CAPABILITY_NOT_VERIFIED; executable no-new-risk config is available, real-trading execution manifest is not READY",
-    "deploymentState":"SOURCE_CANDIDATE_ONLY_NOT_PUBLICLY_DEPLOYED",
-    "mainnetBroadcastApproved":false,
-    "mainnetBroadcasts":0,
-    "realKgenTransferred":"0",
-    "olderSections":"Retained cumulative lineage; this range/quote/capability decision supersedes earlier range-exit and USD/USDT unresolved policy wording, not historical receipts"
+    "knownRemainingBlocker": "PRODUCTION_ORACLE_CAPABILITY_NOT_VERIFIED; executable no-new-risk config is available, real-trading execution manifest is not READY",
+    "deploymentState": "SOURCE_CANDIDATE_ONLY_NOT_PUBLICLY_DEPLOYED",
+    "mainnetBroadcastApproved": false,
+    "mainnetBroadcasts": 0,
+    "realKgenTransferred": "0",
+    "olderSections": "Retained cumulative lineage; this range/quote/capability decision supersedes earlier range-exit and USD/USDT unresolved policy wording, not historical receipts"
   },
   "capitalCandidate": {
     "date": "2026-09-29",
@@ -521,7 +1776,10 @@
     "candidateOracleAdapter": {
       "source": "KGEN/contracts/KGEN_OracleSourceAdapter.sol",
       "status": "LOCAL_EVM_PASS_NOT_DEPLOYED_NOT_PROVIDER_APPROVAL",
-      "modes": ["TIMESTAMP_AGGREGATOR", "PYTH"],
+      "modes": [
+        "TIMESTAMP_AGGREGATOR",
+        "PYTH"
+      ],
       "policy": "Immutable explicit source/feedId/decimals/maxAge/confidence; exact WAD scaling; raw confidence before scaling; source publishTime identity; existing Position same-time mutation and rollback protection unchanged",
       "quotePolicy": "Preserves source denomination. USD feeds remain USD. No USD/USDT conversion or depeg policy invented.",
       "apiProvenance": "https://api-reference.pyth.network/price-feeds/evm/getPriceNoOlderThan",

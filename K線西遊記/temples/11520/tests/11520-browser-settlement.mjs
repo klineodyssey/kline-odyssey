@@ -248,11 +248,14 @@ try {
     await page.waitForFunction(()=>document.querySelector('#k11520Bsc56UnsignedReview [role="status"]').textContent.includes('尚缺正式部署綁定與鏈上讀回'));
     assert.equal(await mainnetReview.getAttribute('data-execution-ready'),'false');
     assert.match(await mainnetReview.locator('[data-bsc56-review-field="AMOUNT"]').innerText(),/75000/);
+    assert.match(await mainnetReview.locator('[data-bsc56-review-field="AMOUNT"]').innerText(),/BTC\/USD INDEX（參考行情：BTC\/USDT）/);
     assert.equal(await mainnetReview.locator('[data-bsc56-review-field]').count(),8);
     await shot('bsc56-order-review');
     await mainnetReview.locator('#bsc56ReviewAction').selectOption('closePosition');
     await mainnetReview.getByLabel('原持倉 ID').fill('3');
     assert.equal(await mainnetReview.getByLabel(/USD 觸發價/).isVisible(),false);
+    assert.match(await mainnetReview.locator('[data-bsc56-review-field="AMOUNT"]').innerText(),/BTC\/USD INDEX（參考行情：BTC\/USDT）/);
+    await shot('bsc56-close-review');
     await mainnetReview.locator(':scope > summary').click();
     const lookup = page.locator('#k11520WithdrawalLookup');
     await lookup.locator('summary').click();

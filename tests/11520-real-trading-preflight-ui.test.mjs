@@ -381,7 +381,7 @@ test('BSC56 order panel binds USD, cap, source and calldata to the reviewed wall
   d.identity={brainToken:d.tokenAddress,triggerBrain:BRAIN,positionBrain:BRAIN,positionExecutor:trigger,
     triggerPosition:ENGINE,positionHasSettlementRole:true,brainImplementation:'0x5555555555555555555555555555555555555555',
     tokenCodeHash:hash,brainCodeHash:hash,implementationCodeHash:hash,engineCodeHash:hash,triggerCodeHash:hash,sourceBundleHash:hash,abiHash:reviewHash(entryFragments)};
-  d.quote={axis:'KY',market:'ETHUSDT',contractMarket:1,source:'ONCHAIN_USD_SETTLEMENT_ORACLE',unit:'USD',
+  d.quote={axis:'KY',market:'ETHUSDT',settlementMarket:'ETH_USD_INDEX',contractMarket:1,source:'ONCHAIN_USD_SETTLEMENT_ORACLE',unit:'USD',
     validated:true,feedSetEvidenceHash:hash,usdUsdtBasisEvidenceHash:hash,observedAtMs:nowMs-100,maxAgeMs:15000,
     minimumSources:2,validSources:3,priceWad:'2000000000000000000000',minPriceWad:'1000',maxPriceWad:'9999999999999999999999',sequence:'2'};
   d.admission={state:'OPEN',settlementModel:'FIXED_ENTRY_FLOOR',custodyEnabled:true,ordersEnabled:true,
@@ -392,6 +392,9 @@ test('BSC56 order panel binds USD, cap, source and calldata to the reviewed wall
   const prepared=await s.controller.prepare();
   assert.equal(prepared.status,'UNSIGNED_REVIEW');
   assert.equal(prepared.fields.CONTRACT,trigger);assert.match(prepared.fields.AMOUNT,/"triggerUnit":"USD"/);
+  assert.match(prepared.fields.AMOUNT,/"market":"ETH_USD_INDEX"/);
+  assert.match(prepared.fields.AMOUNT,/"referenceMarket":"ETHUSDT"/);
+  assert.match(prepared.fields.AMOUNT,/"settlementUnit":"USD"/);
   assert.match(prepared.fields.MAXIMUM_EXPOSURE,/2000000000000000000/);assert.equal(prepared.observation.priceWad,d.quote.priceWad);
   const abi=new reviewCodec.Interface(entryFragments);
   const create=abi.parseTransaction({data:prepared.calldata});
@@ -406,6 +409,32 @@ test('BSC56 order panel binds USD, cap, source and calldata to the reviewed wall
   assert.equal(abi.parseTransaction({data:closed.calldata}).name,'closePosition');
   assert.equal(closed.executionReady,false);assert.equal(closed.broadcast,false);
   s.wallet.account=ENGINE;assertReviewBlocked(s.controller.sync());
+});
+
+test('BSC56 preflight rejects zero or malformed wallet identity and inconsistent session chain without duplicate blockers',()=>{
+  for(const [walletIdentity,reason] of [
+    [{address:'0x'+'0'.repeat(40),chainId:56},'WALLET_PUBLIC_IDENTITY_INVALID'],
+    [{address:'0xdead',chainId:56},'WALLET_PUBLIC_IDENTITY_INVALID'],
+    [{address:WALLET.address,chainId:97},'WALLET_CHAIN_MISMATCH'],
+    [{address:WALLET.address},'WALLET_CHAIN_MISMATCH'],
+  ]){
+    const r=inspectRealTradingUiPreflight({axis:'KX',market:'BTCUSDT',walletIdentity,
+      feedProvenanceVerified:true,brainAddress:BRAIN,positionEngineAddress:ENGINE,humanMainnetAuthorization:true});
+    assert.equal(r.ready,false);assert.ok(r.blockers.includes(reason));
+    assert.equal(new Set(r.blockers).size,r.blockers.length);
+    assert.equal(r.transactionPayload,null);assert.equal(r.signerRequested,false);assert.equal(r.broadcast,false);
+  }
+});
+
+test('blocked BSC56 review already distinguishes USD index from USDT reference before any calldata exists',()=>{
+  const f=reviewUiFixture();
+  for(const [axis,symbol] of [['KX','BTC'],['KY','ETH'],['KZ','BNB']])for(const action of ['createOrder','closePosition']){
+    f.controller.setDraft({axis,action,lots:'1',triggerPriceUsd:'75000',positionId:'3'});
+    const state=f.controller.snapshot();
+    assert.ok(state.fields.AMOUNT.includes(`${symbol}/USD INDEX（參考行情：${symbol}/USDT）`));
+    assert.equal(state.calldata,null);
+    assert.equal(state.executionReady,false);assert.equal(state.broadcast,false);
+  }
 });
 
 test('BSC56 order panel rejects imprecise and ambiguous USD before calling its builder',async()=>{

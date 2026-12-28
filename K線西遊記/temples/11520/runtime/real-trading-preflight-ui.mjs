@@ -1,16 +1,16 @@
 /* KGEN_META
-VERSION: 1.2.0
-REVISION: 2026-10-07.BSC56-REVIEW-CONTROL-CONTRAST
+VERSION: 1.3.0
+REVISION: 2026-12-20.BSC56-SETTLEMENT-IDENTITY
 PRODUCT_CONTEXT: V2.9.5
 STATUS: CANDIDATE
-LAST_UPDATED: 2026-10-07
-UPDATED_BY: dot / TEMPORARY_EXTERNAL_ENGINEERING_MAINTAINER / HUMAN_AUTHORIZED_2026_10_05
-REVIEWED_BY: dot / scoped self-review and parent targeted review / 2026-10-07; browser visual QA pending, no release approval
-SOURCE_COMMIT: 0589c16553e781c282b868a374e6fa60e4841f0f
-TASK_ID: K11520-BSC56-PRODUCTION-20261007
-CHANGE_REASON: Fix measured pale-on-white control contrast with scoped explicit colors and focus/disabled states.
-ANCESTOR: K線西遊記/temples/11520/runtime/real-trading-preflight-ui.mjs @ 0589c16553e781c282b868a374e6fa60e4841f0f
-SOURCE_OF_TRUTH: TRUE
+LAST_UPDATED: 2026-12-20
+UPDATED_BY: ChatGPT / 自然1 / chatgpt-01 / HUMAN_DIRECT_ORDINARY_LOCAL_ENGINEERING
+REVIEWED_BY: ChatGPT / scoped independent source and Node review / 2026-12-20; browser and mainnet acceptance not performed; no release approval
+SOURCE_COMMIT: 48c1a35f43838a543f74aaf06128d9985cbada8b
+TASK_ID: K11520-PR524-BINDING-QUOTE-20261220
+CHANGE_REASON: Carry explicit USD index identity into the existing unsigned review and reject inconsistent wallet metadata.
+ANCESTOR: K線西遊記/temples/11520/runtime/real-trading-preflight-ui.mjs @ 48c1a35f43838a543f74aaf06128d9985cbada8b
+SOURCE_OF_TRUTH: LOCAL_CANDIDATE_NOT_CANONICAL
 PURPOSE: Player-visible preflight and blocked unsigned custody review. Never signs or broadcasts.
 */
 import {getWalletSession11520} from './wallet-game-bridge.mjs';
@@ -25,13 +25,14 @@ const BSC56_REVIEW_ACTIONS=Object.freeze(['approve','depositMargin','withdrawMar
 const draftLimits=Object.freeze({action:32,amountWei:78,positionKey:66,axis:2,cWad:21,lots:3,triggerPriceUsd:40,positionId:78});
 const orderAction=action=>action==='createOrder'||action==='closePosition';
 function orderArguments(draft){
-  const {market}=getRealTradingBinding(draft.axis);
-  if(draft.action==='closePosition')return {axis:draft.axis,market,positionId:draft.positionId};
+  const {market,settlement}=getRealTradingBinding(draft.axis);
+  const settlementMarket=settlement.market;
+  if(draft.action==='closePosition')return {axis:draft.axis,market,settlementMarket,positionId:draft.positionId};
   if(!/^(?:[1-9][0-9]?|100)$/.test(draft.lots))throw new Error('LOTS_OUT_OF_RANGE');
   if(!/^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,18})?$/.test(draft.triggerPriceUsd))throw new Error('EXACT_USD_TRIGGER_REQUIRED');
   const [whole,fraction='']=draft.triggerPriceUsd.split('.');
   const wad=10n**18n;
-  return {axis:draft.axis,market,cWad:draft.cWad,lots:draft.lots,triggerUnit:'USD',
+  return {axis:draft.axis,market,settlementMarket,cWad:draft.cWad,lots:draft.lots,triggerUnit:'USD',
     triggerPriceWad:(BigInt(whole)*wad+BigInt(fraction.padEnd(18,'0'))).toString(),
     maximumMarginWei:(BigInt(draft.lots)*wad).toString()};
 }
@@ -95,7 +96,8 @@ export function createBsc56UnsignedReviewController({getWalletSnapshot,getReview
     const rows={CHAIN:`BNB Smart Chain · ${KGEN_CHAIN_ID} / wallet ${ctx?.values.chainId??'UNKNOWN'}`,WALLET:ctx?.wallet.account||'未連線 / UNKNOWN',CONTRACT:'NOT_DEPLOYED / UNKNOWN',FUNCTION:draft.action||'NOT_SELECTED',TOKEN:`KGEN · ${KGEN_TOKEN_ADDRESS} · 18 decimals`,AMOUNT:'NOT_PROVIDED / UNKNOWN',EXPECTED_EFFECT:'候選資訊不足，尚未建立未簽署交易',MAXIMUM_EXPOSURE:'UNKNOWN · 缺少可信部署、nonce 或 gas cap'};
     if(result){const r=result.review;rows.CHAIN=`${r.CHAIN.name} · ${r.CHAIN.chainId}`;rows.WALLET=r.WALLET;rows.CONTRACT=r.CONTRACT||'NOT_DEPLOYED / UNKNOWN';rows.FUNCTION=r.FUNCTION;rows.TOKEN=`${r.TOKEN.symbol} · ${r.TOKEN.address} · ${r.TOKEN.decimals} decimals`;rows.AMOUNT=JSON.stringify(r.AMOUNT);rows.EXPECTED_EFFECT=r.EXPECTED_EFFECT;rows.MAXIMUM_EXPOSURE=JSON.stringify(r.MAXIMUM_EXPOSURE,null,2)}
     if(!result&&orderAction(draft.action)){
-      const market=getRealTradingBinding(draft.axis).market;
+      const binding=getRealTradingBinding(draft.axis);
+      const market=`${binding.settlement.display}（參考行情：${binding.reference.display}）`;
       rows.AMOUNT=draft.action==='createOrder'?`${market} · USD 觸價 ${draft.triggerPriceUsd||'未輸入'} · ${draft.lots||'未輸入'} 口`:`${market} · 持倉 ID ${draft.positionId||'未輸入'}`;
     }
     return Object.freeze(rows);
@@ -275,19 +277,23 @@ const BLOCKER_TEXT=Object.freeze({
   BRAIN_DEPLOYED_ADDRESS_REQUIRED:'Brain 真實交易合約尚未部署/綁定',
   POSITION_ENGINE_DEPLOYED_ADDRESS_REQUIRED:'Position Engine 尚未部署/綁定',
   HUMAN_MAINNET_EXECUTION_AUTHORIZATION_REQUIRED:'等待 Mainnet 最終執行授權',
-  MAINNET_EXECUTION_MANIFEST_AND_ADAPTER_REQUIRED:'尚缺經核准的主網執行清單與可用下單通道'
+  MAINNET_EXECUTION_MANIFEST_AND_ADAPTER_REQUIRED:'尚缺經核准的主網執行清單與可用下單通道',
+  WALLET_CHAIN_MISMATCH:'錢包鏈別與 BSC56 審閱不一致',
+  WALLET_PUBLIC_IDENTITY_INVALID:'錢包公開地址無效'
 });
 
 export function inspectRealTradingUiPreflight({axis,market,chainId=56,walletIdentity=null,feedProvenanceVerified=false,brainAddress=null,positionEngineAddress=null,humanMainnetAuthorization=false}={}){
   const binding=assertRealTradingAxisMarket({axis,market,chainId});
   const blockers=[];
   if(!walletIdentity?.address)blockers.push('WALLET_PUBLIC_IDENTITY_REQUIRED');
+  else if(typeof walletIdentity.address!=='string'||!/^0x[0-9a-fA-F]{40}$/.test(walletIdentity.address)||/^0x0{40}$/i.test(walletIdentity.address))blockers.push('WALLET_PUBLIC_IDENTITY_INVALID');
+  if(walletIdentity&&walletIdentity.chainId!==binding.chainId)blockers.push('WALLET_CHAIN_MISMATCH');
   const eligibility=realTradingEligibility({axis,market,chainId,feedProvenanceVerified,brainAddress,positionEngineAddress,humanMainnetAuthorization});
   blockers.push(...eligibility.blockers,'MAINNET_EXECUTION_MANIFEST_AND_ADAPTER_REQUIRED');
   return Object.freeze({
     binding,
     ready:false,
-    blockers:Object.freeze(blockers),
+    blockers:Object.freeze([...new Set(blockers)]),
     signerRequested:false,
     transactionPayload:null,
     broadcast:false
