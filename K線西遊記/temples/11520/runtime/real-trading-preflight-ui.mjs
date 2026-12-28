@@ -1,15 +1,15 @@
 /* KGEN_META
-VERSION: 1.3.0
-REVISION: 2026-12-28.MOBILE-ORDER-REVIEW
+VERSION: 1.3.1
+REVISION: 2026-12-28.PARALLEL-USD-READBACK
 PRODUCT_CONTEXT: V2.9.14
 STATUS: CANDIDATE
 LAST_UPDATED: 2026-12-28
 UPDATED_BY: Codex / KSTAR mobile integration
 REVIEWED_BY: original project checks and device-size browser QA
-SOURCE_COMMIT: e6b1746fc33439e85e36b1ad448584a57bba3a8f
+SOURCE_COMMIT: 08255ed675783885430a03a17ee86d039f569709
 TASK_ID: 11520-mobile-order
-CHANGE_REASON: Route the shared wallet review to the mobile order entry. Keep reference observations separate from mandatory settlement evidence.
-ANCESTOR: K線西遊記/temples/11520/runtime/real-trading-preflight-ui.mjs @ e6b1746fc33439e85e36b1ad448584a57bba3a8f
+CHANGE_REASON: Allow both pinned USD sources to finish before final chain and block revalidation on slower public connections.
+ANCESTOR: K線西遊記/temples/11520/runtime/real-trading-preflight-ui.mjs @ 08255ed675783885430a03a17ee86d039f569709
 SOURCE_OF_TRUTH: TRUE
 PURPOSE: Player-visible preflight and blocked unsigned custody review. Never signs or broadcasts.
 */
@@ -29,14 +29,24 @@ export async function readOrderUsd(axis,{provider,withSecondary=false,fetchImpl=
   requireUsd(feed.provider==='CHAINLINK_DATA_FEEDS'&&feed.chainId===56&&source.chainId===56&&
     feed.provenanceStatus==='PRIMARY_FEED_IDENTITY_VERIFIED'&&feed.decimals===8,'FEED_IDENTITY_INVALID');
   const controller=new AbortController();
-  let sequence=0,phase='CHAIN',timer;
+  // Both samples share one immutable block tag. Budget the entire round trip
+  // separately from the age of the block and from each feed's timestamp.
+  const pending=new Set();
+  let sequence=0,timer;
   const deadline=new Promise((_,reject)=>{
-    timer=setTimeout(()=>{reject(new Error('USD_'+phase+'_TIMEOUT'));controller.abort()},8000);
+    timer=setTimeout(()=>{
+      const stage=[...pending].join('_AND_')||'READ';
+      reject(new Error('USD_'+stage+'_TIMEOUT'));controller.abort()
+    },20000);
   });
   const remoteError=(stage,code)=>new Error('USD_'+stage+'_'+
     (Number.isSafeInteger(code)&&Math.abs(code)<100000?'RPC_'+code:'UNAVAILABLE'));
   async function rpc(stage,method,params){
-    phase=stage;
+    pending.add(stage);
+    try{return await request(stage,method,params)}
+    finally{pending.delete(stage)}
+  }
+  async function request(stage,method,params){
     requireUsd(!controller.signal.aborted,stage+'_TIMEOUT');
     if(provider!=null){
       try{return await provider.request({method,params})}
@@ -93,16 +103,17 @@ export async function readOrderUsd(axis,{provider,withSecondary=false,fetchImpl=
         updatedAt:Number(update)*1000,blockTime,block:number.toString(),
         source:prefix?'RedStone':'Chainlink',pair:feed.pair,address:feed.address});
     }
-    const primary=await sample(feed);
-    let secondary=null,secondaryError=null;
-    if(withSecondary){
+    async function secondarySample(){
       const second=getSecondaryFeedProvenance(axis);
       requireUsd(second.chainId===56&&second.provider==='REDSTONE_PUSH'&&second.pair===feed.pair&&
         second.address.toLowerCase()!==feed.address.toLowerCase()&&second.interfaceCompatibility==='CHAINLINK_AGGREGATOR_V3_COMPATIBLE'&&
         second.provenanceStatus==='SECONDARY_FEED_IDENTITY_REVIEWED','SECONDARY_FEED_IDENTITY_INVALID');
-      try{secondary=await sample(second,'SECONDARY_')}
-      catch(e){secondaryError=/^USD_SECONDARY_[A-Z0-9_-]+$/.test(e.message)?e.message:'USD_SECONDARY_UNAVAILABLE'}
+      try{return {secondary:await sample(second,'SECONDARY_'),secondaryError:null}}
+      catch(e){return {secondary:null,secondaryError:/^USD_SECONDARY_[A-Z0-9_-]+$/.test(e.message)?e.message:'USD_SECONDARY_UNAVAILABLE'}}
     }
+    const [primary,{secondary,secondaryError}]=await Promise.all([
+      sample(feed),withSecondary?secondarySample():{secondary:null,secondaryError:null}
+    ]);
     const final=await header('RECHECK');
     requireUsd(h.hash===final.hash&&h.time===final.time,'BLOCK_CHANGED_DURING_READ');
     await checkChain('RECHECK_CHAIN');
@@ -515,7 +526,11 @@ function installPhoneOrder(review){
     if(!fresh(observation))return resetQuote('行情已過期，請更新報價');
     price.value=observation.price;draft();price.focus()
   };
-  wallet.onchange=()=>{selectedProvider=null;attempt='';resetQuote();walletView();invalidate();void read()};
+  wallet.onchange=()=>{
+    const wasWalletRpc=bound();
+    selectedProvider=null;attempt='';walletView();invalidate();
+    if(wasWalletRpc)void read()
+  };
   el('Connect').onclick=async()=>{
     if(inflight)return;
     const name=walletName(),provider=orderWalletProvider(wallet.value);

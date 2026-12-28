@@ -585,3 +585,28 @@ test('switching wallet rejects queued callbacks even when a provider retains lis
     if(old)Object.defineProperty(globalThis,'okxwallet',old);else delete globalThis.okxwallet;
   }
 });
+
+test('mobile USD sources overlap only within the same checked block and both finish before final checks',async()=>{
+ const f=usdProofFixture(),seen=[];
+ let concurrent=0,peak=0;
+ const provider={request:async input=>{
+   const {method,params}=input;
+   if(method==='eth_getCode'||method==='eth_call'){
+     assert.equal(params[1],'0x7b');
+     seen.push(params[0]?.to??params[0]);
+     peak=Math.max(peak,++concurrent);
+     await new Promise(resolve=>setImmediate(resolve));
+     --concurrent;
+   }else assert.equal(concurrent,0,'chain checks must bracket both sources');
+   return f.provider.request(input)
+ }};
+ const v=await reviewUi.readOrderUsd('KY',{provider,now:f.now,withSecondary:true});
+ assert.equal(peak,2);assert.equal(seen.length,6);
+ assert.deepEqual(new Set(seen),new Set([v.address,v.secondary.address]));
+ assert.deepEqual(f.requests.slice(-2).map(([m])=>m),['eth_getBlockByNumber','eth_chainId']);
+ assert.equal(v.settlementReady,false);
+ for(const opt of [{reorg:true},{switch:true}]){
+   const bad=usdProofFixture(opt);
+   await assert.rejects(reviewUi.readOrderUsd('KY',{...bad,withSecondary:true}),/BLOCK_CHANGED_DURING_READ|RECHECK_CHAIN_WRONG_CHAIN/);
+ }
+});
