@@ -1402,7 +1402,52 @@ async function verifyKstarEntry(page){
     assert.ok(box.hit&&box.inView&&box.width>=44&&box.height>=44,label+' reachable on the first screen '+JSON.stringify(box));
   }
 }
+async function verifyKstarReturn(){
+  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+  const ticket='a'.repeat(32),home='https://kstar-relay.candid-whale-2582.chatgpt.site';
+  try{
+    await context.route('**/*',route=>{
+      const url=new URL(route.request().url());
+      if(url.origin===home)return route.fulfill({contentType:'text/html',body:'<button>Open</button>'});
+      if(url.origin!==new URL(BASE).origin)return route.abort();
+      if(url.pathname.endsWith('/runtime/evm-wallet-runtime.mjs'))return route.fulfill({contentType:'text/javascript',body:`
+        export function releaseMobileWallet(){}
+        export async function openMobileWallet(){return {on(){},request:async({method})=>{
+          if(method==='eth_accounts')return ['0x'+'2'.repeat(40)];
+          if(method==='eth_chainId')return '0x38';
+          throw Error('read only');
+        }}}
+      `});
+      return route.continue();
+    });
+    const opener=await context.newPage();await opener.goto(home);
+    await opener.evaluate(({base,ticket})=>{
+      const origin=new URL(base).origin;
+      let child;
+      document.querySelector('button').onclick=()=>{child=open(base+'/#kstar-receive='+ticket,'_blank')};
+      addEventListener('message',e=>{
+        if(e.source!==child||e.origin!==origin||e.data.ticket!==ticket)return;
+        if(e.data.type==='ks:ready')child.postMessage({ticket,type:'ks:request-address'},origin);
+        if(e.data.type==='ks:address')window.result=e.data;
+      });
+    },{base:BASE,ticket});
+    const [popup]=await Promise.all([opener.waitForEvent('popup'),opener.click('button')]);
+    await popup.getByRole('button',{name:'連接 WalletConnect'}).click();
+    await popup.locator('output').filter({hasText:'0x'+'2'.repeat(40)}).waitFor();
+    assert.ok(await popup.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await shot(popup,'KSTAR-11520-simulated-390');
+    assert.equal(await opener.evaluate(()=>window.result),undefined);
+    await popup.getByRole('button',{name:'確認地址並帶回 KSTAR'}).click();
+    await opener.waitForFunction(()=>!!window.result);
+    assert.deepEqual(await opener.evaluate(()=>window.result),{ticket,type:'ks:address',chainId:56,address:'0x'+'2'.repeat(40)});
+    const direct=await context.newPage();
+    await direct.goto(BASE+'/#kstar-receive='+ticket);
+    await direct.locator('main.ks-receive').waitFor();
+    assert.equal(await direct.locator('main.ks-receive button:visible').count(),0);
+  }finally{await context.close()}
+}
 async function verifyVisitorInfo(){
+  await verifyKstarReturn();
   const {parseLatestVideo,marketClocks,MARKET_NEWS_LINKS}=await import('../assets/kaios-portal.mjs');
   const source=await fs.readFile('README.md','utf8'),cached=parseLatestVideo(source);assert.ok(cached,'existing updater block is readable');
   // The existing RSS updater may publish watch or Shorts URLs. Keep the accepted
