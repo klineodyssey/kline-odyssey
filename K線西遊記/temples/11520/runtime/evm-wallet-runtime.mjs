@@ -109,6 +109,37 @@ export function createSimulationPlayerStore({ledger,storage,playerId=null}={}){
 function padAddress(address){return String(address).toLowerCase().replace(/^0x/,'').padStart(64,'0');}
 function hexToBigInt(hex){if(typeof hex!=='string'||!/^0x[0-9a-fA-F]+$/.test(hex))throw new Error('INVALID_BALANCE_RESPONSE');return BigInt(hex);}
 function parseChainId(value){if(typeof value!=='string'||!/^0x[0-9a-fA-F]+$/.test(value))throw new Error('INVALID_CHAIN_ID');const n=Number(BigInt(value));if(!Number.isSafeInteger(n)||n<=0)throw new Error('INVALID_CHAIN_ID');return n;}
+// One existing WalletSession for the HUD, 12345 return and phone order review.
+// Never fall back to another installed wallet after an explicit selection.
+export const orderWalletLabels=Object.freeze({
+  auto:'瀏覽器錢包',okx:'OKX Wallet',metamask:'MetaMask',trust:'Trust Wallet',binance:'Binance Wallet',
+  bitget:'Bitget Wallet',coinbase:'Coinbase Wallet',tokenPocket:'TokenPocket',imtoken:'imToken'
+});
+export function orderWalletProvider(name='auto',host=globalThis){
+  if(!Object.hasOwn(orderWalletLabels,name))return null;
+  const read=fn=>{try{return fn()}catch{return null}};
+  const valid=p=>typeof read(()=>p?.request)==='function';
+  const injected=read(()=>host.ethereum);
+  const providers=read(()=>Array.isArray(injected?.providers)?injected.providers.slice(0,24):[])||[];
+  const candidates={
+    trust:read(()=>host.trustwallet?.ethereum||host.trustwallet),
+    okx:read(()=>host.okxwallet?.ethereum||host.okxwallet),
+    binance:read(()=>host.BinanceChain),
+    bitget:read(()=>host.bitkeep?.ethereum||host.bitgetWallet?.ethereum),
+    coinbase:read(()=>host.coinbaseWalletExtension),
+    tokenPocket:read(()=>host.tokenpocket?.ethereum),
+    imtoken:read(()=>host.imToken?.ethereum)
+  };
+  if(name==='auto')return [candidates.trust,injected,candidates.binance,candidates.okx,...providers,...Object.values(candidates)].find(valid)||null;
+  if(valid(candidates[name]))return candidates[name];
+  const flags={trust:['isTrust','isTrustWallet'],okx:['isOkxWallet','isOKExWallet','isOKXWallet'],binance:['isBinance','isBinanceWallet'],
+    bitget:['isBitKeep','isBitgetWallet'],coinbase:['isCoinbaseWallet'],tokenPocket:['isTokenPocket'],imtoken:['isImToken']};
+  const matches=(p,key)=>flags[key].some(flag=>read(()=>p[flag])===true);
+  return [...providers,injected].find(p=>valid(p)&&(name==='metamask'?
+    read(()=>p.isMetaMask)===true&&!Object.values(candidates).includes(p)&&!Object.keys(flags).some(k=>matches(p,k)):
+    matches(p,name)))||null;
+}
+
 function providerCandidates(explicit){return [explicit,globalThis.trustwallet?.ethereum,globalThis.ethereum,globalThis.BinanceChain,globalThis.okxwallet].filter(Boolean);}
 export function detectInjectedWallet(ethereum){return providerCandidates(ethereum).find(p=>typeof p?.request==='function')||null;}
 export function readPublicWalletIdentity(storage){
@@ -809,10 +840,10 @@ export function createWalletSession({ethereum,storage,timeoutMs=12000}={}){
       return publish({...clear(),...(identityLost?{account:null,chainId:null,network:null}:{}),status:reason==='DISCONNECTED'?'DISCONNECTED':reason==='WRONG_CHAIN'?'WRONG_CHAIN':'ERROR',error:reason});
     }
   }
-  function attach(){
+  function attach(chosen){
     if(disposed)return false;
     if(active&&provider)return true;
-    provider=detectInjectedWallet(ethereum);
+    provider=chosen||detectInjectedWallet(ethereum);
     if(!provider){publish({...clear(),account:null,chainId:null,network:null,status:'NO_WALLET',error:'NO_INJECTED_WALLET'});return false}
     active=true;
     stopWatch=watchWallet({provider,
@@ -856,6 +887,12 @@ export function createWalletSession({ethereum,storage,timeoutMs=12000}={}){
   }
   return Object.freeze({
     readMaterials:materialsForSession,
+    usesProvider:candidate=>!disposed&&active&&!!candidate&&candidate===provider,
+    connectSelected:chosen=>{
+      if(!chosen||!Object.keys(orderWalletLabels).some(k=>orderWalletProvider(k)===chosen))throw Error('NO_INJECTED_WALLET');
+      if(active&&provider!==chosen)detach();
+      return attach(chosen)?sync({prompt:true}):Promise.resolve(snapshot())
+    },
     connect:()=>attach()?sync({prompt:true}):Promise.resolve(snapshot()),
     refresh:()=>attach()?sync():Promise.resolve(snapshot()),
     disconnect:()=>detach(),snapshot,

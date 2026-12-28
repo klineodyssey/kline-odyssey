@@ -1,22 +1,119 @@
 /* KGEN_META
-VERSION: 1.2.0
-REVISION: 2026-10-07.BSC56-REVIEW-CONTROL-CONTRAST
-PRODUCT_CONTEXT: V2.9.5
+VERSION: 1.3.0
+REVISION: 2026-12-28.MOBILE-ORDER-REVIEW
+PRODUCT_CONTEXT: V2.9.14
 STATUS: CANDIDATE
-LAST_UPDATED: 2026-10-07
-UPDATED_BY: dot / TEMPORARY_EXTERNAL_ENGINEERING_MAINTAINER / HUMAN_AUTHORIZED_2026_10_05
-REVIEWED_BY: dot / scoped self-review and parent targeted review / 2026-10-07; browser visual QA pending, no release approval
-SOURCE_COMMIT: 0589c16553e781c282b868a374e6fa60e4841f0f
-TASK_ID: K11520-BSC56-PRODUCTION-20261007
-CHANGE_REASON: Fix measured pale-on-white control contrast with scoped explicit colors and focus/disabled states.
-ANCESTOR: K線西遊記/temples/11520/runtime/real-trading-preflight-ui.mjs @ 0589c16553e781c282b868a374e6fa60e4841f0f
+LAST_UPDATED: 2026-12-28
+UPDATED_BY: Codex / KSTAR mobile integration
+REVIEWED_BY: original project checks and device-size browser QA
+SOURCE_COMMIT: e6b1746fc33439e85e36b1ad448584a57bba3a8f
+TASK_ID: 11520-mobile-order
+CHANGE_REASON: Route the shared wallet review to the mobile order entry. Keep reference observations separate from mandatory settlement evidence.
+ANCESTOR: K線西遊記/temples/11520/runtime/real-trading-preflight-ui.mjs @ e6b1746fc33439e85e36b1ad448584a57bba3a8f
 SOURCE_OF_TRUTH: TRUE
 PURPOSE: Player-visible preflight and blocked unsigned custody review. Never signs or broadcasts.
 */
 import {getWalletSession11520} from './wallet-game-bridge.mjs';
 import {getRealTradingBinding,assertRealTradingAxisMarket,realTradingEligibility} from './real-trading-market-binding.mjs';
-import {KGEN_TOKEN_ADDRESS,KGEN_CHAIN_ID} from './evm-wallet-runtime.mjs';
+import {orderWalletLabels,orderWalletProvider,KGEN_TOKEN_ADDRESS,KGEN_CHAIN_ID} from './evm-wallet-runtime.mjs';
 import {buildBsc56UnsignedCustodyReview,buildBsc56UnsignedOrderReview} from './real-trading-order-intent.mjs';
+
+import {getPrimaryFeedProvenance,getSecondaryFeedProvenance} from './real-trading-feed-provenance.mjs';
+import {KGEN_POOL_REFERENCE_SOURCE,FREE_ORACLE_MAX_AGE_MS} from './public-market-quotes.mjs';
+
+// Read-only evidence for the order review. A single USD observation has no
+// settlement authority. Neither the provider nor the user may replace the feed.
+export async function readOrderUsd(axis,{provider,withSecondary=false,fetchImpl=globalThis.fetch,now=Date.now}={}){
+  const feed=getPrimaryFeedProvenance(axis),source=KGEN_POOL_REFERENCE_SOURCE;
+  const requireUsd=(ok,code)=>{if(!ok)throw new Error('USD_'+code)};
+  requireUsd(feed.provider==='CHAINLINK_DATA_FEEDS'&&feed.chainId===56&&source.chainId===56&&
+    feed.provenanceStatus==='PRIMARY_FEED_IDENTITY_VERIFIED'&&feed.decimals===8,'FEED_IDENTITY_INVALID');
+  const controller=new AbortController();
+  let sequence=0,phase='CHAIN',timer;
+  const deadline=new Promise((_,reject)=>{
+    timer=setTimeout(()=>{reject(new Error('USD_'+phase+'_TIMEOUT'));controller.abort()},8000);
+  });
+  const remoteError=(stage,code)=>new Error('USD_'+stage+'_'+
+    (Number.isSafeInteger(code)&&Math.abs(code)<100000?'RPC_'+code:'UNAVAILABLE'));
+  async function rpc(stage,method,params){
+    phase=stage;
+    requireUsd(!controller.signal.aborted,stage+'_TIMEOUT');
+    if(provider!=null){
+      try{return await provider.request({method,params})}
+      catch(e){throw remoteError(stage,e?.code)}
+    }
+    const id=++sequence;
+    let response,payload;
+    try{
+      response=await fetchImpl(source.rpc,{method:'POST',mode:'cors',cache:'no-store',
+        credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:controller.signal,
+        headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id,method,params})});
+    }catch{throw remoteError(stage)}
+    requireUsd(response?.ok&&!response.redirected,stage+'_HTTP_'+(Number.isInteger(response?.status)?response.status:'ERROR'));
+    try{payload=await response.json()}catch{throw new Error('USD_'+stage+'_INVALID_JSON')}
+    requireUsd(payload?.jsonrpc==='2.0'&&payload.id===id,stage+'_RPC_RESPONSE_INVALID');
+    if(payload.error)throw remoteError(stage,payload.error.code);
+    requireUsd(Object.hasOwn(payload,'result'),stage+'_RPC_RESULT_MISSING');
+    return payload.result;
+  }
+  const quantity=(value,stage)=>{
+    requireUsd(typeof value==='string'&&/^0x(?:0|[1-9a-f][0-9a-f]{0,63})$/i.test(value),stage+'_INVALID');
+    return BigInt(value);
+  };
+  const checkChain=async stage=>requireUsd(quantity(await rpc(stage,'eth_chainId',[]),stage)===56n,stage+'_WRONG_CHAIN');
+  async function observe(){
+    await checkChain('CHAIN');
+    const tag=await rpc('BLOCK','eth_blockNumber',[]),number=quantity(tag,'BLOCK');
+    requireUsd(number>0n,'BLOCK_INVALID');
+    const header=async stage=>{
+      const b=await rpc(stage,'eth_getBlockByNumber',[tag,false]);
+      requireUsd(quantity(b?.number,stage)===number&&typeof b.hash==='string'&&
+        /^0x[0-9a-f]{64}$/i.test(b.hash)&&!/^0x0{64}$/i.test(b.hash),stage+'_INVALID');
+      const time=quantity(b.timestamp,stage+'_TIME');
+      requireUsd(time>0n&&time*1000n<=BigInt(Number.MAX_SAFE_INTEGER),stage+'_TIME_INVALID');
+      return {hash:b.hash.toLowerCase(),time};
+    };
+    const h=await header('HEADER'),blockTime=Number(h.time)*1000;
+    async function sample(feed,prefix=''){
+      const code=await rpc(prefix+'CODE','eth_getCode',[feed.address,tag]);
+      requireUsd(typeof code==='string'&&/^0x(?:[0-9a-f]{2})+$/i.test(code)&&!/^0x0+$/i.test(code),prefix+'CODE_MISSING');
+      const call=(stage,data)=>rpc(prefix+stage,'eth_call',[{to:feed.address,data},tag]);
+      const decimals=await call('DECIMALS','0x313ce567');
+      requireUsd(typeof decimals==='string'&&/^0x[0-9a-f]{64}$/i.test(decimals)&&
+        BigInt(decimals)>0n&&BigInt(decimals)<=18n&&(prefix||BigInt(decimals)===BigInt(feed.decimals)),prefix+'DECIMALS_MISMATCH');
+      const precision=Number(BigInt(decimals));
+      const raw=await call('ROUND','0xfeaf968c');
+      requireUsd(typeof raw==='string'&&/^0x[0-9a-f]{320}$/i.test(raw),prefix+'ROUND_ABI_INVALID');
+      const [round,answer,start,update,completed]=raw.slice(2).match(/.{64}/g).map(w=>BigInt('0x'+w));
+      requireUsd(round>0n&&completed>=round&&completed<(1n<<80n),prefix+'ROUND_INCOMPLETE');
+      requireUsd(answer>0n&&answer<(1n<<255n),prefix+'ROUND_PRICE_INVALID');
+      requireUsd(update>0n&&update<=h.time&&start<=update,prefix+'ROUND_TIME_INVALID');
+      const digits=answer.toString().padStart(precision+1,'0');
+      return Object.freeze({price:digits.slice(0,-precision)+'.'+digits.slice(-precision),
+        updatedAt:Number(update)*1000,blockTime,block:number.toString(),
+        source:prefix?'RedStone':'Chainlink',pair:feed.pair,address:feed.address});
+    }
+    const primary=await sample(feed);
+    let secondary=null,secondaryError=null;
+    if(withSecondary){
+      const second=getSecondaryFeedProvenance(axis);
+      requireUsd(second.chainId===56&&second.provider==='REDSTONE_PUSH'&&second.pair===feed.pair&&
+        second.address.toLowerCase()!==feed.address.toLowerCase()&&second.interfaceCompatibility==='CHAINLINK_AGGREGATOR_V3_COMPATIBLE'&&
+        second.provenanceStatus==='SECONDARY_FEED_IDENTITY_REVIEWED','SECONDARY_FEED_IDENTITY_INVALID');
+      try{secondary=await sample(second,'SECONDARY_')}
+      catch(e){secondaryError=/^USD_SECONDARY_[A-Z0-9_-]+$/.test(e.message)?e.message:'USD_SECONDARY_UNAVAILABLE'}
+    }
+    const final=await header('RECHECK');
+    requireUsd(h.hash===final.hash&&h.time===final.time,'BLOCK_CHANGED_DURING_READ');
+    await checkChain('RECHECK_CHAIN');
+    const at=typeof now==='function'?now():now;
+    requireUsd(Number.isSafeInteger(at)&&at>=blockTime,'BLOCK_TIME_IN_FUTURE');
+    requireUsd(at-blockTime<=source.maxBlockAgeMs,'BLOCK_STALE');
+    return Object.freeze({...primary,secondary,secondaryError,settlementReady:false});
+  }
+  try{return await Promise.race([observe(),deadline])}
+  finally{clearTimeout(timer);controller.abort()}
+}
 
 const $=s=>document.querySelector(s);
 
@@ -207,9 +304,12 @@ export function installBsc56UnsignedReviewUi({getReviewContext,getSession=getWal
   for(const control of [amount,claim,lots.field,trigger.field,position.field])control.addEventListener('input',draft);
   for(const control of [axis.field,leverage.field])control.addEventListener('change',draft);
   refresh.addEventListener('click',()=>{draft();void controller.prepare()});root.addEventListener('toggle',()=>{if(root.open)controller.open();else controller.close()});
-  const unsubscribe=session.subscribe(()=>controller.sync()),syncVisibility=()=>{root.hidden=panel.classList.contains('collapsed');if(root.hidden){root.open=false;controller.close()}};
+  let phone;
+  const unsubscribe=session.subscribe(()=>controller.sync()),syncVisibility=()=>{if($('#orderDesk')?.open)return;root.hidden=panel.classList.contains('collapsed');if(root.hidden){root.open=false;controller.close()}};
   const observer=new MutationObserver(syncVisibility);observer.observe(panel,{attributes:true,attributeFilter:['class']});
-  const mounted=Object.freeze({controller,root,dispose(){clearTimeout(expiryTimer);unsubscribe();observer.disconnect();controller.dispose();root.remove();bsc56ReviewMounts.delete(panel)}});bsc56ReviewMounts.set(panel,mounted);
+  const mounted=Object.freeze({controller,root,session,fields:{select,axis,leverage,lots,trigger,showFields,draft},
+    openPhone(){if(!phone)phone=installPhoneOrder(mounted);phone.open()},
+    dispose(){phone?.dispose();clearTimeout(expiryTimer);unsubscribe();observer.disconnect();controller.dispose();root.remove();bsc56ReviewMounts.delete(panel)}});bsc56ReviewMounts.set(panel,mounted);
   const existing=$('#walletSimulation');if(existing?.parentElement===panel)existing.after(root);else panel.appendChild(root);controller.close();syncVisibility();return mounted;
 }
 
@@ -303,6 +403,202 @@ export function classify11520OrderRoute({preflight=null,localSimulationAvailable
   return Object.freeze({route:'ORDER_BLOCKED',localSimulationAvailable:false,signerRequested:false,broadcast:false,blockers:Object.freeze([...(preflight?.blockers||[])])});
 }
 
+
+// Keep the wallet's single unsigned-order form. Its controls are temporarily
+// reparented to a native top-layer dialog, including when WebGL cannot boot.
+export function phoneOrderTerms({axis,cWad,lots,triggerPriceUsd}){
+  const binding=getRealTradingBinding(axis);
+  if(!/^(?:[1-9][0-9]?|100)$/.test(lots))throw Error('口數請填 1 至 100 的整數');
+  if(!/^-?10{15,18}$/.test(cWad))throw Error('請選擇方向與 C');
+  if(typeof triggerPriceUsd!=='string'||triggerPriceUsd.length>40)throw Error('EXACT_USD_TRIGGER_REQUIRED');
+  if(triggerPriceUsd){
+    const detail=orderArguments({action:'createOrder',axis,cWad,lots,triggerPriceUsd});
+    if(BigInt(detail.triggerPriceWad)<=0n)throw Error('觸發價必須大於零')
+  }
+  return Object.freeze({market:binding.market,axis:binding.axis,lots,triggerPriceUsd,cWad,
+    maximumMarginWei:(BigInt(lots)*10n**18n).toString(),executionReady:false,broadcast:false});
+}
+
+function installPhoneOrder(review){
+  const {root,controller,session,fields}=review;
+  const {select,axis,leverage,lots,trigger,showFields,draft}=fields;
+  const modal=document.createElement('dialog');modal.id='orderDesk';modal.setAttribute('aria-labelledby','deskTitle');
+  modal.innerHTML='<header><div><small>11520　／　悟空交易所　 ·　BSC 56</small><h2 id="deskTitle">建立委託</h2></div><button type="button" id="deskClose" aria-label="關閉委託">×</button></header>'+
+   '<main><div id="deskEdit">'+
+   '<div class="deskPair" id="deskTerms"></div><div class="deskPair" id="deskPrices"></div>'+
+   '<section><div class="deskLine"><b>美元行情</b><button id="deskRead" type="button">更新報價</button></div><output id="deskPrice" aria-live="polite"></output>'+
+   '<small id="deskTime"></small><button type="button" id="deskUse" hidden>填入此價</button></section>'+
+   '<section><div class="deskLine"><label for="deskWallet">本人錢包</label><a id="deskBridge" rel="noopener" target="_blank">12345 錢包中心 ↗</a></div>'+
+   '<div class="deskConnectRow"><select id="deskWallet" aria-label="選擇錢包"></select><button type="button" id="deskConnect">連接錢包</button></div><output role="status" id="deskState"></output><div id="deskBalance"></div></section>'+
+   '</div><div id="deskReview" hidden><dl id="deskSummary"></dl><p id="deskBlock"></p>'+
+   '<details><summary>正式送單還缺什麼</summary><p>尚缺已核准的多來源美元報價、Brain、Position Engine、Order Trigger Engine 的正式部署與鏈上核對，以及執行授權。</p><a id="deskManifest" target="_blank" rel="noopener">查原部署清單 ↗</a></details></div>'+
+   '<p class="deskNote">報價僅供核對。正式結算尚未接通，這裡不簽名、不扣款。</p></main>'+
+   '<footer><div id="deskProblem" role="alert"></div><button type="button" id="deskNext">查看下單確認</button>'+
+   '<div class="deskPair" id="deskFinish" hidden><button type="button" id="deskBack">返回修改</button><button type="button" disabled>送單未開放</button></div></footer>';
+  document.body.appendChild(modal);
+  const el=id=>modal.querySelector('#desk'+id);
+  const wallet=el('Wallet'),market=axis.field,quantity=lots.field,price=trigger.field,side=leverage.field;
+  for(const [key,label] of Object.entries(orderWalletLabels))wallet.add(new Option(label,key));
+  el('Bridge').href=new URL('../../../../wallet-12345.html?source=11520&from=game-5d&bridge=1',import.meta.url).href;
+  el('Manifest').href=new URL('../../../../docs/K11520_MAINNET_DEPLOYMENT_MANIFEST.json',import.meta.url).href;
+  const labels=[axis,leverage,lots,trigger];
+  const locations=labels.map(({label})=>{const slot=document.createComment('11520 order control');label.before(slot);return slot});
+  let prior,terms=null,observation=null,quoteId=0,lastIdentity='',inflight=false,attempt='',selectedProvider=null,expiry,clock;
+  const walletName=()=>orderWalletLabels[wallet.value]||orderWalletLabels.auto;
+  const moneyTime=t=>new Date(t).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false});
+  const identity=w=>[w.status,w.account,w.chainId,w.kgen,w.bnb].join('|');
+  const currentWallet=()=>session.snapshot();
+  const bound=()=>!!selectedProvider&&session.usesProvider(selectedProvider)&&currentWallet().status==='CONNECTED'&&currentWallet().chainId===56;
+  const walletSummary=()=>{const detail=walletView();return detail.startsWith(walletName()+' · ')?detail:walletName()+' · '+detail};
+  const fresh=q=>!!q&&Date.now()>=q.updatedAt&&Date.now()-q.updatedAt<=FREE_ORACLE_MAX_AGE_MS&&Date.now()-q.blockTime<=KGEN_POOL_REFERENCE_SOURCE.maxBlockAgeMs;
+  const orderDraft=()=>({axis:market.value,cWad:side.value,lots:quantity.value.trim(),triggerPriceUsd:price.value.trim()});
+  const currentPair=()=>getPrimaryFeedProvenance(market.value).pair;
+  function walletView(){
+    const w=currentWallet(),connected=bound();
+    const text=connected?'BSC 56 · '+w.account:attempt||'尚未連接。可先核對委託，無法送單。';
+    el('State').textContent=text;
+    el('Balance').textContent=connected?'KGEN '+w.kgen+'　·　BNB '+w.bnb:'';
+    el('Connect').textContent=connected?'更新餘額':'連接錢包';
+    return text
+  }
+  function switchStep(next){
+    const reviewing=!!next;terms=next;
+    el('Edit').hidden=reviewing;el('Next').hidden=reviewing;el('Finish').hidden=!reviewing;
+    el('Review').hidden=!reviewing;el('Title').textContent=reviewing?'下單確認':'建立委託';
+    el('Problem').textContent='';modal.querySelector('main').scrollTop=0;
+    if(reviewing)el('Back').focus({preventScroll:true});
+  }
+  function invalidate(reason){
+    if(terms){switchStep(null);el('Problem').textContent=reason||'資料已變更，請重新核對'}
+  }
+  function resetQuote(text){
+    ++quoteId;clearTimeout(expiry);clearInterval(clock);observation=null;
+    el('Price').textContent=text||currentPair()+'　尚未讀取';
+    el('Time').textContent='Chainlink / RedStone · 行情核對，非正式結算價';
+    el('Read').disabled=false;el('Use').hidden=true
+  }
+  async function read(){
+    invalidate();resetQuote(currentPair()+'　正在核對 BSC 56…');
+    const id=quoteId,k=market.value,provider=bound()?selectedProvider:null;
+    el('Read').disabled=true;
+    try{
+      const q=await readOrderUsd(k,{provider,withSecondary:true});
+      if(id!==quoteId||!modal.open||market.value!==k)return;
+      const ttl=q.blockTime+KGEN_POOL_REFERENCE_SOURCE.maxBlockAgeMs-Date.now();
+      if(ttl<=0)throw Error('USD_BLOCK_STALE');
+      observation=q;
+      el('Price').textContent=q.pair+'　Chainlink $'+q.price;
+      const update=()=>{
+        const line=q.secondary?'RedStone $'+q.secondary.price+' · '+moneyTime(q.secondary.updatedAt):'RedStone '+q.secondaryError;
+        el('Time').textContent=moneyTime(q.updatedAt)+' 台灣時間 · 區塊 '+q.block+(fresh(q)?'':' · 超過參考時限')+' ｜ '+line;
+        el('Use').hidden=!fresh(q)
+      };
+      update();clock=setInterval(update,1000);
+      expiry=setTimeout(()=>{resetQuote('區塊已逾讀取期限，請更新報價');invalidate('報價已過期，請重新核對')},ttl);
+
+    }catch(e){
+      if(id!==quoteId||!modal.open)return;
+      resetQuote(currentPair()+'　'+(/^USD_[A-Z0-9_-]+$/.test(e.message)?e.message:'USD_READ_FAILED'));
+      el('Time').textContent=(provider?'錢包 RPC':'BSC 公開 RPC')+' 未取得有效美元報價。可手填觸發價核對。'
+    }finally{if(id===quoteId)el('Read').disabled=false}
+  }
+  el('Read').onclick=read;
+  el('Use').textContent='填入 Chainlink 參考價';
+  el('Use').onclick=()=>{
+    if(!fresh(observation))return resetQuote('行情已過期，請更新報價');
+    price.value=observation.price;draft();price.focus()
+  };
+  wallet.onchange=()=>{selectedProvider=null;attempt='';resetQuote();walletView();invalidate();void read()};
+  el('Connect').onclick=async()=>{
+    if(inflight)return;
+    const name=walletName(),provider=orderWalletProvider(wallet.value);
+    if(!provider){
+      selectedProvider=null;attempt=name+' · NO_INJECTED_WALLET｜偵測不到錢包，請用該錢包的 DApp 瀏覽器開啟本頁。';
+      walletView();return
+    }
+    const same=provider===selectedProvider&&bound();
+    selectedProvider=provider;inflight=true;
+    el('Connect').disabled=wallet.disabled=el('Next').disabled=true;
+    attempt='正在等待 '+name+'…';walletView();
+    try{
+      const w=await (same?session.refresh():session.connectSelected(provider));
+      if(!modal.open||selectedProvider!==provider)return;
+      attempt=w.chainId&&w.chainId!==56?name+' · WRONG_CHAIN｜目前鏈 '+w.chainId+'，請在錢包切至 BSC 56。':
+        w.status==='CONNECTED'?'':name+' · '+(w.error||w.status)+'｜請檢查錢包並重試。';
+      if(bound())void read()
+    }catch{attempt=name+' · WALLET_REQUEST_FAILED'}
+    finally{inflight=false;el('Connect').disabled=wallet.disabled=el('Next').disabled=false;walletView()}
+  };
+  el('Next').onclick=async()=>{
+    el('Problem').textContent='';
+    let data;
+    try{data=phoneOrderTerms(orderDraft());draft()}catch(e){el('Problem').textContent=e.message==='EXACT_USD_TRIGGER_REQUIRED'?'請輸入正確的美元觸發價，最多 18 位小數。':e.message;return}
+    if(observation&&Date.now()-observation.blockTime>KGEN_POOL_REFERENCE_SOURCE.maxBlockAgeMs)resetQuote();
+    if(el('Read').disabled)resetQuote('未取得報價');
+    switchStep(data);
+    const summary=el('Summary');summary.replaceChildren();
+    for(const [caption,value] of [
+      ['交易市場',data.axis+' · '+data.market],['方向與 C',side.selectedOptions[0].textContent],['口數',data.lots+' 口'],
+      ['觸發價',data.triggerPriceUsd?data.triggerPriceUsd+' USD':'待填寫'],['保證金上限',data.lots+' KGEN'],
+      ['美元行情',observation?'Chainlink '+observation.pair+' '+observation.price+' · '+moneyTime(observation.updatedAt):el('Price').textContent],
+      ...(observation?[['第二來源',observation.secondary?'RedStone '+observation.secondary.price+' · '+moneyTime(observation.secondary.updatedAt):observation.secondaryError]]:[]),
+      ['錢包',walletSummary()],['正式結算價','尚未取得']
+    ]){
+      const dt=document.createElement('dt'),dd=document.createElement('dd');
+      dt.textContent=caption;dd.textContent=value;summary.append(dt,dd)
+    }
+    if(!data.triggerPriceUsd){el('Block').textContent='尚缺美元觸發價，請返回填寫。委託尚未建立。';return}
+    if(!bound()){el('Block').textContent='待連接 BSC 56 錢包。正式委託尚未建立。';return}
+    el('Block').textContent='正在核對原交易接口…';
+    try{
+      const state=await controller.prepare();if(terms!==data)return;
+      el('Block').textContent=state.reason==='ACTIVE_CHAIN56_SESSION_REQUIRED'?'待連接 BSC 56 錢包。正式委託尚未建立。':
+       state.reason==='DEPLOYED_BINDING_AND_READBACK_REQUIRED'?'缺少正式合約綁定與鏈上讀回，委託尚未建立。':'未送單 · '+state.reason
+    }catch{if(terms===data)el('Block').textContent='核對服務未接通，委託尚未建立。'}
+  };
+  const onIdentity=()=>{
+    if(!modal.open)return;
+    const w=currentWallet(),key=identity(w);
+    if(key===lastIdentity)return;lastIdentity=key;
+    invalidate('錢包或網路已變更，請重新核對');if(selectedProvider)resetQuote();
+    if(!inflight&&selectedProvider)attempt=w.status==='WRONG_CHAIN'?walletName()+' · WRONG_CHAIN｜請切至 BSC 56。':w.error||'請重新連接錢包';
+    walletView()
+  };
+  const unsubscribe=session.subscribe(onIdentity);
+  market.addEventListener('change',()=>{if(modal.open){price.value='';draft();void read()}});
+  for(const f of [quantity,price])f.addEventListener('input',()=>{if(modal.open)el('Problem').textContent=''});
+  el('Back').onclick=()=>switchStep(null);
+  el('Close').onclick=()=>modal.close();
+  modal.addEventListener('close',()=>{
+    resetQuote();terms=null;controller.close();
+    labels.forEach(({label,field},i)=>{locations[i].after(label);field.removeAttribute('id')});
+    select.value=prior.action;showFields();draft();if(root.open&&!root.hidden)controller.open();
+    if(location.hash==='#order')history.replaceState(null,'',location.pathname+location.search);
+  });
+  return {open(){
+    if(modal.open||inflight)return;
+    prior={action:select.value};select.value='createOrder';showFields();
+    labels.forEach(({field,label},i)=>{field.id='desk'+['Market','Side','Lots','Trigger'][i];el(i<2?'Terms':'Prices').append(label)});
+    if(!quantity.value)quantity.value='1';
+    if(!price.value){
+      const axis=activeAxisMarket().axis;
+      if(['KX','KY','KZ'].includes(axis))market.value=axis
+    }
+    const current=orderWalletProvider(wallet.value);
+    selectedProvider=current&&session.usesProvider(current)?current:null;
+    attempt='';lastIdentity=identity(currentWallet());walletView();switchStep(null);controller.open();draft();
+    modal.showModal();void read()
+  },dispose(){unsubscribe();clearInterval(clock);clearTimeout(expiry);modal.remove()}};
+}
+
+export function open11520OrderDesk(){
+  if(!$('#walletPanel')||document.querySelector('meta[name="k11520-private-preview"]')||new URLSearchParams(location.search).get('preview')==='server')return;
+  const mode=globalThis.__K11520_EXECUTION__?.snapshot?.()?.mode;
+  if(mode&&!['SIMULATION','SIMULATION_WALLET'].includes(mode))return;
+  ensureStyle();
+  installBsc56UnsignedReviewUi()?.openPhone()
+}
+
 function activeAxisMarket(){
   const active=document.querySelector('[data-axis].active')||document.querySelector('[data-axis]');
   const axis=active?.dataset?.axis||'KX';
@@ -316,6 +612,51 @@ function blockerLabel(code){if(code==='WALLET_PUBLIC_IDENTITY_REQUIRED')return'�
 function ensureStyle(){
   if($('#k11520RealTradePreflightStyle'))return;
   const style=document.createElement('style');style.id='k11520RealTradePreflightStyle';style.textContent=`
+/* Native dialog keeps the shared controls above both the WebGL HUD and the dock. */
+#orderDesk{color-scheme:dark;color:#edf6ff;background:linear-gradient(145deg,#132432,#07121f 70%);border:1px solid #3d586c;border-radius:22px;box-shadow:0 16px 72px #0009;width:min(94vw,490px);max-width:100%;max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:0;margin:auto;overflow:hidden;font:400 16px/1.5 system-ui,sans-serif;touch-action:manipulation}
+#orderDesk::backdrop{background:rgba(1,7,14,.86)}
+#orderDesk[open]{display:flex;flex-direction:column}
+#orderDesk [hidden]{display:none!important}
+#orderDesk header,#orderDesk .deskLine{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#orderDesk header{padding:14px 17px;border-bottom:1px solid #314655;flex:none}
+#orderDesk small,#orderDesk output,#orderDesk label{display:block;color:#bdcede;font-size:14px;overflow-wrap:anywhere}
+#orderDesk header small{font-size:13px;color:#83e9e2;letter-spacing:.075em}
+#orderDesk h2{margin:1px 0 0;font-size:23px;color:#f9fcff;line-height:1.3}
+#orderDesk main{min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:15px 16px 5px}
+#orderDesk footer{padding:10px 16px 14px;flex:none;border-top:1px solid #294255}
+#orderDesk .deskPair,#orderDesk .deskConnectRow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#orderDesk .deskConnectRow{grid-template-columns:minmax(0,1fr) minmax(105px,38%);margin-top:7px}
+#orderDesk #deskPrices{margin-top:12px;grid-template-columns: .8fr 1.2fr}
+#orderDesk #deskPrices label{font-size:0}
+#orderDesk #deskPrices label::before{font-size:14px}
+#orderDesk #deskPrices label:first-child::before{content:"口數　1–100"}
+#orderDesk #deskPrices label:last-child::before{content:"觸發價　USD"}
+#orderDesk :is(select,input,button){position:static;min-width:0;width:100%;max-width:100%;font:600 16px/1.3 system-ui,sans-serif;color:#f4f8ff;background:#091725;border:1px solid #53758a;border-radius:11px;padding:9px 10px;min-height:46px;touch-action:manipulation;cursor:pointer}
+#orderDesk :is(select,input):focus-visible,#orderDesk button:focus-visible{outline:2px solid #80ede4;outline-offset:1px}
+#orderDesk select option{background:#091725;color:#f4f8ff}
+#orderDesk label :is(select,input){margin-top:4px}
+#orderDesk button{color:#9df0e9;background:#143443;border:1px solid #32606a;font-size:15px}
+#orderDesk button:disabled{background:#172835;color:#b8c5cf;cursor:default;border-color:#3b5365}
+#orderDesk #deskClose{width:44px;min-height:44px;font-size:24px;line-height:1;padding:6px;flex:none;border-radius:50%;background:transparent;color:#eef4ff}
+#orderDesk section{position:static;margin-top:14px;border-top:1px solid #314957;padding-top:12px}
+#orderDesk #deskRead{width:auto;font-size:14px;padding:7px 14px;min-height:44px}
+#orderDesk #deskPrice{color:#f4d296;font-weight:700;font-size:16px;margin:4px 0}
+#orderDesk #deskState{font-size:14px;margin-top:9px}
+#orderDesk #deskBalance{overflow-wrap:anywhere;color:#9df0e9}
+#orderDesk #deskUse{margin-top:6px}
+#orderDesk a{font-size:14px;color:#99e7f6;padding-block:10px}
+#orderDesk #deskNext{background:linear-gradient(100deg,#ffe0a3,#efb559);font-size:17px;min-height:49px;color:#261705;border:0}
+#orderDesk p{font-size:15px;margin:10px 0 8px;overflow-wrap:anywhere}
+#orderDesk .deskNote{font-size:14px;color:#b7c7da}
+#orderDesk #deskSummary{margin:0;display:grid;grid-template-columns: auto minmax(0,1fr);gap:12px}
+#orderDesk dt{color:#b6c7d8;font-size:15px}
+#orderDesk dd{margin:0;font-weight:650;text-align:right;overflow-wrap:anywhere}
+#orderDesk #deskProblem:not(:empty),#orderDesk #deskBlock{padding:10px 12px;border-radius:10px;background:#3a2b1c;color:#ffda9e;margin:10px 0;font-size:15px}
+#orderDesk summary{min-height:44px;color:#9df0e9;line-height:44px;cursor:pointer}
+@media(max-height:520px){#orderDesk header{padding:5px 14px}#orderDesk footer{padding:6px 14px}#orderDesk h2{font-size:19px}#orderDesk main{padding-top:10px}}
+@media(min-width:861px) and (min-height:541px){body #k11520RealTradePreflight{right:125px!important}#k11520RealTradePreflight #k11520RealTradePreflightBtn{font-size:13px;min-height:44px}}
+
+
 #k11520Bsc56UnsignedReview{min-width:0;max-width:100%;overflow-wrap:anywhere}\n#k11520Bsc56UnsignedReview summary{cursor:pointer}\n#k11520Bsc56UnsignedReview input,#k11520Bsc56UnsignedReview select{display:block;width:100%;margin:8px 0;background:#08131e;color:#e6f4ff;border:1px solid #456477;border-radius:4px;padding:8px;font:inherit}
 #k11520Bsc56UnsignedReview option{background:#08131e;color:#e6f4ff}
 #k11520Bsc56UnsignedReview input::placeholder{color:#abbcc8;opacity:1}
@@ -369,8 +710,11 @@ export function install11520RealTradingPreflightUi(){
   if($('#walletPanel'))installBsc56UnsignedReviewUi();
   let host=$('#k11520RealTradePreflight');
   if(!host){host=document.createElement('div');host.id='k11520RealTradePreflight';host.innerHTML='<button type="button" id="k11520RealTradePreflightBtn">⚡ 交易模式</button><div class="state">SIMULATION</div>';document.body.appendChild(host)}
-  const btn=$('#k11520RealTradePreflightBtn');if(btn&&!btn.dataset.bound){btn.dataset.bound='1';btn.addEventListener('click',()=>{const result=renderPreflight();const message='主網下單待核：'+(result?.blockers||[]).map(blockerLabel).join('、');const toast=$('#toast');if(toast){toast.textContent=message;toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),2600)}})}
-  const order=$('#orderFire');if(order&&!order.dataset.realTradeRouteBound){order.dataset.realTradeRouteBound='1';order.addEventListener('click',()=>setTimeout(notifyOrderRoute,0))}
+  const btn=$('#k11520RealTradePreflightBtn');if(btn&&!btn.dataset.bound){btn.dataset.bound='1';btn.addEventListener('click',()=>{open11520OrderDesk();const result=renderPreflight();const message='主網下單待核：'+(result?.blockers||[]).map(blockerLabel).join('、');const toast=$('#toast');if(toast){toast.textContent=message;toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),2600)}})}
+  const order=$('#orderFire');if(order&&!order.dataset.realTradeRouteBound){order.dataset.realTradeRouteBound='1';order.addEventListener('click',()=>setTimeout(()=>{
+    notifyOrderRoute();
+    if(!$('#confirm')?.classList.contains('open')&&!$('#sheet')?.classList.contains('open'))open11520OrderDesk()
+  },0))}
   for(const el of document.querySelectorAll('[data-market]'))el.addEventListener('change',renderPreflight);
   for(const el of document.querySelectorAll('[data-axis]'))el.addEventListener('click',()=>setTimeout(renderPreflight,0));
   addEventListener('k11520:wallet',renderPreflight);

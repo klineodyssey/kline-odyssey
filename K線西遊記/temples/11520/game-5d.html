@@ -16,7 +16,8 @@ CANDIDATE_REVISION: 2026-11-29.COCKPIT-MATERIALS-ERA-NAVIGATION
 CANDIDATE_AUTHOR: Codex / thread 01a199a1-bf9e-7141-be84-f89d058937f0 / source_review_1125
 CANDIDATE_HUMAN_AUTHORITY: Human explicitly requested this page implement and test the shared official cockpit, four-material read-only stock and existing elevator entry.
 CANDIDATE_SOURCE_BASE: 1985932894c7939ca6d8ea717fce97645d445755
-CANDIDATE_PRODUCT_VERSION: V2.9.13
+CANDIDATE_PRODUCT_VERSION: V2.9.14
+ORDER_REVIEW: 2026-12-28 / BSC56 unsigned mobile confirmation / source e6b1746fc33439e85e36b1ad448584a57bba3a8f
 CANDIDATE_OWNER: Original #608 and shared-organ Owners retained; no identity or Writer takeover.
 CANDIDATE_SCOPE: Read-only material observation and local scenario candidate; real KSHIP payment interface remains UNCONFIGURED.
 -->
@@ -143,6 +144,17 @@ html[data-k11520-private-preview="lan"] :is(#walletPanel,#walletToggle,#walletLa
   <span role="status">遊戲有新版。這局結束後，重新開啟遊戲即可更新。</span>
   <button type="button" id="k11520UpdateLater">知道了</button>
 </aside>
+<script type="module">
+// The wallet and form remain reachable even when 3D initialization fails.
+function showLinkedOrder(){
+  if(location.hash!=='#order'||new URLSearchParams(location.search).get('preview')==='server'||document.querySelector('meta[name="k11520-private-preview"]'))return;
+  import('./runtime/real-trading-preflight-ui.mjs').then(m=>{
+    if(location.hash==='#order')m.open11520OrderDesk()
+  }).catch(()=>{const tip=document.querySelector('#toast');tip.textContent='無法讀取下單確認，請重新載入。';tip.classList.add('show')});
+}
+window.addEventListener('hashchange',showLinkedOrder);
+showLinkedOrder();
+</script>
 <script type="module" src="./runtime/game-5d-bootstrap.mjs?v=273"></script>
 <script>
 {

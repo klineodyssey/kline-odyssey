@@ -220,6 +220,29 @@ try {
     };
     const shot=async name=>phaseTiming.measure('generic.screenshot:'+name,()=>page.screenshot({path:`${out}/${width}x${height}-${name}.png`,scale:'css'}));
     await shot('game');
+    // Check the same unsigned form in the native top layer without a wallet prompt.
+    await page.evaluate(()=>{location.hash='order'});
+    const desk=page.locator('#orderDesk[open]');
+    await desk.waitFor({state:'visible'});
+    await desk.locator('#deskMarket').selectOption('KY');
+    await desk.locator('#deskLots').fill('3');
+    await desk.locator('#deskTrigger').fill('');
+    await desk.locator('#deskNext').click();
+    assert.match(await desk.locator('#deskSummary').innerText(),/待填寫/);
+    await desk.locator('#deskBack').click();
+    await desk.locator('#deskTrigger').fill('2100.125');
+    await desk.locator('#deskNext').click();
+    const reviewed=await desk.locator('#deskSummary').innerText();
+    assert.match(reviewed,/KY · ETHUSDT/);assert.match(reviewed,/3 口/);
+    assert.match(reviewed,/2100\.125 USD/);assert.match(reviewed,/尚未取得/);
+    assert.equal(await desk.getByRole('button',{name:'送單未開放'}).isDisabled(),true);
+    await shot('bsc56-phone-order-confirm');
+    await desk.locator('#deskBack').click();
+    assert.equal(await desk.locator('#deskLots').inputValue(),'3');
+    await desk.locator('#deskClose').click();
+    await page.waitForFunction(()=>!location.hash&&document.querySelector('#k11520Bsc56UnsignedReview input[inputmode="decimal" i]'));
+    assert.equal(await page.evaluate(()=>__K11520_SIMULATION_EXCHANGE__.snapshot().orders.length),displayBook.orders.length);
+
     assert.equal(await page.evaluate(()=>__walletFixture.calls.filter(m=>m==='eth_requestAccounts').length),0,'no automatic account request');
     await page.locator('#k11520UtilityMaster').click();await page.locator('#walletToggle').click();
     await page.evaluate(()=>{__walletFixture.reject=true});
