@@ -679,3 +679,17 @@ test('11520 WC cancellation never promotes a delayed approval or restored addres
  await assert.rejects(next.open({restore:true}),/WC_NO_SESSION/)
 });
 
+test('11520 revocation blocks cached and delayed reads before the old peer can respond',async t=>{
+ const {raw,open}=mobileFixture(),session=mobile11520.createWalletSession();
+ t.after(()=>session.dispose());
+ const provider=await open();
+ await session.connectMobile(provider);
+ let complete;
+ raw.request=()=>new Promise(resolve=>{complete=resolve});
+ const late=provider.request({method:'eth_getBalance'});
+ raw.emit('accountsChanged',[]);
+ assert.equal(session.snapshot().account,null);assert.equal(session.snapshot().kgen,null);
+ complete('0x1');
+ await assert.rejects(late,/WC_SESSION_INVALID/);
+ await assert.rejects(provider.request({method:'eth_accounts'}),/WC_SESSION_INVALID/);
+});
