@@ -277,7 +277,88 @@ export function mountMarketWatch(document,{base=portalBase()}={}){
  grid.append(hours,sources);section.append(grid);document.querySelector('#youtube').before(section);
  return {refreshClock};
 }
-if(typeof document!=='undefined'){
+// KSTAR must use the existing 11520 connection on its own origin. Only an
+// address selected for this exact popup can leave. Never export a session.
+function receiveForKstar(ticket){
+ const home='https://kstar-relay.candid-whale-2582.chatgpt.site',parent=window.opener;
+ const box=el(document,'main','ks-receive');
+ document.body.replaceChildren(box);
+ document.title='KSTAR 收款地址 · 11520 悟空交易所';
+ const title=el(document,'h1','','帶回我的收款地址');
+ const note=el(document,'p','','請從 KSTAR 專戶開啟本頁。');
+ note.setAttribute('role','status');
+ const address=el(document,'output',''),start=el(document,'button','','連接 WalletConnect');
+ const use=el(document,'button','','確認地址並帶回 KSTAR'),cancel=el(document,'button','','取消並返回');
+ const link=el(document,'a','','回到 KSTAR 專戶');link.href=home+'/#account';link.rel='noreferrer';
+ box.append(el(document,'strong','','11520　／　BSC 56'),title,el(document,'p','','只讀取這次錢包連線的公開地址。由你確認後才帶回 KSTAR，仍須另外核對信箱。無須簽名或付款。'),address,note,start,use,cancel,link);
+ start.hidden=use.hidden=cancel.hidden=true;
+ if(!parent||window.top!==window)return;
+ const send=(type,data={})=>parent.postMessage({type,ticket,...data},home);
+ let controller,provider,release,generation=0,chosen='',active=false;
+ function reset(){
+  generation++;
+  controller?.abort();controller=null;
+  if(provider)release(provider);
+  provider=null;chosen='';address.textContent='';use.hidden=true;
+  start.disabled=false;start.hidden=!active;
+ }
+ function finish(){
+  active=false;reset();cancel.hidden=true;link.hidden=false;
+  window.removeEventListener('message',listen);
+ }
+ const read=async p=>{
+  const [accounts,chain]=await Promise.all([p.request({method:'eth_accounts'}),p.request({method:'eth_chainId'})]);
+  const addr=accounts?.[0];
+  if(chain!=='0x38'||!/^0x[0-9a-f]{40}$/i.test(addr)||/^0x0+$/i.test(addr))throw Error('BSC56');
+  return addr
+ };
+ const listen=e=>{
+  if(e.origin!==home||e.source!==parent||e.data?.ticket!==ticket||e.data.type!=='ks:request-address'||active)return;
+  active=true;cancel.hidden=start.hidden=false;link.hidden=true;
+  note.textContent='請在錢包內只批准連線，然後回到本頁。';
+ };
+ window.addEventListener('message',listen);
+ window.addEventListener('pagehide',finish,{once:true});
+ const abort=()=>{finish();send('ks:cancel');note.textContent='已取消。';window.close()};
+ cancel.onclick=abort;
+ setTimeout(()=>{finish();note.textContent='本次連線已逾時，請回專戶重開。'},300000);
+ start.onclick=async()=>{
+  if(!active||controller)return;
+  const epoch=++generation;
+  start.disabled=true;note.textContent='正在開啟 11520 錢包選單…';
+  controller=new AbortController();
+  try{
+   const api=await import('../K線西遊記/temples/11520/runtime/evm-wallet-runtime.mjs');
+   if(epoch!==generation)return;
+   release=api.releaseMobileWallet;
+   const p=await api.openMobileWallet({signal:controller.signal});
+   if(epoch!==generation){release(p);return}
+   provider=p;
+   const clear=()=>{if(epoch===generation){reset();note.textContent='帳號或網路已變更，請重新連線。'}};
+   for(const event of ['accountsChanged','chainChanged','disconnect'])p.on(event,clear);
+   const a=await read(p);if(epoch!==generation)return;
+   chosen=a;address.textContent=a;start.hidden=true;use.disabled=false;use.hidden=false;
+   note.textContent='請逐字核對完整的 BSC 56 地址。'
+  }catch(error){
+   if(epoch!==generation)return;
+   reset();note.textContent=error.message==='WC_CANCELLED'?'已取消，可重新選擇錢包。':'無法讀取 BSC 56 帳戶，請核對網路後再試。'
+  }
+ };
+ use.onclick=async()=>{
+  if(!active||!provider||!chosen||use.disabled)return;
+  const epoch=generation;use.disabled=true;
+  try{
+   const fresh=await read(provider);if(epoch!==generation)return;
+   if(parent.closed||chosen.toLowerCase()!==fresh.toLowerCase())throw Error();
+   send('ks:address',{address:fresh,chainId:56});finish();
+   note.textContent='請回到 KSTAR 原分頁核對。尚未綁定。';window.close()
+  }catch{if(epoch===generation){reset();note.textContent='連線已失效，請重新核對地址。'}}
+ };
+ send('ks:ready')
+}
+if(typeof document!=='undefined' && typeof window!=='undefined' && /^#kstar-receive=[a-f0-9]{32}$/.test(window.location?.hash||'')){
+ receiveForKstar(window.location.hash.split('=')[1])
+}else if(typeof document!=='undefined'){
  const portal=renderPortal(document);
  mountVisitorInfo(document);
  const market=mountMarketWatch(document);

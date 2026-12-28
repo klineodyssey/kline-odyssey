@@ -98,3 +98,14 @@
   .kstar-entry ~ .hero h1 { font-size:23px }
   .kstar-entry ~ .hero h1 br { display:none }
 }
+
+/* KSTAR address handoff, isolated from the regular Portal layout. */
+main.ks-receive{width:min(calc(100% - 32px),480px);margin:clamp(24px,9vh,98px) auto;padding:clamp(18px,5vw,32px);background:#101e30;color:#f4f8fc;border:1px solid #385069;border-radius:22px;display:grid;gap:16px;overflow-wrap:anywhere;font:16px/1.65 system-ui,sans-serif;box-sizing:border-box}
+.ks-receive *{min-width:0;margin:0;white-space:normal}
+.ks-receive h1{font-size:clamp(1.45rem,6vw,1.9rem);line-height:1.4}
+.ks-receive strong,.ks-receive a,.ks-receive output{color:#8ce5d8}
+.ks-receive button,.ks-receive a{font:600 16px/1.4 system-ui;border-radius:12px;border:1px solid #416175;padding:14px 12px;cursor:pointer;text-align:center;color:#fff;background:#183149}
+.ks-receive button:not(:last-of-type){color:#1b2330;background:#ffda91}
+.ks-receive output:empty,.ks-receive [hidden]{display:none}
+.ks-receive output{font:600 16px/1.7 monospace;word-break:break-all}
+.ks-receive button:disabled{opacity:.6}
