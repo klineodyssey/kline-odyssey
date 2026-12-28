@@ -807,6 +807,142 @@ export async function readK11520TradingReceipt({provider, manifest, account, txH
   }
 }
 
+// Same WalletConnect SDK, connection scope and public configuration as 12345.
+// A tab remembers only the SDK storage namespace, never an address as authority.
+const wcHint='k11520.wc.approved.v1';
+const wcClients=new WeakMap();
+const wcRead=new Set(['eth_accounts','eth_chainId','eth_getBalance','eth_call','eth_getCode',
+  'eth_blockNumber','eth_getBlockByNumber','eth_getTransactionByHash','eth_getTransactionReceipt','eth_getLogs','eth_getStorageAt']);
+const wcName='11520 悟空交易所';
+function remember11520(id){
+  try{if(id)sessionStorage.setItem(wcHint,id);else sessionStorage.removeItem(wcHint)}catch{}
+}
+export function has11520Pairing(){
+  try{const id=sessionStorage.getItem(wcHint);return /^[a-f0-9-]{36}$/.test(id||'')?id:null}catch{return null}
+}
+function wcChainHex(value){
+  if(typeof value==='string'&&/^0x[0-9a-f]+$/i.test(value))value=Number(value);
+  if(!Number.isSafeInteger(value)||value<=0)throw Error('INVALID_CHAIN_ID');
+  return '0x'+value.toString(16)
+}
+function pairingAccounts(raw,metadata,topic){
+  const session=raw.session,owner=session?.self?.metadata;
+  if(!topic||session?.topic!==topic||owner?.name!==metadata.name||owner.url!==metadata.url||
+     !Number.isSafeInteger(session.expiry)||session.expiry*1000<=Date.now())throw Error('WC_SESSION_INVALID');
+  const accounts=['eip155','eip155:56'].flatMap(key=>session.namespaces?.[key]?.accounts||[])
+    .filter(item=>typeof item==='string'&&item.startsWith('eip155:56:')).map(a=>a.slice(10).toLowerCase())
+    .filter(a=>EVM_ADDRESS.test(a)&&!/^0x0{40}$/.test(a));
+  if(!accounts.length)throw Error('WC_BSC_ACCOUNT_REQUIRED');
+  return accounts
+}
+
+// Only this adapter can join the existing WalletSession without an injected provider.
+// Bind to a specific approval and re-check it after every asynchronous read.
+function wcReadOnly(raw,metadata,id){
+  const topic=raw.session?.topic;
+  const check=()=>pairingAccounts(raw,metadata,topic);
+  check();
+  const provider=Object.freeze({
+    async request({method,params}){
+      if(!wcRead.has(method))throw Error('WC_READ_ONLY');
+      if(!wcClients.has(provider))throw Error('WC_SESSION_INVALID');
+      check();
+      const result=await raw.request({method,params:params||[]});
+      if(!wcClients.has(provider))throw Error('WC_SESSION_INVALID');
+      const accounts=check();
+      if(method==='eth_accounts'&&(!Array.isArray(result)||!result.length||
+        result.some(a=>typeof a!=='string'||!accounts.includes(a.toLowerCase()))))throw Error('INVALID_ACCOUNT');
+      return method==='eth_chainId'?wcChainHex(result):result;
+    },
+    on:(event,fn)=>raw.on(event,fn),
+    removeListener:(event,fn)=>raw.removeListener?.(event,fn)
+  });
+  wcClients.set(provider,{raw,id,check});
+  return provider
+}
+
+export function mobileWalletOptions(config,url,id){
+  const site=new URL(url),network=config?.networks?.['56'],rpc=network?.rpcUrls?.[0];
+  const projectId=config?.walletConnect?.projectId;
+  if(site.protocol!=='https:'&&!(site.protocol==='http:'&&['localhost','127.0.0.1'].includes(site.hostname)))throw Error('WC_HTTPS_REQUIRED');
+  if(network?.chainId!==56||!/^https:\/\//.test(rpc||'')||!/^[0-9a-f]{32}$/i.test(projectId||''))throw Error('WC_CONFIG_INVALID');
+  const prefix='k11520-'+id;
+  return {
+    projectId,optionalChains:[56],methods:[],optionalMethods:['eth_accounts','eth_requestAccounts'],
+    optionalEvents:['accountsChanged','chainChanged'],rpcMap:{56:rpc},
+    metadata:{name:wcName,url:site.origin,description:'在 11520 查看本人 BSC 56 地址與公開餘額',icons:[new URL('../assets/ui/k11520-pwa-192.png',import.meta.url).href]},
+    storageOptions:{database:prefix},customStoragePrefix:prefix,showQrModal:true,
+    qrModalOptions:{themeMode:'dark',themeVariables:{'--wcm-z-index':'2147483647'}}
+  }
+}
+
+async function initMobileWallet(id){
+  const url=new URL('../../12345/config/contracts.json',import.meta.url);
+  const response=await fetch(url,{cache:'no-store',redirect:'error',credentials:'same-origin'}).catch(()=>null);
+  if(!response?.ok)throw Error('WC_CONFIG_UNAVAILABLE');
+  const options=mobileWalletOptions(await response.json(),location.href,id);
+  const lib=await import('https://esm.sh/@walletconnect/ethereum-provider@2.23.10?bundle')
+    .catch(()=>{throw Error('WC_SDK_UNAVAILABLE')});
+  const sdk=lib.EthereumProvider||lib.default;
+  if(!sdk?.init)throw Error('WC_SDK_UNAVAILABLE');
+  const raw=await sdk.init(options);
+  return {raw,metadata:options.metadata}
+}
+function closePairing(raw){
+  try{raw?.modal?.close?.()}catch{}
+  if(raw?.session)void Promise.resolve().then(()=>raw.disconnect()).catch(()=>{});
+}
+
+// Initialisation and the user's trip to the wallet have separate deadlines.
+// A cancelled attempt cannot complete a later attempt, even after a reload.
+export async function openMobileWallet({restore=false,signal,onChooser=()=>{},init=initMobileWallet}={}){
+  const id=restore?has11520Pairing():crypto.randomUUID();
+  if(!id)throw Error('WC_NO_SESSION');
+  let timer,stop,raw,abandoned=false;
+  const cancelled=new Promise((_,reject)=>{stop=reason=>reject(Error(reason))});
+  const abort=()=>stop('WC_CANCELLED');
+  const deadline=ms=>{clearTimeout(timer);timer=setTimeout(()=>stop('WC_TIMEOUT'),ms)};
+  if(signal?.aborted)throw Error('WC_CANCELLED');
+  signal?.addEventListener('abort',abort,{once:true});
+  deadline(30000);
+  try{
+    const work=async()=>{
+      const client=await init(id);
+      raw=client.raw;
+      if(abandoned)return;
+      if(!restore){
+        if(raw.session)throw Error('WC_SESSION_INVALID');
+        deadline(180000);
+        onChooser();
+        await raw.connect();
+        if(abandoned){closePairing(raw);return}
+      }
+      if(!raw.session)throw Error(restore?'WC_SESSION_INVALID':'WC_CANCELLED');
+      if(restore&&raw.connected===false)throw Error('WC_RELAY_UNAVAILABLE');
+      return wcReadOnly(raw,client.metadata,id)
+    };
+    return await Promise.race([work(),cancelled])
+  }catch(error){
+    abandoned=true;
+    if(!restore)closePairing(raw);
+    if(restore&&['WC_SESSION_INVALID','WC_BSC_ACCOUNT_REQUIRED'].includes(error?.message))remember11520(null);
+    if([4001,5000].includes(Number(error?.code))||/rejected|denied|cancel|reset|modal closed/i.test(error?.message))throw Error('WC_CANCELLED');
+    if(/^WC_[A-Z_]+$/.test(error?.message))throw error;
+    throw Error(/websocket|relay|socket/i.test(error?.message)?'WC_RELAY_UNAVAILABLE':'WC_CONNECT_FAILED')
+  }finally{
+    signal?.removeEventListener('abort',abort);clearTimeout(timer)
+  }
+}
+
+export function releaseMobileWallet(provider){
+  const client=wcClients.get(provider);
+  if(!client)return;
+  wcClients.delete(provider);
+  if(has11520Pairing()===client.id)remember11520(null);
+  closePairing(client.raw)
+}
+
+
 export function createWalletSession({ethereum,storage,timeoutMs=12000}={}){
   let provider=null,stopWatch=()=>{},generation=0,materialGeneration=0,disposed=false,active=false;
   const listeners=new Set();
@@ -821,11 +957,13 @@ export function createWalletSession({ethereum,storage,timeoutMs=12000}={}){
     Promise.resolve().then(()=>{if(!isCurrent())throw new Error('WALLET_SESSION_CHANGED');return selectedProvider.request(args)}).then(resolve,reject).finally(()=>clearTimeout(timer));
   });
   const boundedProvider={request};
-  const classify=error=>Number(error?.code)===4001?'USER_REJECTED':Number(error?.code)===4900?'DISCONNECTED':Number(error?.code)===4901?'WRONG_CHAIN':['WALLET_TIMEOUT','INVALID_CHAIN_ID','INVALID_ACCOUNT','INVALID_BALANCE_RESPONSE'].includes(error?.message)?error.message:'WALLET_READ_FAILED';
+  const classify=error=>Number(error?.code)===4001?'USER_REJECTED':Number(error?.code)===4900?'DISCONNECTED':Number(error?.code)===4901?'WRONG_CHAIN':['WALLET_TIMEOUT','INVALID_CHAIN_ID','INVALID_ACCOUNT','INVALID_BALANCE_RESPONSE','WC_SESSION_INVALID','WC_BSC_ACCOUNT_REQUIRED'].includes(error?.message)?error.message:'WALLET_READ_FAILED';
   const retain=()=>{try{savePublicWalletIdentity({address:state.account,chainId:state.chainId,sourceWorld:'K11520'},storage??globalThis.localStorage)}catch{}};
   async function sync({prompt=false,accounts:providedAccounts,chainId:providedChain}={}){
     if(disposed)return snapshot();
     const ticket=++generation;++materialGeneration;
+    const mobile=wcClients.get(provider);
+    if(mobile){prompt=false;providedAccounts=providedChain=undefined}
     publish({...clear(),account:null,chainId:null,network:null,status:prompt?'CONNECTING':'READING',error:null});
     try{
       const accounts=providedAccounts===undefined?await request({method:prompt?'eth_requestAccounts':'eth_accounts'}):providedAccounts;
@@ -838,15 +976,22 @@ export function createWalletSession({ethereum,storage,timeoutMs=12000}={}){
       if(!current(ticket))return snapshot();
       if(!Number.isSafeInteger(chainId)||chainId<=0)throw new Error('INVALID_CHAIN_ID');
       publish({account,chainId,network:chainId===KGEN_CHAIN_ID?'BNB Smart Chain':`Chain ${chainId}`,status:chainId===KGEN_CHAIN_ID?'READING':'WRONG_CHAIN',error:chainId===KGEN_CHAIN_ID?null:'WRONG_CHAIN'});
+      if(mobile&&chainId===56)remember11520(mobile.id);
       retain();
       if(chainId!==KGEN_CHAIN_ID)return snapshot();
       const [native,token]=await Promise.all([readNativeBalance({provider:boundedProvider,account}),readErc20Balance({provider:boundedProvider,account,token:KGEN_TOKEN_ADDRESS})]);
       if(!current(ticket))return snapshot();
       if(!token.ok)throw new Error(token.reason);
+      if(mobile){
+        mobile.check();
+        const [after,chain]=await Promise.all([request({method:'eth_accounts'}),readChainId(boundedProvider)]);
+        if(!current(ticket))return snapshot();
+        if(chain!==chainId||after[0].toLowerCase()!==account.toLowerCase())throw Error('INVALID_ACCOUNT')
+      }
       return publish({status:'CONNECTED',error:null,kgen:token.formatted,bnb:native.formatted});
     }catch(error){
       if(!current(ticket))return snapshot();
-      const reason=classify(error),identityLost=['USER_REJECTED','DISCONNECTED','INVALID_ACCOUNT','INVALID_CHAIN_ID'].includes(reason);
+      const reason=classify(error),identityLost=['USER_REJECTED','DISCONNECTED','INVALID_ACCOUNT','INVALID_CHAIN_ID','WC_SESSION_INVALID','WC_BSC_ACCOUNT_REQUIRED'].includes(reason);
       return publish({...clear(),...(identityLost?{account:null,chainId:null,network:null}:{}),status:reason==='DISCONNECTED'?'DISCONNECTED':reason==='WRONG_CHAIN'?'WRONG_CHAIN':'ERROR',error:reason});
     }
   }
@@ -856,14 +1001,46 @@ export function createWalletSession({ethereum,storage,timeoutMs=12000}={}){
     provider=chosen||detectInjectedWallet(ethereum);
     if(!provider){publish({...clear(),account:null,chainId:null,network:null,status:'NO_WALLET',error:'NO_INJECTED_WALLET'});return false}
     active=true;
-    stopWatch=watchWallet({provider,
-      onAccountsChanged:accounts=>{if(active)void sync({accounts})},
+    const mobile=wcClients.get(provider);
+    const unwatch=watchWallet({provider,
+      onAccountsChanged:accounts=>{
+        if(!active)return;
+        if(mobile&&(!Array.isArray(accounts)||!accounts.length)){detach('DISCONNECTED');return}
+        void sync({accounts})
+      },
       onChainChanged:chainId=>{if(active)void sync({chainId})},
       onDisconnect:()=>detach('DISCONNECTED')
     });
-    return true;
+    stopWatch=unwatch;
+    if(mobile){
+      const selected=provider;
+      let timer;
+      const schedule=()=>{
+        if(!active||provider!==selected)return;
+        try{mobile.check()}catch{detach('WC_SESSION_INVALID');return}
+        clearTimeout(timer);
+        timer=setTimeout(schedule,Math.min(2147483647,Math.max(1,mobile.raw.session.expiry*1000-Date.now())))
+      };
+      const recheck=()=>{if(active&&provider===selected){schedule();if(active)void sync()}};
+      const visible=()=>{if(globalThis.document?.visibilityState==='visible')recheck()};
+      const resume=e=>{if(e.persisted)recheck()};
+      selected.on('session_update',recheck);
+      globalThis.document?.addEventListener?.('visibilitychange',visible);
+      globalThis.addEventListener?.('pageshow',resume);
+      stopWatch=()=>{
+        clearTimeout(timer);unwatch();selected.removeListener('session_update',recheck);
+        globalThis.document?.removeEventListener?.('visibilitychange',visible);
+        globalThis.removeEventListener?.('pageshow',resume)
+      };
+      schedule()
+    }
+    return active;
   }
-  function detach(error=null){++generation;++materialGeneration;active=false;stopWatch();stopWatch=()=>{};return publish({...clear(),account:null,chainId:null,network:null,status:'DISCONNECTED',error})}
+  function detach(error=null){
+    ++generation;++materialGeneration;active=false;stopWatch();stopWatch=()=>{};
+    releaseMobileWallet(provider);provider=null;
+    return publish({...clear(),account:null,chainId:null,network:null,status:'DISCONNECTED',error})
+  }
   async function receiptForSession(reader, {manifest, txHash, amountWei, cursor} = {}) {
     const ticket = generation, account = state.account, selected = provider;
     const unavailable = reason => ({ok: false, status: 'UNKNOWN', reason, txHash});
@@ -898,6 +1075,14 @@ export function createWalletSession({ethereum,storage,timeoutMs=12000}={}){
   return Object.freeze({
     readMaterials:materialsForSession,
     usesProvider:candidate=>!disposed&&active&&!!candidate&&candidate===provider,
+    mobileProvider:()=>active&&wcClients.has(provider)?provider:null,
+    connectMobile:chosen=>{
+      const mobile=wcClients.get(chosen);
+      if(!mobile)throw Error('WC_SESSION_INVALID');
+      mobile.check();
+      if(active&&provider!==chosen)detach();
+      return attach(chosen)?sync():Promise.resolve(snapshot())
+    },
     connectSelected:chosen=>{
       if(!chosen||!Object.keys(orderWalletLabels).some(k=>orderWalletProvider(k)===chosen))throw Error('NO_INJECTED_WALLET');
       if(active&&provider!==chosen)detach();

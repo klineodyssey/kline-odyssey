@@ -610,3 +610,72 @@ test('mobile USD sources overlap only within the same checked block and both fin
    await assert.rejects(reviewUi.readOrderUsd('KY',{...bad,withSecondary:true}),/BLOCK_CHANGED_DURING_READ|RECHECK_CHAIN_WRONG_CHAIN/);
  }
 });
+
+const mobile11520=await import('../K線西遊記/temples/11520/runtime/evm-wallet-runtime.mjs');
+const wcConfig={walletConnect:{projectId:'a'.repeat(32)},networks:{56:{chainId:56,rpcUrls:['https://example.invalid']}}};
+function mobileFixture(){
+ const raw=new EventEmitter(),metadata=mobile11520.mobileWalletOptions(wcConfig,'https://example.invalid','trial').metadata;
+ const account=WALLET.address,calls=[];
+ const approval=()=>({topic:'test-only',self:{metadata},expiry:Math.floor(Date.now()/1000)+600,
+   namespaces:{eip155:{accounts:['eip155:56:'+account]}}});
+ raw.connect=async()=>{raw.session=approval()};
+ raw.disconnect=async()=>{raw.session=null;raw.emit('disconnect')};
+ raw.chain=56;raw.accounts=[account];
+ raw.request=async({method})=>{
+   calls.push(method);
+   if(method==='eth_chainId')return raw.chain;
+   if(method==='eth_accounts')return raw.accounts;
+   if(method==='eth_getBalance')return '0x0';
+   if(method==='eth_call')return '0x'+'0'.repeat(64);
+   throw Error('unapproved method')
+ };
+ const open=(opts={})=>mobile11520.openMobileWallet({init:async()=>({raw,metadata}),...opts});
+ return {raw,account,calls,approval,open}
+}
+test('11520 requests only account access and isolates WC from 12345 and other sessions',()=>{
+ const options=mobile11520.mobileWalletOptions(wcConfig,'https://example.invalid/game-5d.html#order','trial');
+ assert.deepEqual(options.optionalChains,[56]);assert.deepEqual(options.methods,[]);
+ assert.deepEqual(options.optionalMethods,['eth_accounts','eth_requestAccounts']);
+ assert.equal(options.showQrModal,true);assert.match(options.customStoragePrefix,/11520/);
+ assert.equal(options.metadata.url,'https://example.invalid');
+ assert.throws(()=>mobile11520.mobileWalletOptions(wcConfig,'http://example.invalid','trial'),/WC_HTTPS/);
+ assert.throws(()=>mobile11520.mobileWalletOptions({...wcConfig,networks:{}},'https://example.invalid','trial'),/WC_CONFIG/);
+});
+test('11520 WC numeric 56 is normalised, address and verified zero balances come from the approved peer',async t=>{
+ const {raw,open,calls,account}=mobileFixture(),session=mobile11520.createWalletSession();
+ t.after(()=>session.dispose());
+ assert.throws(()=>session.connectMobile(raw),/WC_SESSION_INVALID/);
+ const provider=await open(),w=await session.connectMobile(provider);
+ assert.equal(w.account,account);assert.equal(w.chainId,56);assert.equal(w.bnb,'0');assert.equal(w.kgen,'0');
+ assert.equal(w.status,'CONNECTED');assert.equal(await provider.request({method:'eth_chainId'}),'0x38');
+ for(const method of ['eth_requestAccounts','personal_sign','wallet_switchEthereumChain','eth_sendTransaction','eth_signTypedData_v4'])
+   await assert.rejects(provider.request({method}),/WC_READ_ONLY/);
+ assert.ok(calls.every(x=>['eth_accounts','eth_chainId','eth_getBalance','eth_call'].includes(x)));
+ raw.chain=1;const wrong=await session.refresh();assert.equal(wrong.status,'WRONG_CHAIN');assert.equal(wrong.kgen,null);
+ raw.chain=56;raw.accounts=[ENGINE];const foreign=await session.refresh();
+ assert.equal(foreign.account,null);assert.equal(foreign.status,'ERROR');
+ raw.accounts=[account];assert.equal((await session.refresh()).status,'CONNECTED');
+ raw.emit('disconnect');assert.equal(session.snapshot().account,null);assert.equal(session.mobileProvider(),null);
+});
+test('11520 WC denies another site, another station, expired session, wrong namespace and replaced topic',async()=>{
+ for(const change of [a=>a.self.metadata={...a.self.metadata,name:'12345'},a=>a.self.metadata={...a.self.metadata,url:'https://wrong.invalid'},
+   a=>a.expiry=1,a=>a.namespaces.eip155.accounts=['eip155:1:'+WALLET.address],a=>a.namespaces.eip155.accounts=['eip155:56:0x'+'0'.repeat(40)]]){
+   const {raw,open,approval}=mobileFixture();raw.connect=async()=>{raw.session=approval();change(raw.session)};
+   await assert.rejects(open(),/WC_SESSION_INVALID|WC_BSC_ACCOUNT_REQUIRED/)
+ }
+ const {raw,open}=mobileFixture(),p=await open();raw.session.topic='changed';
+ await assert.rejects(p.request({method:'eth_accounts'}),/WC_SESSION_INVALID/);
+ mobile11520.releaseMobileWallet(p)
+});
+test('11520 WC cancellation never promotes a delayed approval or restored address',async()=>{
+ const {raw,open,approval}=mobileFixture(),controller=new AbortController();
+ let finish,begin;const started=new Promise(resolve=>{begin=resolve});
+ raw.connect=()=>new Promise(resolve=>{finish=()=>{raw.session=approval();resolve()};begin()});
+ const waiting=open({signal:controller.signal});
+ await started;controller.abort();await assert.rejects(waiting,/WC_CANCELLED/);
+ finish();await new Promise(resolve=>setImmediate(resolve));assert.equal(raw.session,null);
+ const next=mobileFixture();next.raw.connect=async()=>{throw Error('Connection request reset. Please try again.')};
+ await assert.rejects(next.open(),/WC_CANCELLED/);
+ await assert.rejects(next.open({restore:true}),/WC_NO_SESSION/)
+});
+
