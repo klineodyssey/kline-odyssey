@@ -1157,8 +1157,8 @@ Where the Market Becomes the Myth.
 
 ## 🔥 Latest Video｜最新發布
 
-▶ 《KSTAR 火種源：一仙丹，一文明》跨年短片  
-👉 https://www.youtube.com/shorts/RRxxg9AaIHw
+▶ 🪔【K線西遊記｜點亮花果山・AI生命錢包】倒數3天 #Shorts  
+👉 https://www.youtube.com/shorts/t_URLWiTjtc
 
 （本區由 GitHub Actions 自動更新；首頁 iframe 保持固定世界觀主軸影片）
 <!-- LATEST_VIDEO_END -->
