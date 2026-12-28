@@ -1346,7 +1346,8 @@ test('simulation component revisions expose complete provenance and recorded exe
   // Same 2026-11-29 candidate updates only the shared bootstrap query to273.
   // Prior published shell at e6b1746f: ee5cf213f2aa4a98a1f8a99af356bddb304f15e9164f93ba6d60a95a2e748c4c.
   // #order loads the original unsigned review independently of WebGL initialization.
-  'game-5d.html':{nonMetadataSha256:'224151da4a7fedf26e57a6f3cb4e36ce653f7f098e0a45bd8b8d9e8cb5909c6c'}
+  // Prior #705 shell 224151da4a7fedf26e57a6f3cb4e36ce653f7f098e0a45bd8b8d9e8cb5909c6c. Only the no-provider hint changed.
+  'game-5d.html':{nonMetadataSha256:'1a1b4757aea84501e50ec20605b66147821f508d186672c5915c17260b40fbf3'}
  };
  for(const ancestor of assets){
   const asset={...ancestor,...current[ancestor.path]};

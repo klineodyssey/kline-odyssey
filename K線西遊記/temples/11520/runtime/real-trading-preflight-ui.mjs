@@ -1,21 +1,21 @@
 /* KGEN_META
-VERSION: 1.3.1
-REVISION: 2026-12-28.PARALLEL-USD-READBACK
+VERSION: 1.4.0
+REVISION: 2026-12-28.MOBILE-WALLETCONNECT
 PRODUCT_CONTEXT: V2.9.14
 STATUS: CANDIDATE
 LAST_UPDATED: 2026-12-28
 UPDATED_BY: Codex / KSTAR mobile integration
 REVIEWED_BY: original project checks and device-size browser QA
-SOURCE_COMMIT: 08255ed675783885430a03a17ee86d039f569709
+SOURCE_COMMIT: 99d7178fa4007baf829c07101d549106ce65447f
 TASK_ID: 11520-mobile-order
-CHANGE_REASON: Allow both pinned USD sources to finish before final chain and block revalidation on slower public connections.
-ANCESTOR: K線西遊記/temples/11520/runtime/real-trading-preflight-ui.mjs @ 08255ed675783885430a03a17ee86d039f569709
+CHANGE_REASON: Connect the original 11520 session from ordinary mobile browsers, retaining the native wallet path and unsigned review.
+ANCESTOR: K線西遊記/temples/11520/runtime/real-trading-preflight-ui.mjs @ 99d7178fa4007baf829c07101d549106ce65447f
 SOURCE_OF_TRUTH: TRUE
 PURPOSE: Player-visible preflight and blocked unsigned custody review. Never signs or broadcasts.
 */
 import {getWalletSession11520} from './wallet-game-bridge.mjs';
 import {getRealTradingBinding,assertRealTradingAxisMarket,realTradingEligibility} from './real-trading-market-binding.mjs';
-import {orderWalletLabels,orderWalletProvider,KGEN_TOKEN_ADDRESS,KGEN_CHAIN_ID} from './evm-wallet-runtime.mjs';
+import {openMobileWallet,has11520Pairing,releaseMobileWallet,orderWalletLabels,orderWalletProvider,KGEN_TOKEN_ADDRESS,KGEN_CHAIN_ID} from './evm-wallet-runtime.mjs';
 import {buildBsc56UnsignedCustodyReview,buildBsc56UnsignedOrderReview} from './real-trading-order-intent.mjs';
 
 import {getPrimaryFeedProvenance,getSecondaryFeedProvenance} from './real-trading-feed-provenance.mjs';
@@ -319,7 +319,7 @@ export function installBsc56UnsignedReviewUi({getReviewContext,getSession=getWal
   const unsubscribe=session.subscribe(()=>controller.sync()),syncVisibility=()=>{if($('#orderDesk')?.open)return;root.hidden=panel.classList.contains('collapsed');if(root.hidden){root.open=false;controller.close()}};
   const observer=new MutationObserver(syncVisibility);observer.observe(panel,{attributes:true,attributeFilter:['class']});
   const mounted=Object.freeze({controller,root,session,fields:{select,axis,leverage,lots,trigger,showFields,draft},
-    openPhone(){if(!phone)phone=installPhoneOrder(mounted);phone.open()},
+    openPhone(options){if(!phone)phone=installPhoneOrder(mounted);phone.open(options)},
     dispose(){phone?.dispose();clearTimeout(expiryTimer);unsubscribe();observer.disconnect();controller.dispose();root.remove();bsc56ReviewMounts.delete(panel)}});bsc56ReviewMounts.set(panel,mounted);
   const existing=$('#walletSimulation');if(existing?.parentElement===panel)existing.after(root);else panel.appendChild(root);controller.close();syncVisibility();return mounted;
 }
@@ -440,7 +440,10 @@ function installPhoneOrder(review){
    '<section><div class="deskLine"><b>美元行情</b><button id="deskRead" type="button">更新報價</button></div><output id="deskPrice" aria-live="polite"></output>'+
    '<small id="deskTime"></small><button type="button" id="deskUse" hidden>填入此價</button></section>'+
    '<section><div class="deskLine"><label for="deskWallet">本人錢包</label><a id="deskBridge" rel="noopener" target="_blank">12345 錢包中心 ↗</a></div>'+
-   '<div class="deskConnectRow"><select id="deskWallet" aria-label="選擇錢包"></select><button type="button" id="deskConnect">連接錢包</button></div><output role="status" id="deskState"></output><div id="deskBalance"></div></section>'+
+   '<div class="deskConnectRow"><select id="deskWallet" aria-label="選擇錢包"></select><button type="button" id="deskConnect">連接錢包</button></div>'+
+   '<output role="status" id="deskState"></output><div id="deskBalance"></div>'+
+   '<button type="button" id="deskMobile" hidden>改用 WalletConnect 選錢包</button>'+
+   '<button type="button" id="deskCancel" hidden>取消連線</button><button type="button" id="deskDisconnect" hidden>中斷連線</button></section>'+
    '</div><div id="deskReview" hidden><dl id="deskSummary"></dl><p id="deskBlock"></p>'+
    '<details><summary>正式送單還缺什麼</summary><p>正式報價需驗證 Chainlink Data Streams、Pyth Pro 和 RedStone Production Pull 的簽署資料。另缺 Brain、Position Engine、Order Trigger Engine 的正式部署與鏈上核對，以及執行授權。</p><a id="deskManifest" target="_blank" rel="noopener">查原部署清單 ↗</a></details></div>'+
    '<p class="deskNote">報價僅供核對。正式結算尚未接通，這裡不簽名、不扣款。</p></main>'+
@@ -449,13 +452,17 @@ function installPhoneOrder(review){
   document.body.appendChild(modal);
   const el=id=>modal.querySelector('#desk'+id);
   const wallet=el('Wallet'),market=axis.field,quantity=lots.field,price=trigger.field,side=leverage.field;
-  for(const [key,label] of Object.entries(orderWalletLabels))wallet.add(new Option(label,key));
+  wallet.add(new Option('WalletConnect','walletconnect'));
+  const appGroup=document.createElement('optgroup');appGroup.label='在錢包 App 內開啟時使用';
+  for(const [key,label] of Object.entries(orderWalletLabels))appGroup.append(new Option(label,key));
+  wallet.append(appGroup);
+  wallet.value=orderWalletProvider()&&!has11520Pairing()?'auto':'walletconnect';
   el('Bridge').href=new URL('../../../../wallet-12345.html?source=11520&from=game-5d&bridge=1',import.meta.url).href;
   el('Manifest').href=new URL('../../../../docs/K11520_MAINNET_DEPLOYMENT_MANIFEST.json',import.meta.url).href;
   const labels=[axis,leverage,lots,trigger];
   const locations=labels.map(({label})=>{const slot=document.createComment('11520 order control');label.before(slot);return slot});
   let prior,terms=null,observation=null,quoteId=0,lastIdentity='',inflight=false,attempt='',selectedProvider=null,expiry,clock;
-  const walletName=()=>orderWalletLabels[wallet.value]||orderWalletLabels.auto;
+  const walletName=()=>wallet.value==='walletconnect'?'WalletConnect':orderWalletLabels[wallet.value]||orderWalletLabels.auto;
   const moneyTime=t=>new Date(t).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false});
   const identity=w=>[w.status,w.account,w.chainId,w.kgen,w.bnb].join('|');
   const currentWallet=()=>session.snapshot();
@@ -471,10 +478,18 @@ function installPhoneOrder(review){
   const currentPair=()=>getPrimaryFeedProvenance(market.value).pair;
   function walletView(){
     const w=currentWallet(),connected=bound();
-    const text=connected?'BSC 56 · '+w.account:attempt||'尚未連接。可先核對委託，無法送單。';
+    const mobile=wallet.value==='walletconnect',active=selectedProvider&&session.usesProvider(selectedProvider);
+    const identityOnly=active&&w.chainId===56&&w.account&&w.status==='ERROR'&&['WALLET_READ_FAILED','WALLET_TIMEOUT','INVALID_BALANCE_RESPONSE'].includes(w.error);
+    const text=connected||identityOnly?'BSC 56 · '+w.account:attempt||(mobile?'在手機錢包批准連線後，回到這個分頁。':'尚未連接。可先核對委託，無法送單。');
     el('State').textContent=text;
-    el('Balance').textContent=connected?'KGEN '+w.kgen+'　·　BNB '+w.bnb:'';
-    el('Connect').textContent=connected?'更新餘額':'連接錢包';
+    if(connected||identityOnly){
+      const address=document.createElement('span');address.textContent=w.account;
+      el('State').replaceChildren('BSC 56 · '+(identityOnly?'餘額尚未讀取':'已連線'),address)
+    }
+    el('Balance').textContent=connected?'KGEN '+w.kgen+'　·　BNB '+w.bnb:identityOnly?w.error+' · 可再試一次':'';
+    el('Connect').textContent=connected||identityOnly?'更新餘額':inflight?'連線中…':'連接錢包';
+    el('Disconnect').hidden=!active;
+    el('Mobile').hidden=inflight||mobile||!attempt.includes('NO_INJECTED_WALLET');
     return text
   }
   function switchStep(next){
@@ -526,31 +541,92 @@ function installPhoneOrder(review){
     if(!fresh(observation))return resetQuote('行情已過期，請更新報價');
     price.value=observation.price;draft();price.focus()
   };
-  wallet.onchange=()=>{
-    const wasWalletRpc=bound();
-    selectedProvider=null;attempt='';walletView();invalidate();
-    if(wasWalletRpc)void read()
-  };
-  el('Connect').onclick=async()=>{
+  let pairing=null;
+  function lockWallet(busy){
+    inflight=busy;el('Connect').disabled=wallet.disabled=el('Next').disabled=busy;
+    el('Disconnect').disabled=busy;
+    el('Cancel').hidden=!busy||!pairing
+  }
+  function detachWallet(){
+    if(selectedProvider&&session.usesProvider(selectedProvider))session.disconnect();
+    selectedProvider=null;
+  }
+  function chooseWallet(){
+    const previous=bound();
+    detachWallet();attempt='';walletView();invalidate();
+    if(previous)void read()
+  }
+  wallet.onchange=chooseWallet;
+  el('Disconnect').onclick=()=>{
     if(inflight)return;
-    const name=walletName(),provider=orderWalletProvider(wallet.value);
-    if(!provider){
-      selectedProvider=null;attempt=name+' · NO_INJECTED_WALLET｜偵測不到錢包，請用該錢包的 DApp 瀏覽器開啟本頁。';
+    detachWallet();attempt='已中斷連線。可重新選擇錢包。';walletView();void read()
+  };
+  el('Cancel').onclick=()=>pairing?.abort();
+  el('Mobile').onclick=()=>{wallet.value='walletconnect';chooseWallet();void connectWallet()};
+  const wcMessages={
+    WC_CANCELLED:'已取消連線，可以重新選擇錢包。',
+    WC_SESSION_INVALID:'連線已過期或不屬於 11520，請重新連線。',
+    WC_BSC_ACCOUNT_REQUIRED:'這次連線沒有 BSC 56 帳戶，請重新選擇網路。',
+    WC_SDK_UNAVAILABLE:'無法載入 WalletConnect，請檢查網路後重試。',
+    WC_CONFIG_UNAVAILABLE:'無法取得原站錢包設定，請稍後重試。',
+    WC_CONFIG_INVALID:'原站的 BSC 56 錢包設定不完整。',
+    WC_RELAY_UNAVAILABLE:'無法連上 WalletConnect 中繼服務，請稍後重試。',
+    WC_TIMEOUT:'等待錢包逾時，請重新連線。'
+  };
+  async function connectWallet(restore=false){
+    if(inflight)return;
+    const mobile=wallet.value==='walletconnect';
+    const name=walletName();
+    let provider=mobile?session.mobileProvider():orderWalletProvider(wallet.value);
+    if(!mobile&&!provider){
+      selectedProvider=null;
+      attempt=name+' · NO_INJECTED_WALLET｜未偵測到 App 內建錢包，請改用 WalletConnect。';
       walletView();return
     }
-    const same=provider===selectedProvider&&bound();
-    selectedProvider=provider;inflight=true;
-    el('Connect').disabled=wallet.disabled=el('Next').disabled=true;
-    attempt='正在等待 '+name+'…';walletView();
+    const same=!!provider&&session.usesProvider(provider);
+    const startMobile=mobile&&!same;
+    if(startMobile)pairing=new AbortController();
+    lockWallet(true);
+    attempt=restore?'正在核對 11520 上次的連線…':'正在等待 '+name+'…';walletView();
+    let chooser=false;
+    const showDesk=()=>{
+      if(!chooser)return;
+      chooser=false;
+      modal.classList.remove('choosing');
+      if(modal.open){modal.close();modal.showModal()}
+    };
     try{
-      const w=await (same?session.refresh():session.connectSelected(provider));
+      if(startMobile){
+        const signal=pairing.signal;
+        try{
+          provider=await openMobileWallet({restore,signal,onChooser:()=>{
+            // The SDK mounts its own picker in body. Do not leave it inert
+            // behind showModal(). Keep the controls mounted and their draft.
+            if(!modal.open||signal.aborted)throw Error('WC_CANCELLED');
+            chooser=true;modal.classList.add('choosing');modal.close();modal.show();
+            attempt='請選擇手機錢包，批准連線後返回這個分頁。';walletView()
+          }});
+        }finally{showDesk()}
+        if(!modal.open||signal.aborted){releaseMobileWallet(provider);return}
+        pairing=null;el('Cancel').hidden=true
+      }
+      selectedProvider=provider;
+      const w=await (same?session.refresh():mobile?session.connectMobile(provider):session.connectSelected(provider));
       if(!modal.open||selectedProvider!==provider)return;
       attempt=w.chainId&&w.chainId!==56?name+' · WRONG_CHAIN｜目前鏈 '+w.chainId+'，請在錢包切至 BSC 56。':
         w.status==='CONNECTED'?'':name+' · '+(w.error||w.status)+'｜請檢查錢包並重試。';
-      if(bound())void read()
-    }catch{attempt=name+' · WALLET_REQUEST_FAILED'}
-    finally{inflight=false;el('Connect').disabled=wallet.disabled=el('Next').disabled=false;walletView()}
-  };
+      if(bound()||mobile)void read()
+    }catch(e){
+      if(startMobile&&provider&&!session.usesProvider(provider))releaseMobileWallet(provider);
+      const code=mobile&&Object.hasOwn(wcMessages,e.message)?e.message:mobile?'WC_CONNECT_FAILED':'WALLET_REQUEST_FAILED';
+      attempt=name+' · '+code+'｜'+(wcMessages[code]||'無法完成連線，請檢查錢包與網路後重試。')
+    }finally{
+      pairing=null;lockWallet(false);walletView();
+      if(mobile&&modal.open)el('State').scrollIntoView({block:'nearest'})
+    }
+  }
+  el('Connect').onclick=()=>connectWallet();
+
   el('Next').onclick=async()=>{
     el('Problem').textContent='';
     let data;
@@ -584,7 +660,11 @@ function installPhoneOrder(review){
     if(key===lastIdentity)return;lastIdentity=key;
     invalidate('錢包或網路已變更，請重新核對');if(selectedProvider)resetQuote();
     if(!inflight&&selectedProvider)attempt=w.status==='WRONG_CHAIN'?walletName()+' · WRONG_CHAIN｜請切至 BSC 56。':w.error||'請重新連接錢包';
-    walletView()
+    walletView();
+    if(!inflight&&selectedProvider&&!terms&&w.status==='CONNECTED'&&bound())void read();
+    if(!inflight&&selectedProvider&&!session.usesProvider(selectedProvider)){
+      selectedProvider=null;attempt='錢包連線已中斷，請重新連接。';walletView();void read()
+    }
   };
   const unsubscribe=session.subscribe(onIdentity);
   market.addEventListener('change',()=>{if(modal.open){price.value='';draft();void read()}});
@@ -592,12 +672,14 @@ function installPhoneOrder(review){
   el('Back').onclick=()=>switchStep(null);
   el('Close').onclick=()=>modal.close();
   modal.addEventListener('close',()=>{
+    if(modal.open)return; // temporarily moved between native and SDK layers
+    pairing?.abort();
     resetQuote();terms=null;controller.close();
     labels.forEach(({label,field},i)=>{locations[i].after(label);field.removeAttribute('id')});
     select.value=prior.action;showFields();draft();if(root.open&&!root.hidden)controller.open();
     if(location.hash==='#order')history.replaceState(null,'',location.pathname+location.search);
   });
-  return {open(){
+  return {open({walletConnect=false}={}){
     if(modal.open||inflight)return;
     prior={action:select.value};select.value='createOrder';showFields();
     labels.forEach(({field,label},i)=>{field.id='desk'+['Market','Side','Lots','Trigger'][i];el(i<2?'Terms':'Prices').append(label)});
@@ -606,19 +688,29 @@ function installPhoneOrder(review){
       const axis=activeAxisMarket().axis;
       if(['KX','KY','KZ'].includes(axis))market.value=axis
     }
-    const current=orderWalletProvider(wallet.value);
+    if(walletConnect||session.mobileProvider()||has11520Pairing())wallet.value='walletconnect';
+    const current=wallet.value==='walletconnect'?session.mobileProvider():orderWalletProvider(wallet.value);
     selectedProvider=current&&session.usesProvider(current)?current:null;
     attempt='';lastIdentity=identity(currentWallet());walletView();switchStep(null);controller.open();draft();
-    modal.showModal();void read()
-  },dispose(){unsubscribe();clearInterval(clock);clearTimeout(expiry);modal.remove()}};
+    modal.showModal();void read();
+    if(!current&&wallet.value==='walletconnect'&&has11520Pairing())void connectWallet(true);
+    else if(walletConnect){
+      el('State').scrollIntoView({block:'center'});
+      if(!current)void connectWallet()
+    }
+  },dispose(){pairing?.abort();unsubscribe();clearInterval(clock);clearTimeout(expiry);modal.remove()}};
 }
 
-export function open11520OrderDesk(){
+export function open11520OrderDesk({walletConnect=false}={}){
   if(!$('#walletPanel')||document.querySelector('meta[name="k11520-private-preview"]')||new URLSearchParams(location.search).get('preview')==='server')return;
   const mode=globalThis.__K11520_EXECUTION__?.snapshot?.()?.mode;
   if(mode&&!['SIMULATION','SIMULATION_WALLET'].includes(mode))return;
   ensureStyle();
-  installBsc56UnsignedReviewUi()?.openPhone()
+  const ui=installBsc56UnsignedReviewUi();
+  if(!ui)return false;
+  if(walletConnect&&location.hash!=='#order')history.replaceState(null,'',location.pathname+location.search+'#order');
+  ui.openPhone({walletConnect});
+  return !!$('#orderDesk')?.open
 }
 
 function activeAxisMarket(){
@@ -664,6 +756,11 @@ function ensureStyle(){
 #orderDesk #deskRead{width:auto;font-size:14px;padding:7px 14px;min-height:44px}
 #orderDesk #deskPrice{color:#f4d296;font-weight:700;font-size:16px;margin:4px 0}
 #orderDesk #deskState{font-size:14px;margin-top:9px}
+#orderDesk #deskState span{display:block;color:#e6fcfd;font:500 clamp(12px,3.24vw,15px)/1.7 ui-monospace,monospace;user-select:text;overflow-wrap:anywhere}
+#orderDesk :is(#deskDisconnect,#deskCancel,#deskMobile){margin-top:9px;min-height:44px}
+#orderDesk #deskDisconnect{background:transparent;color:#b8d6e7}
+#orderDesk.choosing{position:fixed;inset:0;z-index:9000;box-shadow:0 0 0 100vmax #050b14fa}
+body>w3m-modal,body>wcm-modal{--w3m-z-index:2147483647;--wcm-z-index:2147483647}
 #orderDesk #deskBalance{overflow-wrap:anywhere;color:#9df0e9}
 #orderDesk #deskUse{margin-top:6px}
 #orderDesk a{font-size:14px;color:#99e7f6;padding-block:10px}

@@ -224,6 +224,13 @@ try {
     await page.evaluate(()=>{location.hash='order'});
     const desk=page.locator('#orderDesk[open]');
     await desk.waitFor({state:'visible'});
+    assert.equal(await desk.locator('#deskWallet').inputValue(),'auto','preserve the wallet App provider');
+    await desk.locator('#deskWallet').selectOption('walletconnect');
+    assert.match(await desk.locator('#deskState').innerText(),/回到這個分頁/);
+    assert.equal(await desk.locator('#deskDisconnect').isVisible(),false);
+    await desk.locator('#deskConnect').scrollIntoViewIfNeeded();
+    await shot('walletconnect-choice');
+    await desk.locator('#deskWallet').selectOption('auto');
     await desk.locator('#deskMarket').selectOption('KY');
     await desk.locator('#deskLots').fill('3');
     await desk.locator('#deskTrigger').fill('');
