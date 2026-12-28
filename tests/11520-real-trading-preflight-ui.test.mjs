@@ -455,3 +455,133 @@ test('wallet panel mounts six reviews and only shows fields for the selected act
     for(const [key,descriptor] of restore){if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key];}
   }
 });
+
+
+function usdProofFixture(options={}){
+ const at=1798450000,now=()=>at*1000+500;
+ const words=(...w)=>'0x'+w.map(n=>BigInt(n).toString(16).padStart(64,'0')).join('');
+ const requests=[];
+ let headers=0,chains=0;
+ const provider={request:async({method,params})=>{
+  requests.push([method,params]);
+  if(method==='eth_chainId')return ++chains>1&&options.switch?'0x1':'0x38';
+  if(method==='eth_blockNumber')return '0x7b';
+  if(method==='eth_getBlockByNumber')return {number:'0x7b',timestamp:'0x'+at.toString(16),hash:'0x'+(++headers>1&&options.reorg?'ef':'ab').repeat(32)};
+  if(method==='eth_getCode')return options.code??'0x6000';
+  if(method==='eth_call'&&params[0].data==='0x313ce567')return words(options.decimals??8);
+  if(method==='eth_call'&&params[0].data==='0xfeaf968c')return options.raw??words(3,options.answer??123456789012345678901n,at-30,options.time??at-2,options.completed??3);
+  throw Error('UNEXPECTED_METHOD')
+ }};
+ return {at,now,provider,requests};
+}
+test('BSC56 USD order evidence uses a fixed block, exact decimals, no account or signing calls',async()=>{
+ for(const [axis,pair] of [['KX','BTC/USD'],['KY','ETH/USD'],['KZ','BNB/USD']]){
+  const f=usdProofFixture(),v=await reviewUi.readOrderUsd(axis,{provider:f.provider,now:f.now,fetchImpl:()=>{throw Error('NETWORK_FORBIDDEN')}});
+  assert.equal(v.pair,pair);assert.equal(v.price,'1234567890123.45678901');
+  assert.equal(v.source,'Chainlink');assert.equal(v.block,'123');assert.equal(v.blockTime,f.at*1000);
+  assert.equal(v.updatedAt,(f.at-2)*1000);
+  assert.deepEqual(f.requests.map(([m])=>m),['eth_chainId','eth_blockNumber','eth_getBlockByNumber','eth_getCode','eth_call','eth_call','eth_getBlockByNumber','eth_chainId']);
+  for(const [,params] of f.requests.slice(3,6)){assert.equal(params[1],'0x7b');assert.equal(params[0]?.to??params[0],v.address)}
+ }
+});
+test('USD order evidence refuses wrong-chain, stale block, shuffled block, missing code, wrong scale or bad rounds',async()=>{
+ for(const [opt,reason] of [
+  [{switch:true},'RECHECK_CHAIN_WRONG_CHAIN'],[{reorg:true},'BLOCK_CHANGED_DURING_READ'],[{code:'0x'},'CODE_MISSING'],
+  [{decimals:18},'DECIMALS_MISMATCH'],[{raw:'0x22'},'ROUND_ABI_INVALID'],[{completed:2},'ROUND_INCOMPLETE'],
+  [{answer:0},'ROUND_PRICE_INVALID'],[{answer:1n<<255n},'ROUND_PRICE_INVALID'],[{time:1798450001},'ROUND_TIME_INVALID']
+ ]){
+  const f=usdProofFixture(opt);
+  await assert.rejects(reviewUi.readOrderUsd('KX',f),{message:'USD_'+reason})
+ }
+ const f=usdProofFixture();
+ await assert.rejects(reviewUi.readOrderUsd('KY',{provider:f.provider,now:()=>f.now()+60000}),{message:'USD_BLOCK_STALE'});
+ await assert.rejects(reviewUi.readOrderUsd('KZ',{provider:{request(){throw Object.assign(Error('PRIVATE'),{code:4900})}}}),{message:'USD_CHAIN_RPC_4900'})
+});
+test('BSC56 public quote reader pins repo RPC and returns only safe response codes',async()=>{
+ const f=usdProofFixture({answer:1n}),urls=[];
+ const fetchImpl=async(url,init)=>{
+  urls.push(url);
+  assert.equal(init.credentials,'omit');assert.equal(init.redirect,'error');
+  const req=JSON.parse(init.body),result=await f.provider.request(req);
+  return Response.json({jsonrpc:'2.0',id:req.id,result})
+ };
+ const v=await reviewUi.readOrderUsd('KY',{now:f.now,fetchImpl});
+ assert.equal(v.price,'0.00000001');
+ assert.deepEqual([...new Set(urls)],['https://bsc-dataseed.bnbchain.org']);
+ await assert.rejects(reviewUi.readOrderUsd('KY',{fetchImpl:async()=>new Response('private text',{status:403})}),{message:'USD_CHAIN_HTTP_403'});
+ await assert.rejects(reviewUi.readOrderUsd('KY',{fetchImpl:async()=>Response.json({jsonrpc:'2.0',id:99,result:'0x38'})}),{message:'USD_CHAIN_RPC_RESPONSE_INVALID'})
+});
+
+test('USD sources share the same pinned block and never replace an approved settlement value',async()=>{
+ const f=usdProofFixture();
+ const v=await reviewUi.readOrderUsd('KZ',{provider:f.provider,now:f.now,withSecondary:true});
+ assert.equal(v.secondary.source,'RedStone');assert.equal(v.secondary.block,v.block);
+ assert.notEqual(v.secondary.address.toLowerCase(),v.address.toLowerCase());
+ assert.equal(v.secondary.pair,v.pair);assert.equal(v.settlementReady,false);
+ const provider={request:async input=>{
+   if(input.method==='eth_getCode'&&input.params[0]===v.secondary.address)return '0x';
+   return f.provider.request(input)
+ }};
+ const missing=await reviewUi.readOrderUsd('KZ',{provider,now:f.now,withSecondary:true});
+ assert.equal(missing.secondary,null);assert.equal(missing.secondaryError,'USD_SECONDARY_CODE_MISSING');
+ assert.equal(missing.settlementReady,false);
+});
+
+
+test('phone order keeps exact lots, C and USD, rejects ambiguous inputs, never broadcasts',()=>{
+ const base={axis:'KY',lots:'3',cWad:'-1000000000000000',triggerPriceUsd:'2100.125000000000000001'};
+ const order=reviewUi.phoneOrderTerms(base);
+ assert.equal(order.market,'ETHUSDT');assert.equal(order.maximumMarginWei,'3000000000000000000');
+ assert.equal(order.broadcast,false);assert.equal(order.executionReady,false);assert.equal(order.triggerPriceUsd,base.triggerPriceUsd);
+ for(const lots of ['-1','0','01','1.5','1e1','101',''])assert.throws(()=>reviewUi.phoneOrderTerms({...base,lots}));
+ for(const triggerPriceUsd of ['-1','0','1e3','0.0','0.0000000000000000001'])assert.throws(()=>reviewUi.phoneOrderTerms({...base,triggerPriceUsd}));
+ for(const cWad of ['0','1','10000000000000000000'])assert.throws(()=>reviewUi.phoneOrderTerms({...base,cWad}));
+ for(const axis of ['KX','KY','KZ'])assert.equal(reviewUi.phoneOrderTerms({...base,axis,lots:'100'}).axis,axis);
+});
+test('phone wallet discovery cannot silently substitute another injected wallet',async()=>{
+ const {orderWalletProvider}=await import('../K線西遊記/temples/11520/runtime/evm-wallet-runtime.mjs');
+ const trust={request(){},isTrust:true,isMetaMask:true},okx={request(){},isOkxWallet:true,isMetaMask:true},mm={request(){},isMetaMask:true};
+ const host={trustwallet:{ethereum:trust},ethereum:{providers:[trust,okx,mm]},okxwallet:{ethereum:okx}};
+ assert.equal(orderWalletProvider('okx',host),okx);assert.equal(orderWalletProvider('metamask',host),mm);
+ assert.equal(orderWalletProvider('trust',host),trust);assert.equal(orderWalletProvider('binance',host),null);
+ assert.equal(orderWalletProvider('metamask',{ethereum:okx}),null);
+ assert.equal(orderWalletProvider('okx',{ethereum:mm}),null);
+ const binance={request(){}};
+ assert.equal(orderWalletProvider('binance',{binancew3w:{ethereum:binance},ethereum:mm}),binance);
+});
+
+test('switching wallet rejects queued callbacks even when a provider retains listeners',async()=>{
+  const {createWalletSession}=await import('../K線西遊記/temples/11520/runtime/evm-wallet-runtime.mjs');
+  const makeProvider=hex=>{
+    const account='0x'+hex.repeat(40),events={},calls=[];
+    return {account,events,calls,on:(name,fn)=>{events[name]=fn},async request({method}){
+      calls.push(method);
+      if(method==='eth_requestAccounts'||method==='eth_accounts')return [account];
+      if(method==='eth_chainId')return '0x38';
+      if(method==='eth_getBalance')return '0x1';
+      if(method==='eth_call')return '0x'+'0'.repeat(63)+hex;
+      throw Error('unexpected request')
+    }};
+  };
+  const first=makeProvider('1'),second=makeProvider('2');
+  const old=Object.getOwnPropertyDescriptor(globalThis,'okxwallet');
+  const session=createWalletSession({ethereum:first,storage:null});
+  try{
+    Object.defineProperty(globalThis,'okxwallet',{configurable:true,value:{ethereum:second}});
+    assert.equal((await session.connect()).account,first.account);
+    const before=await session.connectSelected(second);
+    assert.equal(before.status,'CONNECTED');assert.equal(before.account,second.account);
+    const count=second.calls.length;
+    first.events.accountsChanged([first.account]);
+    first.events.chainChanged('0x1');
+    first.events.disconnect();
+    await new Promise(resolve=>setTimeout(resolve,0));
+    assert.equal(session.usesProvider(second),true);
+    assert.deepEqual(session.snapshot(),before);assert.equal(second.calls.length,count);
+    second.events.disconnect();
+    assert.equal(session.snapshot().status,'DISCONNECTED');
+  }finally{
+    session.dispose();
+    if(old)Object.defineProperty(globalThis,'okxwallet',old);else delete globalThis.okxwallet;
+  }
+});
