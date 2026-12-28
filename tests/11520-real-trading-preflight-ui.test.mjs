@@ -585,4 +585,3 @@ test('switching wallet rejects queued callbacks even when a provider retains lis
     if(old)Object.defineProperty(globalThis,'okxwallet',old);else delete globalThis.okxwallet;
   }
 });
-
