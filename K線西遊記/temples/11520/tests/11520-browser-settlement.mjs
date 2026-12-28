@@ -309,6 +309,8 @@ try {
     await page.waitForFunction(()=>document.querySelector('#toast').textContent.includes('等候有效報價'));
     assert.equal(await page.locator('#confirmOrder').isDisabled(),true);
     assert.equal(await page.evaluate(()=>__K11520_SIMULATION_EXCHANGE__.snapshot().orders.length),displayBook.orders.length);
+    await page.waitForFunction(()=>!!globalThis.__K11520_ORDER_ROUTE__);
+    assert.equal(await page.locator('#orderDesk[open]').count(),0,'a blocked game attack must not open the phone form');
     if(receiptReviewOnly){await page.close();continue;}
 
     // Exercise the anonymous trial through the original server and its own
