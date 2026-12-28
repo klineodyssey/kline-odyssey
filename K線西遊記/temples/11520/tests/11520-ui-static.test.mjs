@@ -1344,7 +1344,9 @@ test('simulation component revisions expose complete provenance and recorded exe
   // game-5d.html at the private-preview baseline a673c89b: f2988732b4ccecf5bd2d6cca07586cb251a61c79bff43d0ee8b05f0d1c42c999.
    // Prior shell body: e6d7767c878bcb29f376c8577d5fff1073d16d6139dece5c72dd3a5943caaf88.
   // Same 2026-11-29 candidate updates only the shared bootstrap query to273.
-  'game-5d.html':{nonMetadataSha256:'ee5cf213f2aa4a98a1f8a99af356bddb304f15e9164f93ba6d60a95a2e748c4c'}
+  // Prior published shell at e6b1746f: ee5cf213f2aa4a98a1f8a99af356bddb304f15e9164f93ba6d60a95a2e748c4c.
+  // #order loads the original unsigned review independently of WebGL initialization.
+  'game-5d.html':{nonMetadataSha256:'224151da4a7fedf26e57a6f3cb4e36ce653f7f098e0a45bd8b8d9e8cb5909c6c'}
  };
  for(const ancestor of assets){
   const asset={...ancestor,...current[ancestor.path]};
