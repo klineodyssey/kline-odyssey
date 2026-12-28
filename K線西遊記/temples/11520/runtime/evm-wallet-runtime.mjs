@@ -124,7 +124,7 @@ export function orderWalletProvider(name='auto',host=globalThis){
   const candidates={
     trust:read(()=>host.trustwallet?.ethereum||host.trustwallet),
     okx:read(()=>host.okxwallet?.ethereum||host.okxwallet),
-    binance:read(()=>host.BinanceChain),
+    binance:[read(()=>host.binancew3w?.ethereum),read(()=>host.BinanceChain)].find(valid),
     bitget:read(()=>host.bitkeep?.ethereum||host.bitgetWallet?.ethereum),
     coinbase:read(()=>host.coinbaseWalletExtension),
     tokenPocket:read(()=>host.tokenpocket?.ethereum),
@@ -325,10 +325,20 @@ export async function readK11520MaterialBalances({provider,account,config,ethers
 }
 
 export function watchWallet({provider,onAccountsChanged,onChainChanged,onDisconnect}){
-  if(!provider?.on)return ()=>{};
-  const a=accounts=>onAccountsChanged?.(accounts||[]),c=chain=>{let parsed=null;try{parsed=parseChainId(chain)}catch{}onChainChanged?.(parsed)},d=()=>onDisconnect?.();
+  if(typeof provider?.on!=='function')return ()=>{};
+  // Queued events from a previous wallet must never change the new session,
+  // even when a mobile provider has no working removeListener.
+  let listening=true;
+  const a=accounts=>{if(listening)onAccountsChanged?.(accounts||[])};
+  const c=chain=>{if(!listening)return;let parsed=null;try{parsed=parseChainId(chain)}catch{}onChainChanged?.(parsed)};
+  const d=()=>{if(listening)onDisconnect?.()};
   provider.on('accountsChanged',a);provider.on('chainChanged',c);provider.on('disconnect',d);
-  return ()=>{provider.removeListener?.('accountsChanged',a);provider.removeListener?.('chainChanged',c);provider.removeListener?.('disconnect',d)};
+  return ()=>{
+    listening=false;
+    for(const [event,listener] of [['accountsChanged',a],['chainChanged',c],['disconnect',d]]){
+      try{provider.removeListener?.(event,listener)}catch{}
+    }
+  };
 }
 
 const HASH32 = /^0x[0-9a-f]{64}$/i;

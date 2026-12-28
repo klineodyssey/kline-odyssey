@@ -431,7 +431,7 @@ function installPhoneOrder(review){
    '<section><div class="deskLine"><label for="deskWallet">本人錢包</label><a id="deskBridge" rel="noopener" target="_blank">12345 錢包中心 ↗</a></div>'+
    '<div class="deskConnectRow"><select id="deskWallet" aria-label="選擇錢包"></select><button type="button" id="deskConnect">連接錢包</button></div><output role="status" id="deskState"></output><div id="deskBalance"></div></section>'+
    '</div><div id="deskReview" hidden><dl id="deskSummary"></dl><p id="deskBlock"></p>'+
-   '<details><summary>正式送單還缺什麼</summary><p>尚缺已核准的多來源美元報價、Brain、Position Engine、Order Trigger Engine 的正式部署與鏈上核對，以及執行授權。</p><a id="deskManifest" target="_blank" rel="noopener">查原部署清單 ↗</a></details></div>'+
+   '<details><summary>正式送單還缺什麼</summary><p>正式報價需驗證 Chainlink Data Streams、Pyth Pro 和 RedStone Production Pull 的簽署資料。另缺 Brain、Position Engine、Order Trigger Engine 的正式部署與鏈上核對，以及執行授權。</p><a id="deskManifest" target="_blank" rel="noopener">查原部署清單 ↗</a></details></div>'+
    '<p class="deskNote">報價僅供核對。正式結算尚未接通，這裡不簽名、不扣款。</p></main>'+
    '<footer><div id="deskProblem" role="alert"></div><button type="button" id="deskNext">查看下單確認</button>'+
    '<div class="deskPair" id="deskFinish" hidden><button type="button" id="deskBack">返回修改</button><button type="button" disabled>送單未開放</button></div></footer>';
@@ -451,6 +451,11 @@ function installPhoneOrder(review){
   const bound=()=>!!selectedProvider&&session.usesProvider(selectedProvider)&&currentWallet().status==='CONNECTED'&&currentWallet().chainId===56;
   const walletSummary=()=>{const detail=walletView();return detail.startsWith(walletName()+' · ')?detail:walletName()+' · '+detail};
   const fresh=q=>!!q&&Date.now()>=q.updatedAt&&Date.now()-q.updatedAt<=FREE_ORACLE_MAX_AGE_MS&&Date.now()-q.blockTime<=KGEN_POOL_REFERENCE_SOURCE.maxBlockAgeMs;
+  const observationText=q=>{
+    const limit=q.source==='RedStone'?getSecondaryFeedProvenance(market.value).heartbeatSeconds*1000:FREE_ORACLE_MAX_AGE_MS;
+    const age=Date.now()-q.updatedAt;
+    return q.source+' '+q.pair+' $'+q.price+' · '+moneyTime(q.updatedAt)+(age<0||age>limit?' · 超過參考時限':'');
+  };
   const orderDraft=()=>({axis:market.value,cWad:side.value,lots:quantity.value.trim(),triggerPriceUsd:price.value.trim()});
   const currentPair=()=>getPrimaryFeedProvenance(market.value).pair;
   function walletView(){
@@ -489,7 +494,9 @@ function installPhoneOrder(review){
       observation=q;
       el('Price').textContent=q.pair+'　Chainlink $'+q.price;
       const update=()=>{
-        const line=q.secondary?'RedStone $'+q.secondary.price+' · '+moneyTime(q.secondary.updatedAt):'RedStone '+q.secondaryError;
+        const line=q.secondary?observationText(q.secondary):'RedStone '+q.secondaryError;
+        if(terms&&el('Primary'))el('Primary').textContent=observationText(q);
+        if(terms&&el('Secondary'))el('Secondary').textContent=line;
         el('Time').textContent=moneyTime(q.updatedAt)+' 台灣時間 · 區塊 '+q.block+(fresh(q)?'':' · 超過參考時限')+' ｜ '+line;
         el('Use').hidden=!fresh(q)
       };
@@ -537,15 +544,15 @@ function installPhoneOrder(review){
     if(el('Read').disabled)resetQuote('未取得報價');
     switchStep(data);
     const summary=el('Summary');summary.replaceChildren();
-    for(const [caption,value] of [
+    for(const [caption,value,field] of [
       ['交易市場',data.axis+' · '+data.market],['方向與 C',side.selectedOptions[0].textContent],['口數',data.lots+' 口'],
       ['觸發價',data.triggerPriceUsd?data.triggerPriceUsd+' USD':'待填寫'],['保證金上限',data.lots+' KGEN'],
-      ['美元行情',observation?'Chainlink '+observation.pair+' '+observation.price+' · '+moneyTime(observation.updatedAt):el('Price').textContent],
-      ...(observation?[['第二來源',observation.secondary?'RedStone '+observation.secondary.price+' · '+moneyTime(observation.secondary.updatedAt):observation.secondaryError]]:[]),
+      ['美元行情',observation?observationText(observation):el('Price').textContent,'Primary'],
+      ...(observation?[['第二來源',observation.secondary?observationText(observation.secondary):'RedStone '+observation.secondaryError,'Secondary']]:[]),
       ['錢包',walletSummary()],['正式結算價','尚未取得']
     ]){
       const dt=document.createElement('dt'),dd=document.createElement('dd');
-      dt.textContent=caption;dd.textContent=value;summary.append(dt,dd)
+      if(field)dd.id='desk'+field;dt.textContent=caption;dd.textContent=value;summary.append(dt,dd)
     }
     if(!data.triggerPriceUsd){el('Block').textContent='尚缺美元觸發價，請返回填寫。委託尚未建立。';return}
     if(!bound()){el('Block').textContent='待連接 BSC 56 錢包。正式委託尚未建立。';return}

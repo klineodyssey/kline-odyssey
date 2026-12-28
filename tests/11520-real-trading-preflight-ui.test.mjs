@@ -546,4 +546,43 @@ test('phone wallet discovery cannot silently substitute another injected wallet'
  assert.equal(orderWalletProvider('trust',host),trust);assert.equal(orderWalletProvider('binance',host),null);
  assert.equal(orderWalletProvider('metamask',{ethereum:okx}),null);
  assert.equal(orderWalletProvider('okx',{ethereum:mm}),null);
+ const binance={request(){}};
+ assert.equal(orderWalletProvider('binance',{binancew3w:{ethereum:binance},ethereum:mm}),binance);
 });
+
+test('switching wallet rejects queued callbacks even when a provider retains listeners',async()=>{
+  const {createWalletSession}=await import('../K線西遊記/temples/11520/runtime/evm-wallet-runtime.mjs');
+  const makeProvider=hex=>{
+    const account='0x'+hex.repeat(40),events={},calls=[];
+    return {account,events,calls,on:(name,fn)=>{events[name]=fn},async request({method}){
+      calls.push(method);
+      if(method==='eth_requestAccounts'||method==='eth_accounts')return [account];
+      if(method==='eth_chainId')return '0x38';
+      if(method==='eth_getBalance')return '0x1';
+      if(method==='eth_call')return '0x'+'0'.repeat(63)+hex;
+      throw Error('unexpected request')
+    }};
+  };
+  const first=makeProvider('1'),second=makeProvider('2');
+  const old=Object.getOwnPropertyDescriptor(globalThis,'okxwallet');
+  const session=createWalletSession({ethereum:first,storage:null});
+  try{
+    Object.defineProperty(globalThis,'okxwallet',{configurable:true,value:{ethereum:second}});
+    assert.equal((await session.connect()).account,first.account);
+    const before=await session.connectSelected(second);
+    assert.equal(before.status,'CONNECTED');assert.equal(before.account,second.account);
+    const count=second.calls.length;
+    first.events.accountsChanged([first.account]);
+    first.events.chainChanged('0x1');
+    first.events.disconnect();
+    await new Promise(resolve=>setTimeout(resolve,0));
+    assert.equal(session.usesProvider(second),true);
+    assert.deepEqual(session.snapshot(),before);assert.equal(second.calls.length,count);
+    second.events.disconnect();
+    assert.equal(session.snapshot().status,'DISCONNECTED');
+  }finally{
+    session.dispose();
+    if(old)Object.defineProperty(globalThis,'okxwallet',old);else delete globalThis.okxwallet;
+  }
+});
+
