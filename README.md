@@ -1157,8 +1157,8 @@ Where the Market Becomes the Myth.
 
 ## 🔥 Latest Video｜最新發布
 
-▶ 🪔【K線西遊記｜點亮花果山・AI生命錢包】倒數3天 #Shorts  
-👉 https://www.youtube.com/shorts/t_URLWiTjtc
+▶ 🪔【K線西遊記｜點亮花果山・官網是主場】倒數2天  
+👉 https://www.youtube.com/shorts/pAO6Qh8Jyn4
 
 （本區由 GitHub Actions 自動更新；首頁 iframe 保持固定世界觀主軸影片）
 <!-- LATEST_VIDEO_END -->
