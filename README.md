@@ -1157,8 +1157,8 @@ Where the Market Becomes the Myth.
 
 ## 🔥 Latest Video｜最新發布
 
-▶ 🪔【K線西遊記｜關渡幻境・17集動漫】  
-👉 https://www.youtube.com/shorts/WcgN4_zEIBw
+▶ 《萬靈之源・火種源之戰》EP03｜進駕駛艙救火種  
+👉 https://www.youtube.com/shorts/27iffh1FdnA
 
 （本區由 GitHub Actions 自動更新；首頁 iframe 保持固定世界觀主軸影片）
 <!-- LATEST_VIDEO_END -->
