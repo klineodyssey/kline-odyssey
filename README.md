@@ -1157,8 +1157,8 @@ Where the Market Becomes the Myth.
 
 ## 🔥 Latest Video｜最新發布
 
-▶ 《萬靈之源・火種源之戰》EP03｜進駕駛艙救火種  
-👉 https://www.youtube.com/shorts/27iffh1FdnA
+▶ 🪔點亮花果山・第十盞 明天封爐｜倒數1天 #Shorts  
+👉 https://www.youtube.com/shorts/AsyXRrkABeg
 
 （本區由 GitHub Actions 自動更新；首頁 iframe 保持固定世界觀主軸影片）
 <!-- LATEST_VIDEO_END -->
