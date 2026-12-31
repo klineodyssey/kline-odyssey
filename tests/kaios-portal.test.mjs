@@ -6,9 +6,41 @@ import {webcrypto} from 'node:crypto';
 import vm from 'node:vm';
 import {createRequire} from 'node:module';
 import {WORLD_REGISTRY,WORLD_STATUSES,BANK_SERVICE,SHARED_GAME_VERSION,findWorld,isPlayable,isNavigable,playableDestination,entryDestination,portalBase,worldUrl,sharedGameUrl,mountSharedGameEntry,validateWorldRegistry} from '../assets/kaios-world-registry.mjs';
-import {readPortalPlayer} from '../assets/kaios-portal.mjs';
+import {loadLatestVideo,readPortalPlayer} from '../assets/kaios-portal.mjs';
 import {createLocalPlayerStore,PLAYER_LIFE_STORAGE_KEY} from '../K線西遊記/temples/11520/runtime/player-life-runtime.mjs';
 const root=new URL('../',import.meta.url);
+const pages='https://klineodyssey.github.io/kline-odyssey/';
+const mainReadme='https://raw.githubusercontent.com/klineodyssey/kline-odyssey/main/README.md';
+function videoBlock(id){
+ return ['<!-- LATEST_VIDEO_START -->','▶ 測試影片','👉 https://www.youtube.com/shorts/'+id,'<!-- LATEST_VIDEO_END -->'].join('\n');
+}
+test('Pages picks the updated RSS publication when the Pages snapshot still points at the countdown',async()=>{
+ const urls=[];
+ const result=await loadLatestVideo(pages,async(url,options)=>{
+  urls.push(url);assert.equal(options.credentials,'omit');
+  return new Response(videoBlock(url===mainReadme?'7RdGO9tN4Pg':'t_URLWiTjtc'));
+ });
+ assert.deepEqual(urls,[mainReadme]);assert.equal(result.video.videoId,'7RdGO9tN4Pg');
+ assert.equal(result.publishedFallback,false);
+});
+test('Pages preserves its validated published link after an unavailable or malformed main README',async()=>{
+ for(const primary of [()=>new Response(null,{status:503}),()=>new Response(null,{status:404}),()=>new Response('no markers'),()=>{throw new TypeError('offline')}]){
+  const urls=[];
+  const result=await loadLatestVideo(pages,async url=>{
+   urls.push(url);return url===mainReadme?primary():new Response(videoBlock('7RdGO9tN4Pg'));
+  });
+  assert.deepEqual(urls,[mainReadme,pages+'README.md']);
+  assert.equal(result.publishedFallback,true);assert.equal(result.video.videoId,'7RdGO9tN4Pg');
+ }
+});
+test('two invalid sources cannot supply a video and private previews use only their own README',async()=>{
+ await assert.rejects(loadLatestVideo(pages,async()=>new Response(videoBlock('7RdGO9tN4Pg').replace('www.youtube.com','example.org'))),/VIDEO_SOURCE_INVALID/);
+ for(const base of ['http://localhost:8080/','https://klineodyssey.github.io/private/']){
+  const urls=[];
+  const result=await loadLatestVideo(base,async url=>{urls.push(url);return new Response(videoBlock('27iffh1FdnA'))});
+  assert.deepEqual(urls,[new URL('README.md',base).href]);assert.equal(result.video.videoId,'27iffh1FdnA');
+ }
+});
 const storage=()=>{const data=new Map();return {getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)}};
 test('one registry separates verified playable worlds from the shared Taiwan/America beta entries',()=>{
  assert.equal(validateWorldRegistry(),true);assert.deepEqual(WORLD_REGISTRY.filter(isPlayable).map(w=>w.worldId),['12345','16888']);

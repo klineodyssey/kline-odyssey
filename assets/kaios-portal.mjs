@@ -60,6 +60,23 @@ export function parseLatestVideo(readme){
   return Object.freeze({title,url:url.href,videoId:id});
  }catch{return null}
 }
+// RSS updates main's README independently of the last Pages release.
+export async function loadLatestVideo(base,fetcher){
+ const published=new URL('README.md',base).href;
+ const onPages=published==='https://klineodyssey.github.io/kline-odyssey/README.md';
+ const main='https://raw.githubusercontent.com/klineodyssey/kline-odyssey/main/README.md';
+ async function read(url){
+  const response=await fetcher(url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal:globalThis.AbortSignal?.timeout?.(5000)});
+  if(!response.ok)throw new Error('VIDEO_SOURCE_UNAVAILABLE');
+  const video=parseLatestVideo(await response.text());
+  if(!video)throw new Error('VIDEO_SOURCE_INVALID');
+  return video;
+ }
+ if(onPages){
+  try{return {video:await read(main),publishedFallback:false}}catch{/* Try the last published snapshot. */}
+ }
+ return {video:await read(published),publishedFallback:onPages};
+}
 const youtubeApiLoads=new WeakMap();
 /** Load the official API only after a visible player or an explicit play action. */
 function loadYouTubeApi(document){
@@ -206,9 +223,11 @@ export function mountVisitorInfo(document,{base=portalBase(),fetcher=globalThis.
  const videos=createViewportVideoController(document);
  const featuredTitle='萬靈之源・火種源之戰｜第一集';
  videos.mount(film,{videoId:'c-ZxJSsw4Ik',title:featuredTitle,label:'播放《'+featuredTitle+'》',className:'brand-film-play'});
- const copy=el(document,'div','visitor-copy');copy.append(el(document,'h3','',featuredTitle),el(document,'p','visitor-note','從火種源的第一集走進 K線西遊記。'));
+ const copy=el(document,'div','visitor-copy');copy.append(el(document,'h3','','萬靈之源・火種源之戰'),el(document,'p','visitor-note','從火種源的第一集走進 K線西遊記。'));
  const featured=el(document,'a','visitor-link','在 YouTube 觀看第一集 ↗');featured.href='https://www.youtube.com/watch?v=c-ZxJSsw4Ik';featured.target='_blank';featured.rel='noopener';copy.append(featured);
  const fallback=el(document,'a','visitor-link','在 Facebook 觀看第一集 ↗');fallback.href='https://www.facebook.com/reel/4543107105948850/';fallback.target='_blank';fallback.rel='noopener';copy.append(fallback);
+ const third=el(document,'a','visitor-link','第三集｜進駕駛艙救火種 ↗');
+ third.href='https://www.youtube.com/shorts/27iffh1FdnA';third.target='_blank';third.rel='noopener';copy.append(third);
  const original=el(document,'a','visitor-link','觀看原品牌影片 ↗');original.href='https://www.youtube.com/watch?v=akp4K_uzJ28';original.target='_blank';original.rel='noopener';copy.append(original);
  const latest=el(document,'div','latest-video');latest.id='latestVideo';latest.setAttribute('aria-live','polite');latest.append(el(document,'h3','','最新影片'),el(document,'p','visitor-note','最近同步的頻道影片；完整最新發布請查看官方頻道。'));
  const video=el(document,'a','visitor-link','前往官方 YouTube 頻道 ↗');video.href='https://www.youtube.com/@klineodyssey/videos';video.target='_blank';video.rel='noopener';latest.append(video);copy.append(latest);
@@ -219,8 +238,8 @@ export function mountVisitorInfo(document,{base=portalBase(),fetcher=globalThis.
  grid.append(film,copy);section.append(grid);document.querySelector('#explore').before(section);
  // Reuse the existing official-link renderer and canonical manifest.
  const script=el(document,'script');script.src=new URL('assets/official-links.js',base).href;script.dataset.manifest=new URL('OfficialLinks.json',base).href;document.body.append(script);
- const ready=Promise.resolve().then(()=>fetcher(new URL('README.md',base).href,{cache:'no-store'})).then(response=>{if(!response.ok)throw new Error('VIDEO_SOURCE_UNAVAILABLE');return response.text()}).then(readme=>{
-  const current=parseLatestVideo(readme);if(!current)throw new Error('VIDEO_SOURCE_INVALID');
+ const ready=loadLatestVideo(base,fetcher).then(({video:current,publishedFallback})=>{
+  if(publishedFallback)latest.querySelector('p').textContent='目前顯示官網上次發布時收錄的影片。';
   const player=el(document,'div','latest-film');videos.mount(player,{videoId:current.videoId,title:'最近同步影片：'+current.title,label:'播放最近同步影片',className:'latest-film-play'});
   video.href=current.url;video.textContent=current.title+' ↗';latest.append(player);latest.dataset.state='synced';
  }).catch(()=>{latest.dataset.state='unavailable';latest.querySelector('p').textContent='暫時無法讀取同步影片，請前往官方頻道查看最新發布。'});
