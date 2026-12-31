@@ -1527,6 +1527,8 @@ async function verifyVisitorInfo(){
       assert.equal(await featured.getAttribute('data-video-id'),ep01,'EP01 stays featured');
       assert.match(await featured.innerText(),/第一集/);
       const links=page.locator('#youtube .visitor-copy > a.visitor-link');
+      const ep03Link=links.filter({hasText:'第三集'});
+      assert.equal(await ep03Link.getAttribute('href'),'https://www.youtube.com/shorts/27iffh1FdnA');
       assert.equal(await links.filter({hasText:'在 YouTube 觀看第一集'}).getAttribute('href'),'https://www.youtube.com/watch?v='+ep01);
       assert.equal(await links.filter({hasText:'在 Facebook 觀看第一集'}).getAttribute('href'),'https://www.facebook.com/reel/4543107105948850/');
       assert.equal(await links.filter({hasText:'觀看原品牌影片'}).getAttribute('href'),'https://www.youtube.com/watch?v='+original);
@@ -1588,6 +1590,7 @@ async function verifyVisitorInfo(){
           assert.ok((await episode.innerText()).includes(ep02Title));
         }
         assert.equal(await page.locator('#latestVideo .latest-film-play').getAttribute('data-video-id'),expectedId);
+        assert.equal(await ep03Link.getAttribute('href'),'https://www.youtube.com/shorts/27iffh1FdnA','latest updates preserve the series entry');
         await page.locator('#latestVideo .latest-film-play').click();
         await page.locator('#latestVideo iframe').waitFor();
         assertVideoSource(await page.locator('#latestVideo iframe').getAttribute('src'),expectedId,base.origin);
