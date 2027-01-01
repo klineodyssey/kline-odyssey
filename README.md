@@ -1157,8 +1157,8 @@ Where the Market Becomes the Myth.
 
 ## 🔥 Latest Video｜最新發布
 
-▶ 🪔 封爐夜｜整座山一起點 #Shorts  
-👉 https://www.youtube.com/shorts/7RdGO9tN4Pg
+▶ 🪔 創世一週年｜開爐 #KGEN創世一週年  
+👉 https://www.youtube.com/shorts/nLnv5Gy32UY
 
 （本區由 GitHub Actions 自動更新；首頁 iframe 保持固定世界觀主軸影片）
 <!-- LATEST_VIDEO_END -->
