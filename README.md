@@ -1157,8 +1157,8 @@ Where the Market Becomes the Myth.
 
 ## 🔥 Latest Video｜最新發布
 
-▶ 元旦・知蘭去看 KSHIP 寶寶  
-👉 https://www.youtube.com/shorts/C6USqimiaoI
+▶ 開爐後第一章｜黑洞駕駛艙 K0進・511111過・K33333出 #Shorts  
+👉 https://www.youtube.com/shorts/K94LocpsqPE
 
 （本區由 GitHub Actions 自動更新；首頁 iframe 保持固定世界觀主軸影片）
 <!-- LATEST_VIDEO_END -->
